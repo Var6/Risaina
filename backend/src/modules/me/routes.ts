@@ -93,7 +93,7 @@ export const meRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) => {
       schema: {
         tags: [TAG],
         summary:
-          'Delete the account (cascades: sessions, devices, couple ended and purged, own media deleted)',
+          'Delete the account (cascades: sessions, devices, couple ended and purged, own media and own celebrations deleted)',
         description:
           'Accounts with a password send { password }. Google-only accounts (user.hasPassword = false) send ' +
           '{ confirm: "DELETE" }. Anything else is 401.',
