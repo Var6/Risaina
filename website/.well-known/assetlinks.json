@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.risaina.app",
+      "sha256_cert_fingerprints": [
+        "D1:EE:1F:B3:6B:72:B5:89:86:7B:8A:78:FD:62:47:EB:FC:62:8C:26:A0:6B:39:DC:E3:B6:5C:98:02:AA:99:4B",
+        "2D:B9:3F:4E:B2:86:97:56:47:13:58:D2:A4:A2:A4:9F:33:23:D8:BB:8C:2B:20:6F:FC:A0:8A:E1:26:0A:DA:74"
+      ]
+    }
+  }
+]
