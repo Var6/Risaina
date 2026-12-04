@@ -30,6 +30,10 @@ export type ErrorCode =
   | 'not_your_turn'
   | 'invalid_move'
   | 'location_not_sharing'
+  | 'slug_taken'
+  | 'slug_locked'
+  | 'no_events'
+  | 'limit_reached'
   | 'internal';
 
 export class AppError extends Error {
@@ -113,5 +117,12 @@ export const errors = {
     new AppError(409, 'invalid_move', message, { details: { game } }),
   locationNotSharing: (message = 'Location sharing has ended') =>
     new AppError(409, 'location_not_sharing', message),
+  /** A celebration or event address already in use; `suggestion` is a free one close to it. */
+  slugTaken: (suggestion: string, message = 'That address is already taken') =>
+    new AppError(409, 'slug_taken', message, { details: { suggestion } }),
+  slugLocked: (message = 'A published celebration keeps its address; unpublish it to change the address') =>
+    new AppError(409, 'slug_locked', message),
+  noEvents: (message = 'Add at least one event before publishing') => new AppError(422, 'no_events', message),
+  limitReached: (message: string) => new AppError(409, 'limit_reached', message),
   internal: (message = 'Internal server error') => new AppError(500, 'internal', message),
 };

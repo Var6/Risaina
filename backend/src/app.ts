@@ -30,6 +30,8 @@ import { createGoogleVerifier, type GoogleTokenVerifier } from './modules/auth/g
 import { authRoutes } from './modules/auth/routes.js';
 import { TokenService } from './modules/auth/tokens.js';
 import { calendarRoutes } from './modules/calendar/routes.js';
+import { publicCelebrationRoutes } from './modules/celebrations/public-routes.js';
+import { celebrationRoutes } from './modules/celebrations/routes.js';
 import { coupleRoutes } from './modules/couples/routes.js';
 import { deviceRoutes } from './modules/devices/routes.js';
 import { eventRoutes } from './modules/events/routes.js';
@@ -216,6 +218,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<BuiltApp> {
         { name: 'Games' },
         { name: 'Events' },
         { name: 'Location' },
+        { name: 'Celebrations' },
+        { name: 'Public' },
       ],
     },
     transform: jsonSchemaTransform,
@@ -260,6 +264,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<BuiltApp> {
       await api.register(gameRoutes, ctx);
       await api.register(eventRoutes, ctx);
       await api.register(locationRoutes, ctx);
+      await api.register(celebrationRoutes, ctx);
+      await api.register(publicCelebrationRoutes, ctx);
       await api.register(websocketRoutes, ctx);
       if (opts.storage instanceof LocalStorageDriver) {
         const maxObjectBytes =

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DisplayName } from '../auth/schemas.js';
+import { CelebrationExport } from '../celebrations/schemas.js';
 import {
   Alarm,
   Birthday,
@@ -87,5 +88,8 @@ export const ExportResponse = z.object({
   }),
   calendar: z.array(CalendarEntry).meta({ description: 'Shared calendar entries, by date' }),
   alarms: z.array(Alarm).meta({ description: 'Wake-together alarms, oldest first' }),
+  celebrations: z.array(CelebrationExport).meta({
+    description: 'Celebrations I own (newest first), each with its events; not ones my partner owns',
+  }),
   truncated: z.boolean(),
 });

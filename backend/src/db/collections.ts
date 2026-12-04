@@ -2,6 +2,8 @@ import type { Collection, Db } from 'mongodb';
 import type {
   AlarmDoc,
   CalendarEntryDoc,
+  CelebrationDoc,
+  CelebrationEventDoc,
   CoupleDoc,
   DeviceTokenDoc,
   EmailVerificationDoc,
@@ -43,6 +45,9 @@ export const COLLECTION_NAMES = {
   liveLocations: 'liveLocations', // safety: one overwrite document per sharer, never a history
   calendarEntries: 'calendarEntries',
   alarms: 'alarms', // wake together
+  // Events and registry module. Never `events` (the sync log) or `invitations` (pairing codes).
+  celebrations: 'celebrations',
+  celebrationEvents: 'celebrationEvents',
 } as const;
 
 export interface Collections {
@@ -66,6 +71,8 @@ export interface Collections {
   liveLocations: Collection<LiveLocationDoc>;
   calendarEntries: Collection<CalendarEntryDoc>;
   alarms: Collection<AlarmDoc>;
+  celebrations: Collection<CelebrationDoc>;
+  celebrationEvents: Collection<CelebrationEventDoc>;
 }
 
 export function getCollections(db: Db): Collections {
@@ -90,5 +97,7 @@ export function getCollections(db: Db): Collections {
     liveLocations: db.collection<LiveLocationDoc>(COLLECTION_NAMES.liveLocations),
     calendarEntries: db.collection<CalendarEntryDoc>(COLLECTION_NAMES.calendarEntries),
     alarms: db.collection<AlarmDoc>(COLLECTION_NAMES.alarms),
+    celebrations: db.collection<CelebrationDoc>(COLLECTION_NAMES.celebrations),
+    celebrationEvents: db.collection<CelebrationEventDoc>(COLLECTION_NAMES.celebrationEvents),
   };
 }
