@@ -1,0 +1,34 @@
+.footer {
+  background: var(--plum);
+  color: var(--muted-on-dark);
+  padding: 20px 0;
+  font-size: 0.92rem;
+  margin-top: auto;
+}
+@media (prefers-color-scheme: dark) {
+  .footer {
+    background: #120b12;
+  }
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  align-items: center;
+}
+.row nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+.row a {
+  color: var(--blush);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+.row a:hover {
+  text-decoration: underline;
+}

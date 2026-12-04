@@ -1,0 +1,12 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+  font: 500 1.4rem var(--serif);
+  min-height: var(--tap);
+}
+.light {
+  color: var(--ivory);
+}
