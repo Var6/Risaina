@@ -1,0 +1,50 @@
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(90% 60% at 100% 0%, color-mix(in srgb, var(--blush) 35%, transparent) 0%, transparent 60%),
+    var(--bg);
+}
+.top {
+  padding: 14px 0;
+}
+.main {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px 16px 64px;
+}
+.panel {
+  width: min(440px, 100%);
+}
+.panel h1 {
+  font-size: clamp(2rem, 6vw, 2.6rem);
+  margin-bottom: 8px;
+}
+.intro {
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
+.passwordRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.passwordRow input {
+  flex: 1;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
