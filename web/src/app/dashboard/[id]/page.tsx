@@ -65,7 +65,9 @@ export default async function CelebrationPage({ params, searchParams }: Props) {
           <SettingsForm celebration={celebration} host={siteHost()} zones={zoneOptions()} />
         </div>
         <aside className={styles.side} aria-label="Publishing and sharing">
-          <StatusCard celebration={celebration} siteUrl={siteUrl()} eventCount={events.length} />
+          <div className={styles.statusSlot}>
+            <StatusCard celebration={celebration} siteUrl={siteUrl()} eventCount={events.length} />
+          </div>
           <section className="card stack-sm" aria-labelledby="partner-title">
             <h2 id="partner-title" className="card-title">
               Your partner

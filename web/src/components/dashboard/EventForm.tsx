@@ -279,7 +279,7 @@ export function EventForm({ celebrationId, celebrationSlug, timeZone, event }: P
                     onChange={(e) => updateRow(row.key, { title: e.target.value })}
                   />
                 </div>
-                <div className={`field ${styles.scheduleNote}`}>
+                <div className="field">
                   <label className="label" htmlFor={`${fid(`schedule-${row.key}`)}-note`}>
                     Note <span className="optional">(optional)</span>
                   </label>

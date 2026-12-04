@@ -308,6 +308,11 @@ p {
   outline-offset: 0;
   border-color: var(--focus);
 }
+.input[readonly] {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: default;
+}
 .input[aria-invalid='true'],
 .textarea[aria-invalid='true'] {
   border-color: var(--danger);
