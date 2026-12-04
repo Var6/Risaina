@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canonicalTimeZone,
   formatHHmm,
   formatTimeRange,
   gmtLabel,
@@ -73,6 +74,12 @@ describe('labels and formatting', () => {
     expect(gmtLabel('Asia/Kathmandu', jan)).toBe('GMT+5:45');
     expect(gmtLabel('America/New_York', jan)).toBe('GMT-5');
     expect(gmtLabel('UTC', jan)).toBe('GMT');
+  });
+
+  it('maps legacy zone names browsers still report', () => {
+    expect(canonicalTimeZone('Asia/Calcutta')).toBe('Asia/Kolkata');
+    expect(canonicalTimeZone('Europe/Kiev')).toBe('Europe/Kyiv');
+    expect(canonicalTimeZone('Asia/Kolkata')).toBe('Asia/Kolkata');
   });
 
   it('validates time zones', () => {

@@ -69,11 +69,30 @@ export function isValidTimeZone(timeZone: string): boolean {
   }
 }
 
+/** Old names some browsers still report (Chrome says Asia/Calcutta), mapped to today's IANA names. */
+const LEGACY_ZONES: Record<string, string> = {
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Asia/Rangoon': 'Asia/Yangon',
+  'Asia/Dacca': 'Asia/Dhaka',
+  'Asia/Thimbu': 'Asia/Thimphu',
+  'Europe/Kiev': 'Europe/Kyiv',
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'Atlantic/Faeroe': 'Atlantic/Faroe',
+  'Pacific/Truk': 'Pacific/Chuuk',
+};
+
+export function canonicalTimeZone(tz: string): string {
+  const mapped = LEGACY_ZONES[tz];
+  return mapped && isValidTimeZone(mapped) ? mapped : tz;
+}
+
 /** The browser's (or server's) own zone, or the default when it can't be read. */
 export function localTimeZone(): string {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return tz && isValidTimeZone(tz) ? tz : DEFAULT_TIME_ZONE;
+    return tz && isValidTimeZone(tz) ? canonicalTimeZone(tz) : DEFAULT_TIME_ZONE;
   } catch {
     return DEFAULT_TIME_ZONE;
   }
