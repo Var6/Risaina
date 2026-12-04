@@ -1,0 +1,204 @@
+/* Placeholder ("classic") template for public celebration pages. */
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(80% 50% at 50% 0%, color-mix(in srgb, var(--blush) 40%, transparent) 0%, transparent 70%),
+    var(--bg);
+}
+.hero {
+  text-align: center;
+  padding: clamp(56px, 12vw, 112px) 16px clamp(32px, 6vw, 56px);
+}
+.heroCompact {
+  padding-top: clamp(32px, 7vw, 64px);
+}
+.over {
+  font: 600 0.78rem/1 var(--sans);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 18px;
+}
+.over a {
+  color: inherit;
+  display: inline-flex;
+  min-height: var(--tap);
+  align-items: center;
+}
+.names {
+  font: italic 500 clamp(2.6rem, 10vw, 5rem) / 1.02 var(--serif);
+  color: var(--primary);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.amp {
+  font-style: normal;
+  color: var(--accent);
+}
+.title {
+  margin: 14px 0 0;
+  font: 400 1.15rem/1.4 var(--serif);
+  color: var(--text-muted);
+}
+.main {
+  width: min(760px, 100% - 32px);
+  margin-inline: auto;
+  padding-bottom: 64px;
+  display: grid;
+  gap: 24px;
+}
+.story {
+  text-align: center;
+  font: 400 1.15rem/1.7 var(--serif);
+  color: var(--text);
+  white-space: pre-line;
+  margin: 0 auto 8px;
+  max-width: 34em;
+}
+.divider {
+  border: 0;
+  height: 1px;
+  width: 120px;
+  margin: 8px auto;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+.events {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 20px;
+}
+.event {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: clamp(24px, 5vw, 36px);
+  text-align: center;
+  box-shadow: var(--shadow);
+  position: relative;
+}
+.eventEmoji {
+  font-size: 2.2rem;
+  display: block;
+  margin-bottom: 8px;
+}
+.eventTitle {
+  font: 500 clamp(1.6rem, 5vw, 2.1rem) / 1.15 var(--serif);
+  margin: 0 0 10px;
+}
+.eventTitle a {
+  color: var(--text);
+  text-decoration: none;
+}
+.eventTitle a:hover {
+  text-decoration: underline;
+}
+.when {
+  color: var(--accent);
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+.venue p {
+  margin: 0;
+}
+.venueName {
+  font: 500 1.1rem var(--serif);
+}
+.venueAddress {
+  color: var(--text-muted);
+  white-space: pre-line;
+}
+.mapLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 16px;
+  margin-top: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  text-decoration: none;
+  font-weight: 600;
+}
+.description {
+  margin: 18px auto 0;
+  max-width: 34em;
+  white-space: pre-line;
+  color: var(--text);
+}
+.schedule {
+  margin: 24px auto 0;
+  max-width: 420px;
+  text-align: left;
+}
+.scheduleTitle {
+  font: 600 0.78rem/1 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-align: center;
+  margin-bottom: 12px;
+}
+.schedule ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.schedule li {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 12px;
+}
+.scheduleTime {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.scheduleNote {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+.dress {
+  margin: 20px 0 0;
+}
+.dress span {
+  display: block;
+  font: 600 0.78rem/1.6 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.presence {
+  text-align: center;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  padding: 28px 24px;
+}
+.presence h2 {
+  font-size: 1.5rem;
+}
+.presence p {
+  margin: 0;
+  color: var(--text-muted);
+  white-space: pre-line;
+}
+.tz {
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin: 8px 0 0;
+}
+.footer {
+  text-align: center;
+  padding: 24px 16px 32px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+.footer p {
+  margin: 0;
+}
