@@ -1,6 +1,7 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { publicTag } from '@/lib/public-tag';
 import { redirect } from 'next/navigation';
 import { type ErrorContext, friendlyError } from '@/lib/errors';
 import { actionFetch } from '@/lib/server/api';
@@ -34,10 +35,16 @@ function badInput<T>(message: string): ActionResult<T> {
   return { ok: false, code: 'validation_failed', message };
 }
 
-/** Clears cached dashboard pages, and the public pages when we know the slug. */
+/**
+ * Re-renders the dashboard, and expires the public pages at once when we know the slug: updateTag drops the
+ * cached API answer (tagged in lib/public.ts) so the next guest gets fresh data instead of a stale copy.
+ */
 function refresh(slug?: string | null) {
   revalidatePath('/dashboard', 'layout');
-  if (slug && isValidSlug(slug)) revalidatePath(`/${slug}`, 'layout');
+  if (slug && isValidSlug(slug)) {
+    updateTag(publicTag(slug));
+    revalidatePath(`/${slug}`, 'layout');
+  }
 }
 
 function validId(...ids: string[]): boolean {

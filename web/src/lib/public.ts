@@ -1,6 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { backendFetch } from './session/backend';
+import { publicTag } from './public-tag';
 import { isValidSlug } from './slug';
 import type { PublicCelebration, PublicEvent } from './types';
 
@@ -16,7 +17,7 @@ export const getPublicCelebration = cache(
     if (!isValidSlug(slug)) return null;
     const res = await backendFetch<{ celebration: PublicCelebration; events: PublicEvent[] }>(
       `/public/c/${encodeURIComponent(slug)}`,
-      { next: { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [`celebration:${slug}`] } },
+      { next: { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [publicTag(slug)] } },
     );
     if (res.ok) return res.data;
     if (res.status === 404) return null;
@@ -29,7 +30,7 @@ export const getPublicEvent = cache(
     if (!isValidSlug(slug) || !isValidSlug(eventSlug, { reserved: false })) return null;
     const res = await backendFetch<{ celebration: PublicCelebration; event: PublicEvent }>(
       `/public/c/${encodeURIComponent(slug)}/${encodeURIComponent(eventSlug)}`,
-      { next: { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [`celebration:${slug}`] } },
+      { next: { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [publicTag(slug)] } },
     );
     if (res.ok) return res.data;
     if (res.status === 404) return null;
