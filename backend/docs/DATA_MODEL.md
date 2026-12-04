@@ -342,3 +342,35 @@ at, snoozes }|null }`. ≤ 10 per couple. Member fields are written one by one (
 a silent readiness report never overwrites a concurrent change with a stale copy.
 
 Indexes: `{coupleId:1, createdAt:1}` (`GET /alarms`, count, export, purge).
+
+## Celebrations (events and registry module, stage 1, 2026-12-05)
+
+These are new collections, created with their validators at boot. As with the calendar, the validators use
+patterns and never enums, and set no `additionalProperties`. The names avoid `events` (the sync log) and
+`invitations` (pairing codes).
+
+Celebrations are **not** couple-scoped. They belong to `ownerUserId`. The owner's active-couple partner may
+manage them (`modules/celebrations/access.ts`). The unlink purge leaves them alone. Account deletion deletes
+the user's own celebrations through `deleteCelebrationsCascade` (`modules/celebrations/repo.ts`). Later
+stages add their collections (guests, rsvps, registry items, reservations, goals, contributions, media) to that
+one function. Money in later stages is integer paise.
+
+### `celebrations`
+`ownerUserId, slug (unique; ^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$, no '--'), title (1–120), partnerNames { a, b }
+(1–60), story (≤4000)|null, status ('draft'|'published'|'archived'), templateId, templateSettings (object,
+≤10,000 chars), personalLinks, presence { enabled, message (≤500)|null }, gifts { money, physical }, timeZone
+(IANA), publishedAt|null (first publish), version (≥1, +1 per change), updatedBy, createdAt, updatedAt`. ≤ 20
+per owner. Later optional fields (`cover`, `upi`, `contributorVisibility`) must never be `required`.
+
+Indexes: `{slug:1}` unique (public pages, slug checks); `{ownerUserId:1, createdAt:-1}` (list, count, export,
+account deletion).
+
+### `celebrationEvents`
+`celebrationId, slug (unique per celebration), kind (open set, code pattern), title (1–120), description
+(≤4000)|null, startsAt, endsAt|null (≥ startsAt), venue { name (≤300)|null, address (≤300)|null, mapUrl
+(https://, ≤2000)|null }, schedule [{ time HH:mm, title, note (≤500)|null }] (≤30), dressCode (≤300)|null,
+rsvpOpen, rsvpDeadline|null, order (0-based), version, updatedBy, createdAt, updatedAt`. ≤ 30 per
+celebration. Reordering rewrites `order` without changing `version`.
+
+Indexes: `{celebrationId:1, slug:1}` unique (public event pages); `{celebrationId:1, order:1}` (ordered list,
+count, cascade delete).
