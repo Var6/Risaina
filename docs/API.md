@@ -1201,3 +1201,144 @@ Events (both members):
 - The outbox stores a random `push.leaseId` when it leases an event and records the result only while the
   event still carries that id, so a send that outlived its 30 s lease cannot overwrite the result of the
   worker that leased the event again.
+
+## Celebrations: wedding and event websites (stage 1, 2026-12-05)
+
+Additive. This is the first stage of the events and registry module (`docs/specs/2026-12-05-events-registry.md`;
+the binding server and website contract is `docs/specs/2026-12-05-stage1-contract.md`). Apps that do not know it
+keep working: no existing route, field or event changes, and nothing here emits couple sync events.
+`GET /me/export` gains a `celebrations` field.
+
+A celebration is a site (`risaina.app/{slug}`) with its events (`risaina.app/{slug}/{eventSlug}`). It belongs
+to one account, not to a couple.
+
+**Access.** Every route below except the public ones needs a Bearer token (`authenticate`), but **not** a
+couple. A user may manage a celebration when they own it, or when its owner is the other member of the user's
+**active** couple. A pending or ended couple grants nothing. Anyone else gets `404 not_found`, never 403, so ids
+leak nothing. Either partner may edit, add events, reorder, publish and unpublish. Only the owner may delete the
+celebration: the partner gets `403 forbidden`. Unlinking takes the partner's access away and the owner keeps the
+site (the unlink purge does not touch celebrations). `DELETE /me` deletes the celebrations the user owns, with
+their events. A malformed `:id` or `:eventId` is `400`.
+
+### Shapes
+
+```ts
+Celebration {
+  id, ownerUserId,
+  role: 'owner' | 'partner',                         // the caller's
+  slug: string, title: string,                       // title 1–120
+  partnerNames: { a: string, b: string },            // 1–60 each
+  story: string|null,                                // ≤ 4000; blank is stored as null
+  status: string,                                    // 'draft' | 'published' | 'archived' (tolerate unknown values)
+  templateId: string,                                // 'classic' (the only template for now)
+  templateSettings: object,                          // free-form per template; {} by default
+  personalLinks: boolean,                            // default false
+  presence: { enabled: boolean, message: string|null },  // default { false, null }; message ≤ 500
+  gifts: { money: boolean, physical: boolean },      // default { false, false }
+  timeZone: string,                                  // IANA, default 'Asia/Kolkata'
+  publishedAt: string|null,                          // set by the first publish, never cleared
+  version: number, createdAt, updatedAt }
+
+CelebrationEvent {
+  id, celebrationId, slug,
+  kind: string,                                      // open set: engagement|haldi|mehendi|sangeet|wedding|reception|anniversary|honeymoon|custom|…
+  title: string,                                     // 1–120
+  description: string|null,                          // ≤ 4000
+  startsAt: string, endsAt: string|null,             // ISO, answered in UTC; endsAt ≥ startsAt
+  venue: { name: string|null, address: string|null, mapUrl: string|null },  // ≤ 300, ≤ 300, https:// ≤ 2000
+  schedule: { time: 'HH:mm', title: string, note: string|null }[],         // ≤ 30 items; title ≤ 120, note ≤ 500
+  dressCode: string|null,                            // ≤ 300
+  rsvpOpen: boolean,                                 // default false
+  rsvpDeadline: string|null,
+  order: number,                                     // 0-based position
+  version: number, createdAt, updatedAt }
+
+PublicCelebration { slug, title, partnerNames, story, templateId, templateSettings, presence, gifts, timeZone, publishedAt }
+PublicEvent       { slug, kind, title, description, startsAt, endsAt, venue, schedule, dressCode, rsvpOpen, rsvpDeadline }
+```
+
+Times in requests are ISO-8601 with `Z` or an offset (`2026-12-20T18:30:00+05:30`). A time without either is
+refused. Responses give UTC (`2026-12-20T13:00:00.000Z`).
+
+### Slugs
+
+- Pattern `^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])$` and no `--` (3–50 characters). Uppercase is refused, not
+  folded.
+- Celebration slugs are unique across the site. Event slugs are unique within their celebration.
+- Reserved celebration slugs (answered as taken): `api dashboard signin signup signout join i c e p embed
+  assets static admin app www help about privacy terms delete-account play support blog legal robots.txt
+  sitemap.xml favicon.ico well-known _next new settings account login logout register auth`.
+- Without a `slug`, a celebration's slug comes from the partner names: `aanya-kabir`, then `aanya-kabir-2`, and
+  so on. Accents are dropped (`Zoë` → `zoe`). Names with no Latin letters give `celebration`. A derived slug that
+  is reserved is numbered (`help-2`).
+- Without a `slug`, an event's slug comes from its kind: `haldi`, `wedding`, `wedding-2`, and so on
+  (`pre_wedding` → `pre-wedding`).
+- A taken (or reserved) slug is `409 { error: { code: 'slug_taken', details: { suggestion } } }`. The suggestion
+  is the first free `slug-N`.
+- A celebration's slug can change only while it is not published: `409 slug_locked` otherwise (sending the
+  current slug is fine). Event slugs can change at any time.
+
+### Routes
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| GET | `/celebrations` | | `200 { items: Celebration[] }`: mine and my active partner's, newest first |
+| GET | `/celebrations/slug-available?slug=` | | `200 { available: true }` or `{ available: false, suggestion }` (taken or reserved). `400` if the pattern fails |
+| POST | `/celebrations` | `{ title, partnerNames: { a, b }, slug?, timeZone?, story? }` | `201 { celebration }` (draft, `version: 1`, caller is the owner) |
+| GET | `/celebrations/:id` | | `200 { celebration, events: CelebrationEvent[] }`. Events by `order`, then `startsAt` |
+| PATCH | `/celebrations/:id` | any of `{ title, partnerNames, slug, story, personalLinks, presence, gifts, timeZone, templateId, templateSettings }`, plus `expectedVersion?` | `200 { celebration }` (`version` + 1) |
+| POST | `/celebrations/:id/publish` | | `200 { celebration }` (`status: 'published'`). Needs at least one event, else `422 no_events`. Already published: unchanged |
+| POST | `/celebrations/:id/unpublish` | | `200 { celebration }` (`status: 'draft'`; `publishedAt` kept). Already a draft: unchanged |
+| DELETE | `/celebrations/:id` | | `204`. Owner only (the partner gets `403`). Deletes its events too |
+| POST | `/celebrations/:id/events` | `{ kind, title, startsAt, description?, endsAt?, venue?, schedule?, dressCode?, slug?, rsvpOpen?, rsvpDeadline? }` | `201 { event }` (`order` = after the last event) |
+| PATCH | `/celebrations/:id/events/:eventId` | any field of the POST, plus `expectedVersion?` | `200 { event }` (`version` + 1) |
+| DELETE | `/celebrations/:id/events/:eventId` | | `204` |
+| PUT | `/celebrations/:id/events/order` | `{ ids: string[] }`: every event id exactly once | `200 { events }` in the new order. A missing, repeated or unknown id is `400`. Reordering does not change `version` |
+
+Rules:
+- The bodies are strict: an unknown field is `400`. POST `/celebrations` takes only the fields listed; the rest
+  start at their defaults and change with PATCH.
+- PATCH merges the nested objects `partnerNames`, `presence`, `gifts` and `venue`: a field left out keeps its
+  value. `schedule` and `templateSettings` are replaced whole. Nullable fields take `null` to clear them.
+  Blank text is stored as `null`.
+- `templateId` must be a free template of the server's registry (`classic` for now). Premium templates cannot
+  be selected (decision D2).
+- `templateSettings` must be plain JSON: keys of 1–64 `A–Z a–z 0–9 _ -`, at most 6 levels deep, arrays of at
+  most 100 items, at most 10,000 characters serialized.
+- `endsAt` ≥ `startsAt` is checked on the event as it will be stored.
+- `kind` is lowercase letters, digits and `_` (1–32), starting with a letter.
+- Concurrency: with `expectedVersion` ≠ the current version you get `409 version_conflict`, with the current
+  document in `details.celebration` or `details.event`. Without `expectedVersion`, the PATCH applies to the
+  latest state.
+
+| Status | `error.code` | When |
+|---|---|---|
+| 400 | `validation_failed` | body, query or rules above; malformed id; reorder ids |
+| 401 | `unauthorized` | no or bad token |
+| 403 | `forbidden` | the partner deletes the celebration |
+| 404 | `not_found` | unknown celebration or event, or one the caller may not manage |
+| 409 | `slug_taken` | slug in use or reserved (`details.suggestion`) |
+| 409 | `slug_locked` | slug change on a published celebration |
+| 409 | `version_conflict` | stale `expectedVersion` |
+| 409 | `limit_reached` | more than 20 celebrations per owner, or 30 events per celebration |
+| 422 | `no_events` | publishing a celebration with no events |
+| 429 | `rate_limited` | more than 120 writes per user per minute (`RATE_LIMIT_CELEBRATION_WRITES_PER_MIN`; every POST, PATCH, PUT and DELETE above shares it) |
+
+### Public pages (no account)
+
+| Method | Path | Success |
+|---|---|---|
+| GET | `/public/c/:slug` | `200 { celebration: PublicCelebration, events: PublicEvent[] }` (events in order) |
+| GET | `/public/c/:slug/:eventSlug` | `200 { celebration: PublicCelebration, event: PublicEvent }` |
+
+- Only published celebrations. A draft, an archived celebration, an unknown or malformed slug, or an unknown
+  event is `404 not_found`.
+- The DTOs carry no ids, owner, role, order, status or version.
+- `200` answers carry `Cache-Control: public, max-age=60, s-maxage=300`. A `404` carries no cache header.
+- Rate-limited per IP: 120 requests per minute per route, on top of the global per-IP limit.
+
+### Export and account deletion
+
+`GET /me/export` adds `celebrations: { celebration: Celebration, events: CelebrationEvent[] }[]`: the
+celebrations I own, newest first. It leaves out ones my partner owns. `DELETE /me` deletes the celebrations I
+own and their events. Ones my partner owns stay with them.

@@ -6,6 +6,8 @@ import { verifyPassword } from '../../lib/crypto.js';
 import { errors } from '../../lib/errors.js';
 import { canonicalTimeZone } from '../../lib/time.js';
 import { AuthService } from '../auth/service.js';
+import { toCelebrationDto, toCelebrationEventDto } from '../celebrations/dto.js';
+import { CelebrationRepo, deleteCelebrationsOwnedBy } from '../celebrations/repo.js';
 import { CoupleService } from '../couples/service.js';
 import { isAlive } from '../location/service.js';
 import {
@@ -150,6 +152,9 @@ export class MeService {
     await this.repo.deleteEmailVerifications(user._id);
     await this.repo.deleteWidgetBoards(user._id);
     await this.ctx.db.liveLocations.deleteMany({ userId: user._id }); // safety: any session left over
+    // Celebrations the user owns (and everything under them) go with the account; ones owned by the
+    // partner stay with the partner.
+    await deleteCelebrationsOwnedBy(this.ctx.db, user._id);
     await this.repo.anonymise(user._id, now);
     await this.auth.revokeAllForUser(user._id, 'account_deleted');
   }
@@ -176,6 +181,10 @@ export class MeService {
           this.repo.alarms(coupleId, EXPORT_LIMIT),
         ])
       : [[], [], [], [], [], [], [], [], [], []];
+    // Celebrations I own, with their events (at most 20 per owner); my partner's are theirs to export.
+    const celebrationRepo = new CelebrationRepo(this.ctx.db);
+    const owned = await celebrationRepo.listByOwners([user._id]);
+    const eventsOf = await celebrationRepo.eventsByCelebration(owned.map((c) => c._id));
     // safety: only my own current session (the server keeps no location history at all)
     const myLive = coupleId
       ? await this.ctx.db.liveLocations.findOne({ coupleId, userId: user._id, live: true })
@@ -198,6 +207,10 @@ export class MeService {
       liveLocation: myLive && isAlive(myLive, this.ctx.now()) ? toLiveLocationDto(myLive) : null,
       calendar: keep(calendar).map(toCalendarEntryDto),
       alarms: alarms.map(toAlarmDto),
+      celebrations: owned.map((c) => ({
+        celebration: toCelebrationDto(c, 'owner'),
+        events: (eventsOf.get(c._id.toHexString()) ?? []).map(toCelebrationEventDto),
+      })),
       truncated: [pings, messages, memories, milestones, lists, sos, games, calendar].some(
         (l) => l.length > EXPORT_LIMIT,
       ),

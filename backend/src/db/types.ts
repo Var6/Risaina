@@ -703,3 +703,68 @@ export interface QuizState {
   players: QuizPlayer[]; // exactly 2, in memberIds order
   matches: number | null; // this_or_that: equal picks, set once both finished
 }
+
+// --- Celebrations: wedding and event websites (events and registry module, stage 1) -------------
+// Not couple-scoped: a celebration belongs to one account (ownerUserId). The owner's active-couple
+// partner may manage it too (modules/celebrations/access.ts). Unlinking keeps it; deleting the
+// owner's account deletes it. Plain strings in the validators (patterns, never enums): the
+// production DB user cannot collMod, so later statuses, kinds and fields must already pass.
+
+export const CELEBRATION_STATUSES = ['draft', 'published', 'archived'] as const;
+export type CelebrationStatus = (typeof CELEBRATION_STATUSES)[number];
+
+export interface CelebrationDoc {
+  _id: ObjectId;
+  ownerUserId: ObjectId; // who created it; only the owner may delete it
+  slug: string; // unique across the site; ^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$, no '--'
+  title: string; // 1–120
+  partnerNames: { a: string; b: string }; // 1–60 each
+  story: string | null; // ≤ 4000
+  status: CelebrationStatus; // plain string in the validator
+  templateId: string; // a free template of the registry ('classic' for now)
+  templateSettings: Record<string, unknown>; // free-form per template, bounded in size
+  personalLinks: boolean;
+  presence: { enabled: boolean; message: string | null };
+  gifts: { money: boolean; physical: boolean };
+  timeZone: string; // IANA
+  publishedAt: Date | null; // set by the first publish, never cleared
+  version: number; // starts at 1, +1 per change (expectedVersion → 409 version_conflict)
+  updatedBy: ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+  // Later stages add optional fields (cover, upi, contributorVisibility, …): never `required`.
+}
+
+export interface CelebrationVenue {
+  name: string | null; // ≤ 300
+  address: string | null; // ≤ 300
+  mapUrl: string | null; // https://, ≤ 2000
+}
+
+export interface CelebrationScheduleItem {
+  time: string; // HH:mm
+  title: string; // 1–120
+  note: string | null; // ≤ 500
+}
+
+/** One function of a celebration (haldi, wedding, reception, …). Named so it never clashes with `events`. */
+export interface CelebrationEventDoc {
+  _id: ObjectId;
+  celebrationId: ObjectId;
+  slug: string; // unique within the celebration
+  kind: string; // open set: engagement|haldi|mehendi|sangeet|wedding|reception|anniversary|honeymoon|custom|…
+  title: string; // 1–120
+  description: string | null; // ≤ 4000
+  startsAt: Date;
+  endsAt: Date | null; // ≥ startsAt
+  venue: CelebrationVenue;
+  schedule: CelebrationScheduleItem[]; // ≤ 30
+  dressCode: string | null; // ≤ 300
+  rsvpOpen: boolean;
+  rsvpDeadline: Date | null;
+  order: number; // position in the celebration (0-based; PUT …/events/order rewrites it)
+  version: number;
+  updatedBy: ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}

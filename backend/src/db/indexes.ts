@@ -157,6 +157,19 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   ],
   // GET /alarms (oldest first), the 10-per-couple count, export, unlink purge
   [COLLECTION_NAMES.alarms]: [{ key: { coupleId: 1, createdAt: 1 }, name: 'coupleId_createdAt' }],
+  [COLLECTION_NAMES.celebrations]: [
+    // public pages (GET /public/c/:slug), slug checks; one site per address
+    { key: { slug: 1 }, unique: true, name: 'slug_unique' },
+    // GET /celebrations (mine and my partner's, newest first), the 20-per-owner count, export,
+    // account deletion
+    { key: { ownerUserId: 1, createdAt: -1 }, name: 'ownerUserId_createdAt' },
+  ],
+  [COLLECTION_NAMES.celebrationEvents]: [
+    // public event pages; one event address per celebration
+    { key: { celebrationId: 1, slug: 1 }, unique: true, name: 'celebrationId_slug_unique' },
+    // events of a celebration in order, the 30-per-celebration count, cascade deletes
+    { key: { celebrationId: 1, order: 1 }, name: 'celebrationId_order' },
+  ],
   [COLLECTION_NAMES.events]: [
     { key: { coupleId: 1, seq: 1 }, unique: true, name: 'coupleId_seq_unique' }, // sync replay, GET /events
     { key: { 'push.state': 1, 'push.leaseUntil': 1 }, name: 'push_state_leaseUntil' }, // outbox worker lease
