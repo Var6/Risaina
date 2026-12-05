@@ -374,3 +374,15 @@ celebration. Reordering rewrites `order` without changing `version`.
 
 Indexes: `{celebrationId:1, slug:1}` unique (public event pages); `{celebrationId:1, order:1}` (ordered list,
 count, cascade delete).
+
+## Web handoff codes (events and registry module, stage 2, 2026-12-05)
+
+### `webHandoffs`
+`userId, codeHash (sha256 hex of the 43-character base64url code, unique), expiresAt (60 s after creation),
+usedAt|null (set once by the atomic exchange), createdAt`. Created at boot with a pattern-only validator (no
+enums, no `additionalProperties`). At most 5 open (unused, unexpired) per user. Deleted by `revokeAllForUser`
+(password reset, account deletion, Google claiming an unverified account). The code itself is never stored or
+logged.
+
+Indexes: `{codeHash:1}` unique (exchange); `{userId:1, expiresAt:1}` (the open-code cap, deletion);
+`{expiresAt:1}` TTL with `expireAfterSeconds: 0`.
