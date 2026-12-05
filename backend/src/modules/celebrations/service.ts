@@ -20,7 +20,13 @@ import {
   type PatchCelebrationInput,
   type PatchEventInput,
 } from './schemas.js';
-import { firstFree, isReservedCelebrationSlug, slugFromKind, slugFromNames } from './slugs.js';
+import {
+  firstFree,
+  isReservedCelebrationSlug,
+  isReservedEventSlug,
+  slugFromKind,
+  slugFromNames,
+} from './slugs.js';
 
 /** Without expectedVersion, a PATCH that loses a compare-and-set race is re-applied on fresh state. */
 const MAX_PATCH_ATTEMPTS = 5;
@@ -401,13 +407,18 @@ export class CelebrationService {
   }
 
   private async assertEventSlugFree(celebrationId: ObjectId, slug: string): Promise<void> {
+    if (isReservedEventSlug(slug)) {
+      throw errors.validation('That address is reserved for a page of the site', [
+        { path: '/slug', message: 'reserved address' },
+      ]);
+    }
     if (await this.repo.findEventBySlug(celebrationId, slug)) {
       throw errors.slugTaken(await this.suggestEventSlug(celebrationId, slug));
     }
   }
 
   private async suggestEventSlug(celebrationId: ObjectId, base: string): Promise<string> {
-    return firstFree(base, await this.repo.takenEventSlugs(celebrationId, base));
+    return firstFree(base, await this.repo.takenEventSlugs(celebrationId, base), isReservedEventSlug);
   }
 }
 

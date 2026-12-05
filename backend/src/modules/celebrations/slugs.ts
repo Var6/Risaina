@@ -58,6 +58,26 @@ export function isReservedCelebrationSlug(s: string): boolean {
 }
 
 /**
+ * Event slugs that would clash with pages planned under a celebration (`risaina.app/{slug}/registry`,
+ * …). An explicit one is 400; a derived one is numbered (`gifts-2`).
+ */
+export const RESERVED_EVENT_SLUGS: ReadonlySet<string> = new Set([
+  'registry',
+  'gifts',
+  'rsvp',
+  'i',
+  'embed',
+  'photos',
+  'gallery',
+  'guests',
+  'admin',
+]);
+
+export function isReservedEventSlug(s: string): boolean {
+  return RESERVED_EVENT_SLUGS.has(s);
+}
+
+/**
  * Lowercase a–z/0–9 words joined by single dashes. Accents are dropped ('Zoë' → 'zoe'); letters
  * outside Latin (Devanagari, …) have no ASCII form and vanish, so callers need a fallback.
  */
