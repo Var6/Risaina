@@ -14,7 +14,14 @@ export const metadata: Metadata = {
 export default async function SignInPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const next = safeNextPath(typeof params.next === 'string' ? params.next : null);
-  const notice = params.expired ? 'Your session ended. Please sign in again.' : null;
+  const notice =
+    params.handoff === 'expired'
+      ? 'That sign-in link from the app has expired or was already used. Please sign in, or open the dashboard from the app again.'
+      : params.handoff === 'unavailable'
+        ? 'We couldn’t sign you in from the app just now; the server may be waking up. Please sign in, or try again from the app in a minute.'
+        : params.expired
+          ? 'Your session ended. Please sign in again.'
+          : null;
   return (
     <div className={styles.page}>
       <header className={`wrap ${styles.top}`}>

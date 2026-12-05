@@ -1342,3 +1342,53 @@ Rules:
 `GET /me/export` adds `celebrations: { celebration: Celebration, events: CelebrationEvent[] }[]`: the
 celebrations I own, newest first. It leaves out ones my partner owns. `DELETE /me` deletes the celebrations I
 own and their events. Ones my partner owns stay with them.
+
+## Partners on the website, and the app-to-website handoff (stage 2, 2026-12-05)
+
+Additive. The binding contract is `docs/specs/2026-12-05-stage2-contract.md`. Pairing reuses the app's couple
+pairing (decision D4): `POST /invitations`, `GET /invitations/current`, `DELETE /invitations/:id` and
+`POST /invitations/accept` are **unchanged**. A partner invite link is `https://risaina.app/join/{code}`, where
+`{code}` is the 10-character pairing code from `POST /invitations`.
+
+### `GET /public/invitations/preview?code=` (no account)
+
+`200 { inviterName: string, expiresAt: string }`: the inviter's display name only, for the join page.
+
+- Only an **open, unexpired** code whose inviter still exists and is **still unpaired** answers 200. Expired,
+  used, revoked, unknown, malformed and missing codes are all the same `404 not_found`, so codes can't be probed.
+- The code is normalised like accept: case, dashes and spaces are ignored; O reads as 0, I and L as 1.
+- `Cache-Control: no-store`. Rate-limited per IP: 20 a minute (`429 rate_limited`).
+- The query string never reaches the logs (the request serializer strips it).
+
+### `POST /auth/web-handoff` (signed in)
+
+Body `{}`. `201 { code: string, expiresAt: string }`.
+
+- `code` is 32 random bytes in base64url (43 characters), single use, valid for **60 seconds**. Only its SHA-256
+  is stored (collection `webHandoffs`, TTL index on `expiresAt`).
+- At most **5 open** (unused, unexpired) codes per user: the sixth is `429 rate_limited` with `Retry-After` (until
+  the oldest one expires). Also 10 requests per user per minute.
+- The app then opens `https://risaina.app/auth/handoff?code=…&next=/dashboard/{id}` in the browser.
+- The caller's own session is not touched.
+
+### `POST /auth/web-handoff/exchange` (no account; the website calls it server-side)
+
+Body `{ code: string, deviceId?: string }` (`deviceId` ≤ 128: the browser's id, bound to the new session like the
+app's install id for the refresh grace window).
+
+- `200 { user: User, tokens: Tokens }`: the same shape as `/auth/login`. A **new session** (its own family) is
+  created through the same code path as login, so refresh rotation, reuse detection and logout behave the same.
+- The code is consumed atomically: of several simultaneous exchanges exactly one succeeds.
+- `400 invalid_code` when the code is unknown, already used, expired, malformed, or belongs to a deleted account.
+- Rate-limited per IP: 20 a minute (`429 rate_limited`).
+
+**Sign-out everywhere deletes open codes:** password reset, account deletion (`DELETE /me`) and an unverified
+account claimed through Google (everything that calls `revokeAllForUser`).
+
+### Errors (new)
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `invalid_code` | handoff code unknown, used, expired or malformed |
+| 404 | `not_found` | invitation preview for any code that can't be accepted right now |
+| 429 | `rate_limited` | preview or exchange over 20/min per IP; a sixth open handoff code |

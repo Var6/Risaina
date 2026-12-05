@@ -7,7 +7,7 @@ import { type ErrorContext, friendlyError } from '@/lib/errors';
 import { actionFetch } from '@/lib/server/api';
 import { OBJECT_ID } from '@/lib/server/data';
 import { isValidSlug, SLUG_PROBLEM_TEXT, slugProblem } from '@/lib/slug';
-import type { ApiResult, Celebration, CelebrationEvent } from '@/lib/types';
+import type { ApiResult, Celebration, CelebrationEvent, CreatedInvitation } from '@/lib/types';
 
 /**
  * Server actions for the dashboard. Next.js checks the Origin of every action request (CSRF), and each
@@ -197,4 +197,32 @@ export async function reorderEvents(id: string, slug: string, ids: string[]): Pr
   if (!res.ok) return fail(res, 'event');
   refresh(slug);
   return { ok: true, data: res.data.events };
+}
+
+// --- partner invites (stage 2) ----------------------------------------------------------------------
+
+/** Makes a new invite link (the API revokes any older open one). This is the only time the code is shown. */
+export async function createPartnerInvite(): Promise<ActionResult<CreatedInvitation>> {
+  const res = await actionFetch<{ invitation: CreatedInvitation }>('/invitations', { method: 'POST', body: {} });
+  if (!res.ok) {
+    if (res.error.code === 'already_paired') {
+      revalidatePath('/dashboard', 'layout');
+      return { ok: false, code: res.error.code, message: 'You’re already paired with a partner. Reload the page to see them.' };
+    }
+    if (res.error.code === 'rate_limited') {
+      return { ok: false, code: res.error.code, message: 'You’ve made a lot of invite links. Please wait an hour and try again.' };
+    }
+    return fail(res, 'general');
+  }
+  revalidatePath('/dashboard', 'layout');
+  return { ok: true, data: res.data.invitation };
+}
+
+export async function cancelPartnerInvite(id: string): Promise<ActionResult> {
+  if (!validId(id)) return badInput('That invite doesn’t exist.');
+  const res = await actionFetch<undefined>(`/invitations/${id}`, { method: 'DELETE' });
+  // Already gone counts as cancelled.
+  if (!res.ok && res.status !== 404) return fail(res, 'general');
+  revalidatePath('/dashboard', 'layout');
+  return { ok: true, data: undefined };
 }

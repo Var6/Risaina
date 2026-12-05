@@ -5,7 +5,8 @@ wedding websites, and the public celebration pages. Next.js (App Router, TypeScr
 It talks to the existing Fastify API in `../backend` **server to server**; the browser never holds a token.
 
 Architecture and the owner's decisions: `docs/specs/2026-12-05-events-registry.md`.
-API contract for this stage: `docs/specs/2026-12-05-stage1-contract.md`.
+API contracts: `docs/specs/2026-12-05-stage1-contract.md` (sites and events) and
+`docs/specs/2026-12-05-stage2-contract.md` (partners and the app handoff).
 
 ## Run it locally
 
@@ -78,6 +79,8 @@ No redirect URI is needed: the button uses the popup flow and posts the ID token
 | `/signin`, `/signup` | Email and password (and Google when configured) |
 | `/dashboard`, `/dashboard/new`, `/dashboard/[id]`, `/dashboard/[id]/events/new`, `/dashboard/[id]/events/[eventId]` | The signed-in dashboard |
 | `/[slug]`, `/[slug]/[eventSlug]` | Public celebration pages (placeholder "classic" layout) |
+| `/join/[code]` | Partner invite link: who invited you, then sign up / sign in (and back), then Accept |
+| `/auth/handoff?code=…&next=/dashboard/…` | The app opens the dashboard already signed in (route handler) |
 | `/api/session/{signup,signin,google,signout,refresh}` | Session route handlers |
 
 Static routes always win over `/[slug]`. The reserved slugs from the contract live in one constant,
@@ -104,6 +107,38 @@ the forms flag them as you type.
 - The visitor's IP goes to the API as `X-Forwarded-For`, so the API's per-IP rate limits (10 sign-ins per
   15 minutes) apply per person rather than per Vercel server. The API trusts the proxy in production.
 
+### Partners (stage 2)
+
+Contract: `docs/specs/2026-12-05-stage2-contract.md`. Pairing is the app's own couple pairing, so pairing on the
+website pairs the two accounts in the app too, and the partner can then manage the owner's sites.
+
+- **Partner card** (`components/dashboard/PartnerCard.tsx`, loaded by `PartnerSection`), on `/dashboard` and on
+  every celebration. "Invite your partner" calls `POST /invitations` through a server action and shows
+  `risaina.app/join/{code}` with Copy, WhatsApp (`https://wa.me/?text=…`) and the phone's share sheet
+  (`navigator.share`, only where the browser has it), the expiry and "Cancel invite". The API shows a code only
+  once, so after a reload the card says "Invite sent · expires …" with "Make a new link" (which revokes the old
+  one). Paired: "{name} can manage your wedding sites with you" and "To unlink, use Settings in the Risaina app".
+  There is no unlink on the web, because unlinking deletes the couple's chat data in the app.
+- The partner's sites show "Shared by {name}" (the name comes from `GET /me`).
+- **`/join/[code]`** calls `GET /public/invitations/preview` server-side (no cache) and shows "{name} invited you to
+  plan together", or "This link has expired or was used" for anything else (also for a malformed code, without
+  asking the API). Signed out: "Create your account" / "I already have an account" with `next=/join/{code}`, so
+  the person comes straight back. Signed in and unpaired: "Accept" (a server action) → `/dashboard?paired=1`
+  ("You're now paired with {name}"). Already paired: explained before any button. Accept errors (own invite,
+  already paired, inviter already paired, expired, used, too many attempts, server asleep) are mapped in
+  `lib/join.ts`. `proxy.ts` also runs for `/join/*`, so the session is fresh before the page renders. The page
+  sends no referrer (the code is in its address) and is not indexed.
+- **`/auth/handoff`** (route handler): the app gets a one-minute single-use code from `POST /auth/web-handoff` and
+  opens this URL. The handler exchanges it server to server (`POST /auth/web-handoff/exchange`, with this
+  browser's `rs_did`), sets the usual httpOnly cookies and redirects (303) to `next`. `next` must be a same-site
+  path under `/dashboard` (`safeHandoffNext` in `lib/handoff.ts`: no other origins, `//`, backslashes, control
+  characters or `..` that climbs out); anything else goes to `/dashboard`. An expired or used code lands on
+  `/signin?handoff=expired` with an explanation. The response is `no-store` with `Referrer-Policy: no-referrer`.
+  It's a top-level navigation from another app, so there's no Origin header to check: the 256-bit, 60-second,
+  single-use code is the proof. A session the browser already had is replaced, not signed out on the API (the
+  API's logout also stops live location sharing).
+- Mutations (create, cancel, accept) are server actions, which get Next.js's Origin check.
+
 ### Caching
 
 The app uses Next.js's classic caching model (`cacheComponents` is off). Public pages are ISR:
@@ -122,7 +157,9 @@ An end time earlier than the start means the next day (a Sangeet past midnight).
 
 `npm test` covers the session logic (shared refreshes, the single retry, never rotating while rendering,
 clearing on a dead token, keeping the session when the API is down), slug rules, time-zone conversion
-(including daylight-saving gaps and overlaps), the event form's conversion and the settings diff.
+(including daylight-saving gaps and overlaps), the event form's conversion and the settings diff, and (stage 2)
+the handoff `next` check, join-code normalising, the share links and the accept-error mapping
+(`tests/partners.test.ts`).
 
 Before a release, check by hand against a local API (about 10 minutes):
 
@@ -141,3 +178,14 @@ Before a release, check by hand against a local API (about 10 minutes):
    and the API log shows no "refresh token reuse".
 8. Unpublish → the public link is a 404. Delete an event; delete the celebration (type the address).
 9. Sign out → home; `/dashboard` redirects to sign-in. Check a few pages at 390 px wide, in light and dark.
+
+Partners (stage 2, about 5 minutes, two browsers or a private window):
+
+10. As A, on a celebration: "Invite your partner" → the link, Copy, WhatsApp and (on a phone) Share; the expiry.
+    Reload → "Invite sent · expires …" with "Make a new link"; the code is not shown again.
+11. As B (signed out) open the link → "A invited you…" → "Create your account" → back on the join page → Accept →
+    "You're now paired with A"; A's site says "Shared by A" and B can edit it. Open the link again → "expired or was
+    used". A's card now says "B can manage your wedding sites with you" and points to the app for unlinking.
+12. Handoff: with A's access token, `curl -X POST $API/api/v1/auth/web-handoff -H "authorization: Bearer …"
+    -H 'content-type: application/json' -d '{}'`, then open `/auth/handoff?code=…&next=/dashboard` in a fresh
+    private window → signed in on the dashboard. The same URL again → sign-in with "expired or already used".

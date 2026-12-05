@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { AppContext } from '../../app-context.js';
+import { errors } from '../../lib/errors.js';
 import { ErrorEnvelope, NoContent } from '../shared/schemas.js';
 import { EmailVerificationService } from './email-verification.js';
 import {
@@ -17,8 +18,17 @@ import {
   TokensResponse,
   UserOnlyResponse,
   VerifyEmailBody,
+  WebHandoffBody,
+  WebHandoffCreated,
+  WebHandoffExchangeBody,
 } from './schemas.js';
 import { AuthService } from './service.js';
+import { WebHandoffService } from './web-handoff.js';
+
+/** Per IP: POST /auth/web-handoff/exchange (no account; 256-bit codes, so this only stops floods). */
+export const WEB_HANDOFF_EXCHANGES_PER_MIN = 20;
+/** Per user: POST /auth/web-handoff (on top of the 5-open-codes cap). */
+export const WEB_HANDOFF_CREATES_PER_MIN = 10;
 
 const TAG = 'Auth';
 
@@ -26,6 +36,7 @@ export const authRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) => {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const service = new AuthService(ctx);
   const verification = new EmailVerificationService(ctx);
+  const handoff = new WebHandoffService(ctx);
   const security = [{ bearerAuth: [] }];
   const tight = { rateLimit: { max: ctx.env.rateLimit.authMax, timeWindow: ctx.env.rateLimit.authWindowMs } };
 
@@ -204,5 +215,57 @@ export const authRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) => {
       await service.resetPassword(req.body.token, req.body.newPassword);
       return reply.code(204).send(null);
     },
+  );
+  // --- app → website handoff (stage 2) --------------------------------------------------------
+
+  const handoffCreateLimiter = app.createRateLimit({
+    max: WEB_HANDOFF_CREATES_PER_MIN,
+    timeWindow: 60_000,
+    keyGenerator: (req) => `web-handoff:${req.user?.id ?? req.ip}`,
+  });
+
+  r.post(
+    '/auth/web-handoff',
+    {
+      preValidation: [app.authenticate],
+      preHandler: [
+        async (req) => {
+          const res = await handoffCreateLimiter(req);
+          if (!res.isAllowed && res.isExceeded) throw errors.rateLimited(res.ttlInSeconds);
+        },
+      ],
+      schema: {
+        tags: [TAG],
+        summary: 'A one-minute, single-use code that signs the website in as this user',
+        description:
+          'The app opens https://risaina.app/auth/handoff?code=…&next=/dashboard/… with it. Only a hash is stored. ' +
+          'At most 5 open codes per user (429 rate_limited with Retry-After). The app session is not touched.',
+        security,
+        body: WebHandoffBody,
+        response: { 201: WebHandoffCreated, 401: ErrorEnvelope, 429: ErrorEnvelope },
+      },
+    },
+    async (req, reply) => reply.code(201).send(await handoff.create(req.user!.id)),
+  );
+
+  r.post(
+    '/auth/web-handoff/exchange',
+    {
+      config: { rateLimit: { max: WEB_HANDOFF_EXCHANGES_PER_MIN, timeWindow: 60_000 } },
+      schema: {
+        tags: [TAG],
+        summary: 'Exchange a web handoff code for a new session (the website, server-side)',
+        description:
+          'Consumes the code atomically and creates a new session, the same shape as /auth/login. ' +
+          '400 invalid_code when the code is unknown, used or expired. Rate-limited per IP.',
+        body: WebHandoffExchangeBody,
+        response: { 200: AuthResponse, 400: ErrorEnvelope, 429: ErrorEnvelope },
+      },
+    },
+    async (req) =>
+      handoff.exchange(req.body.code, {
+        userAgent: req.headers['user-agent'] ?? null,
+        deviceId: req.body.deviceId ?? null,
+      }),
   );
 };

@@ -9,10 +9,15 @@ import {
   CreateInvitationBody,
   CurrentInvitation,
   InvitationCreated,
+  InvitationPreview,
+  PreviewQuery,
 } from './schemas.js';
 import { InvitationService } from './service.js';
 
 const TAG = 'Pairing';
+
+/** Per IP, on top of the global limit: the join page's preview (stage 2 contract). */
+export const INVITATION_PREVIEWS_PER_MIN = 20;
 
 export const invitationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx) => {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -92,5 +97,25 @@ export const invitationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx)
       },
     },
     async (req) => service.accept(req.user!.id, req.ip, req.body.code),
+  );
+  r.get(
+    '/public/invitations/preview',
+    {
+      config: { rateLimit: { max: INVITATION_PREVIEWS_PER_MIN, timeWindow: 60_000 } },
+      schema: {
+        tags: [TAG, 'Public'],
+        summary: "Who sent an invitation code (the inviter's display name), for the website's join page",
+        description:
+          'No account. 200 only for an open, unexpired code whose inviter is still unpaired; expired, used, ' +
+          'revoked and unknown codes are all 404 not_found. The code is normalised like accept. 20 per minute per IP.',
+        querystring: PreviewQuery,
+        response: { 200: InvitationPreview, 404: ErrorEnvelope, 429: ErrorEnvelope },
+      },
+    },
+    async (req, reply) => {
+      const preview = await service.preview(req.query.code);
+      reply.header('cache-control', 'no-store');
+      return preview;
+    },
   );
 };

@@ -833,6 +833,21 @@ export const VALIDATORS: Record<string, Document> = {
       },
     },
   },
+  // Created at boot with this validator (stage 2). Patterns only, no enums and no additionalProperties,
+  // like the celebrations: the production database user cannot collMod it later.
+  [COLLECTION_NAMES.webHandoffs]: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: ['userId', 'codeHash', 'expiresAt', 'usedAt', 'createdAt'],
+      properties: {
+        userId: objectId,
+        codeHash: { bsonType: 'string', pattern: '^[a-f0-9]{64}$' },
+        expiresAt: date,
+        usedAt: nullableDate,
+        createdAt: date,
+      },
+    },
+  },
   [COLLECTION_NAMES.events]: {
     $jsonSchema: {
       bsonType: 'object',

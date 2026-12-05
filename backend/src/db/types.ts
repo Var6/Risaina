@@ -97,6 +97,20 @@ export interface PasswordResetDoc {
   createdAt: Date;
 }
 
+/**
+ * A one-minute, single-use code that lets the app open the website already signed in
+ * (POST /auth/web-handoff, exchanged by the website through POST /auth/web-handoff/exchange).
+ * Only the SHA-256 of the code is stored; a TTL index removes it after expiry.
+ */
+export interface WebHandoffDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  codeHash: string; // sha256 hex, unique
+  expiresAt: Date; // 60 s after creation (TTL index)
+  usedAt: Date | null; // set once by the atomic exchange
+  createdAt: Date;
+}
+
 export interface EmailVerificationDoc {
   _id: ObjectId;
   userId: ObjectId;

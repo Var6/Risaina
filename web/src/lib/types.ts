@@ -114,3 +114,23 @@ export interface ApiErrorBody {
 export type ApiResult<T> =
   | { ok: true; status: number; data: T }
   | { ok: false; status: number; error: ApiErrorBody };
+
+/** GET /invitations/current: the open partner invite, never with its code. */
+export interface CurrentInvitation {
+  id: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+/** POST /invitations: the only time the code is shown. */
+export interface CreatedInvitation {
+  id: string;
+  code: string;
+  expiresAt: string;
+}
+
+/** GET /public/invitations/preview */
+export interface InvitationPreview {
+  inviterName: string;
+  expiresAt: string;
+}

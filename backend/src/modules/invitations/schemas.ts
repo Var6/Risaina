@@ -26,3 +26,13 @@ export const AcceptBody = z.object({
 });
 
 export const AcceptResponse = z.object({ couple: Couple, partner: Partner });
+
+export const PreviewQuery = z.object({
+  // Anything up to 64 characters; it is normalised like accept, and a bad one is simply 404.
+  code: z.string().max(64).optional(),
+});
+
+export const InvitationPreview = z.object({
+  inviterName: z.string().meta({ description: "The inviter's display name only" }),
+  expiresAt: IsoDateTime,
+});

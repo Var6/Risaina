@@ -1,13 +1,15 @@
 import Link from 'next/link';
+import { PartnerSection } from '@/components/dashboard/PartnerSection';
 import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { friendlyError } from '@/lib/errors';
-import { listCelebrations } from '@/lib/server/data';
+import { getMe, listCelebrations } from '@/lib/server/data';
 import { siteHost } from '@/lib/site';
 import styles from './dashboard.module.css';
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [res, params] = await Promise.all([listCelebrations(), searchParams]);
+  const [res, me, params] = await Promise.all([listCelebrations(), getMe(), searchParams]);
   const host = siteHost();
+  const partnerName = me.ok ? (me.data.partner?.displayName ?? null) : null;
 
   return (
     <div className="stack">
@@ -28,6 +30,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {params.deleted ? (
         <div className="alert alert-success" role="status">
           The celebration was deleted.
+        </div>
+      ) : null}
+      {params.paired && partnerName ? (
+        <div className="alert alert-success" role="status">
+          You’re now paired with {partnerName}. You can manage each other’s wedding sites, here and in the Risaina app.
         </div>
       ) : null}
 
@@ -58,7 +65,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <li key={c.id} className={`card ${styles.itemCard} ${styles.item}`}>
               <div className="row-between">
                 <StatusBadge status={c.status} />
-                {c.role === 'partner' ? <span className="small">Shared by your partner</span> : null}
+                {c.role === 'partner' ? <span className="small">Shared by {partnerName ?? 'your partner'}</span> : null}
               </div>
               <h2 className={styles.itemTitle}>
                 <Link href={`/dashboard/${c.id}`}>{c.title}</Link>
@@ -73,6 +80,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           ))}
         </ul>
       )}
+
+      <div className={styles.partnerSlot}>
+        <PartnerSection />
+      </div>
     </div>
   );
 }
