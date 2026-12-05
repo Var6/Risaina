@@ -124,6 +124,31 @@ class WeddingWebsiteViewModelTest {
         assertEquals(listOf("s1"), (vm.state.value.load as SitesLoad.Ready).sites.map { it.id })
     }
 
+    @Test fun `before pairing it still lists and creates sites, with only your own name filled in`() = runTest {
+        val unpaired = mockk<CoupleRepository> {
+            every { profile } returns flowOf(Profile("me", "Aanya", null))
+            every { partner } returns flowOf(null)
+        }
+        answer("GET celebrations", HttpStatusCode.OK, """{"items":[]}""")
+        val vm = WeddingWebsiteViewModel(WeddingRepository(RisainaApi(client, client)), unpaired).also { loaded(it) }
+        assertFalse(vm.state.value.paired)
+        assertNull(vm.state.value.partnerName)
+        assertTrue((vm.state.value.load as SitesLoad.Ready).sites.isEmpty())
+        vm.openForm()
+        assertEquals("Aanya", vm.nameA)
+        assertEquals("", vm.nameB)
+        vm.onNameB("Kabir")
+        answer("POST celebrations", HttpStatusCode.Created, """{"celebration":${site("s1")}}""")
+        vm.create()
+        created(vm)
+        assertTrue("POST celebrations" in requests)
+    }
+
+    @Test fun `paired shows as paired`() = runTest {
+        answer("GET celebrations", HttpStatusCode.OK, """{"items":[]}""")
+        assertTrue(vm().state.value.paired)
+    }
+
     @Test fun `the form starts with both names and the title follows them`() = runTest {
         answer("GET celebrations", HttpStatusCode.OK, """{"items":[]}""")
         val vm = vm()

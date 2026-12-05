@@ -39,6 +39,7 @@ import com.risaina.app.navigation.PrivacySettings
 import com.risaina.app.navigation.RisainaNavHost
 import com.risaina.app.navigation.SignIn
 import com.risaina.app.navigation.SignUp
+import com.risaina.app.navigation.WeddingWebsite
 import com.risaina.app.navigation.Welcome
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -138,8 +139,11 @@ private fun routeName(route: Any): String = route::class.qualifiedName ?: route.
 /** Destinations that belong to each gate. Anything not listed for an auth/pairing gate is a HOME destination. */
 private val authRoutes = listOf(Welcome, SignIn, SignUp, ForgotPassword).map(::routeName)
 private val pairingRoutes = listOf(PairingIntro, Pairing).map(::routeName)
-/** Open before pairing too: deleting the account and reading the privacy policy never need a partner. */
-private val accountRoutes = listOf(PrivacySettings, About).map(::routeName)
+/**
+ * Open before pairing too: deleting the account and reading the privacy policy never need a partner,
+ * and anyone can start a wedding website before pairing (decision D4).
+ */
+private val accountRoutes = listOf(PrivacySettings, About, WeddingWebsite).map(::routeName)
 
 private fun NavHostController.resetToGate(gate: Gate) {
     val current = currentBackStackEntry?.destination?.route ?: ""
