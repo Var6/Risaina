@@ -107,7 +107,12 @@ export function PartnerCard({ partnerName, invitation, myName, siteUrl, loadErro
           <div className={styles.linkBox}>
             <span className={styles.linkText}>{url.replace(/^https?:\/\//, '')}</span>
           </div>
-          <ShareButtons url={url} text={inviteShareText(myName, url)} title="Plan our wedding together on Risaina" />
+          <ShareButtons
+            url={url}
+            text={inviteShareText(myName, url)}
+            title="Plan our wedding together on Risaina"
+            copyLabel="Copy invite link"
+          />
           <p className="hint">
             Works once. Expires <LocalTime iso={fresh.expiresAt} />. Copy it now: for your privacy we can’t show it
             again.
