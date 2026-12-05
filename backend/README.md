@@ -50,6 +50,8 @@ prints values.
 | `JWT_SECRET` | yes | ≥ 32 chars. Also seeds (via HKDF) the HMAC key of the local storage driver |
 | `CORS_ORIGINS` | yes | comma separated; `*` allowed outside production |
 | `PUBLIC_BASE_URL` | no | defaults to `http://HOST:PORT`; used in signed URLs and reset links |
+| `PUBLIC_SITE_URL` | no | the public website, default `https://risaina.app`. Personal invitation links are `PUBLIC_SITE_URL/i/{token}` |
+| `WEB_PROXY_SECRET` | no | ≥ 32 chars, the same value on Render and on the website (Vercel). When set, per-IP rate limits use the website's `X-Risaina-Client-IP` header only when the request also carries `X-Risaina-Proxy: <secret>` (compared in constant time); otherwise, and when unset, they use the connection IP as before |
 | `STORAGE_DRIVER` | no | `local` (default in dev/test) or `r2`. `local` is refused in production |
 | `LOCAL_STORAGE_DIR` | no | default `.data/storage` |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` | when `r2` | |
