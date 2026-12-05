@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Tokens, User } from '../shared/schemas.js';
+import { IsoDateTime, Tokens, User } from '../shared/schemas.js';
 
 function hasControlCharacters(value: string): boolean {
   for (const ch of value) {
@@ -56,3 +56,16 @@ export const GoogleAuthResponse = z.object({
 export const UserOnlyResponse = z.object({ user: User });
 export const AcceptedResponse = z.object({ accepted: z.literal(true) });
 export const TokensResponse = z.object({ tokens: Tokens });
+
+/** POST /auth/web-handoff: the app sends `{}`. */
+export const WebHandoffBody = z.object({}).strict().optional();
+export const WebHandoffCreated = z.object({
+  code: z.string().meta({ description: 'Single use, valid for 60 s; 43 characters, base64url. Shown once.' }),
+  expiresAt: IsoDateTime,
+});
+export const WebHandoffExchangeBody = z.object({
+  // Any string is accepted here: a malformed code answers 400 invalid_code like an unknown one.
+  code: z.string().min(1).max(256),
+  // The website's per-browser id, bound to the new session like the app's install id (refresh grace).
+  deviceId: z.string().min(1).max(128).optional(),
+});

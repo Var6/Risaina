@@ -164,6 +164,12 @@ export class AuthRepo {
     await this.db.emailVerifications.deleteMany({ userId });
   }
 
+  // --- web handoff codes ------------------------------------------------------------------
+
+  async deleteWebHandoffs(userId: ObjectId): Promise<void> {
+    await this.db.webHandoffs.deleteMany({ userId });
+  }
+
   async deleteDeviceToken(userId: ObjectId, deviceId: string): Promise<void> {
     await this.db.deviceTokens.deleteOne({ userId, deviceId });
   }

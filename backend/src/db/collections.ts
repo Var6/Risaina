@@ -21,6 +21,7 @@ import type {
   SessionDoc,
   SosDoc,
   UserDoc,
+  WebHandoffDoc,
   WidgetBoardDoc,
 } from './types.js';
 
@@ -48,6 +49,8 @@ export const COLLECTION_NAMES = {
   // Events and registry module. Never `events` (the sync log) or `invitations` (pairing codes).
   celebrations: 'celebrations',
   celebrationEvents: 'celebrationEvents',
+  // App → website sign-in handoff codes (events and registry module, stage 2).
+  webHandoffs: 'webHandoffs',
 } as const;
 
 export interface Collections {
@@ -73,6 +76,7 @@ export interface Collections {
   alarms: Collection<AlarmDoc>;
   celebrations: Collection<CelebrationDoc>;
   celebrationEvents: Collection<CelebrationEventDoc>;
+  webHandoffs: Collection<WebHandoffDoc>;
 }
 
 export function getCollections(db: Db): Collections {
@@ -99,5 +103,6 @@ export function getCollections(db: Db): Collections {
     alarms: db.collection<AlarmDoc>(COLLECTION_NAMES.alarms),
     celebrations: db.collection<CelebrationDoc>(COLLECTION_NAMES.celebrations),
     celebrationEvents: db.collection<CelebrationEventDoc>(COLLECTION_NAMES.celebrationEvents),
+    webHandoffs: db.collection<WebHandoffDoc>(COLLECTION_NAMES.webHandoffs),
   };
 }

@@ -34,6 +34,7 @@ export type ErrorCode =
   | 'slug_locked'
   | 'no_events'
   | 'limit_reached'
+  | 'invalid_code'
   | 'internal';
 
 export class AppError extends Error {
@@ -115,6 +116,9 @@ export const errors = {
     new AppError(409, 'not_your_turn', "It's your partner's turn", { details: { game } }),
   invalidMove: (message: string, game: unknown) =>
     new AppError(409, 'invalid_move', message, { details: { game } }),
+  /** A web handoff code that is unknown, already used or expired (all look the same). */
+  invalidCode: (message = 'This sign-in link has expired or was already used') =>
+    new AppError(400, 'invalid_code', message),
   locationNotSharing: (message = 'Location sharing has ended') =>
     new AppError(409, 'location_not_sharing', message),
   /** A celebration or event address already in use; `suggestion` is a free one close to it. */

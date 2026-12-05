@@ -277,9 +277,14 @@ export class AuthService {
     }
   }
 
+  /**
+   * Sign-out everywhere (password reset, account deletion, an unverified account claimed through Google):
+   * every session ends, and any open web handoff code goes too, so none can start a new one.
+   */
   async revokeAllForUser(userId: ObjectId, reason: string): Promise<void> {
     const ids = await this.repo.userSessionIds(userId);
     await this.repo.revokeAllForUser(userId, reason, this.ctx.now());
+    await this.repo.deleteWebHandoffs(userId);
     for (const id of ids) this.ctx.hub.revokeSession(id.toHexString());
     this.ctx.hub.revokeUser(userId.toHexString());
     await new LocationService(this.ctx).endAllForUser(userId); // no session left to stop sharing
@@ -327,6 +332,16 @@ export class AuthService {
     if (!user) throw errors.validation('Invalid or expired reset token');
     await this.repo.updatePassword(user._id, await hashPassword(newPassword), now);
     await this.revokeAllForUser(user._id, 'password_reset');
+  }
+
+  // --- sessions for other modules -------------------------------------------------------------------
+
+  /**
+   * A brand-new session (its own family) for a user who proved who they are some other way: the web
+   * handoff exchange. The same code path as login and register, so the tokens behave identically.
+   */
+  async startSession(userId: ObjectId, meta: SessionMeta): Promise<TokensDto> {
+    return this.createSession(userId, null, meta);
   }
 
   // --- helpers ------------------------------------------------------------------------------------

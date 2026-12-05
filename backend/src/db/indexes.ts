@@ -170,6 +170,14 @@ export const INDEXES: Record<string, IndexDescription[]> = {
     // events of a celebration in order, the 30-per-celebration count, cascade deletes
     { key: { celebrationId: 1, order: 1 }, name: 'celebrationId_order' },
   ],
+  [COLLECTION_NAMES.webHandoffs]: [
+    // POST /auth/web-handoff/exchange looks the code up by its hash; one document per code
+    { key: { codeHash: 1 }, unique: true, name: 'codeHash_unique' },
+    // the 5-open-codes-per-user cap, and deletion on sign-out-everywhere / account deletion
+    { key: { userId: 1, expiresAt: 1 }, name: 'userId_expiresAt' },
+    // TTL: gone as soon as the 60-second code expires (the exchange also checks expiresAt itself)
+    { key: { expiresAt: 1 }, name: 'expiresAt_ttl', expireAfterSeconds: 0 },
+  ],
   [COLLECTION_NAMES.events]: [
     { key: { coupleId: 1, seq: 1 }, unique: true, name: 'coupleId_seq_unique' }, // sync replay, GET /events
     { key: { 'push.state': 1, 'push.leaseUntil': 1 }, name: 'push_state_leaseUntil' }, // outbox worker lease
