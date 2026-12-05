@@ -174,6 +174,16 @@ class RisainaApi @Inject constructor(
     suspend fun gameEnd(id: String): GameResponse = client.post("games/$id/end").body()
     suspend fun gameCatalog(): GameCatalogDto = client.get("games/catalog").body()
 
+    // ---- wedding websites (a 404 means a server older than them; nothing is cached on the phone) ----
+    suspend fun celebrations(): CelebrationListResponse = client.get("celebrations").body()
+    suspend fun createCelebration(req: CreateCelebrationRequest): CelebrationResponse = client.post("celebrations") { json(req) }.body()
+    /**
+     * Opens the website signed in: the code goes to https://risaina.app/auth/handoff (RisainaWeb.handoffUrl).
+     * The body `{}` is written as text, not through the private EmptyBody, which the JVM's reflection
+     * can't reach in unit tests.
+     */
+    suspend fun webHandoff(): WebHandoffResponse = client.post("auth/web-handoff") { jsonObject(JsonObject(emptyMap())) }.body()
+
     // ---- shared chat wallpaper (couple-wide) ----
     suspend fun setChatWallpaper(body: kotlinx.serialization.json.JsonObject): CoupleOnlyResponse = client.patch("couple") { jsonObject(body) }.body()
 

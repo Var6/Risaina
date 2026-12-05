@@ -120,7 +120,7 @@ private fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChan
     }
 }
 
-data class SettingsNav(val profile: () -> Unit, val notifications: () -> Unit, val privacy: () -> Unit, val widgets: () -> Unit, val timeline: () -> Unit, val about: () -> Unit, val pairing: () -> Unit, val verifyEmail: () -> Unit = {}, val safety: () -> Unit = {}, val calendarReminders: () -> Unit = {}, val wake: () -> Unit = {}, val theirWidget: () -> Unit = {})
+data class SettingsNav(val profile: () -> Unit, val notifications: () -> Unit, val privacy: () -> Unit, val widgets: () -> Unit, val timeline: () -> Unit, val about: () -> Unit, val pairing: () -> Unit, val verifyEmail: () -> Unit = {}, val safety: () -> Unit = {}, val calendarReminders: () -> Unit = {}, val wake: () -> Unit = {}, val theirWidget: () -> Unit = {}, val weddingWebsite: () -> Unit = {})
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit, nav: SettingsNav, vm: SettingsViewModel = hiltViewModel()) {
@@ -196,6 +196,8 @@ fun SettingsScreen(onBack: () -> Unit, nav: SettingsNav, vm: SettingsViewModel =
         Spacer(Modifier.height(8.dp))
         SectionHeader("Relationship")
         Row(LinkIcon, "Our story", "Start date, next visit, milestones", nav.timeline)
+        // Here, not on Home: the wedding website is occasional, and Home stays uncluttered.
+        Row(com.risaina.app.feature.common.GlobeIcon, "Wedding website", "Invitations, RSVPs and gifts on the web", nav.weddingWebsite)
         if (s.pairing is PairingState.Paired) {
             Row(LinkIcon, "Unlink", "Ends the pairing and all contact between you", { confirmUnlink = true })
         }

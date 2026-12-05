@@ -191,9 +191,11 @@ fun RisainaNavHost(navController: NavHostController, startGate: Gate, modifier: 
                     safety = { navController.navigate(Safety) },
                     wake = { navController.navigate(WakeTogether) },
                     theirWidget = { navController.navigate(TheirWidget) },
+                    weddingWebsite = { navController.navigate(WeddingWebsite) },
                 ),
             )
         }
+        composable<WeddingWebsite> { com.risaina.app.feature.wedding.WeddingWebsiteScreen(onBack = back) }
         composable<NotificationSettings> {
             NotificationSettingsScreen(onBack = back, onRequestPermission = { navController.navigate(NotificationPermission) }, onSafety = { navController.navigate(Safety) })
         }

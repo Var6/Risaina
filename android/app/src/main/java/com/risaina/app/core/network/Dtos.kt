@@ -454,3 +454,19 @@ import kotlinx.serialization.json.JsonObject
 @Serializable data class PutFixRequest(val sessionId: String, val fix: LocationFixInput)
 @Serializable data class PutFixResponse(val accepted: Boolean = true)
 @Serializable data class SharingResponse(val sharing: LiveLocationDto)
+
+// ---- wedding websites (celebrations, docs/specs/2026-12-05-stage1-contract.md) ---------------------
+// Only what the app shows; the website's dashboard edits the rest. Every field defaults and `role` and
+// `status` stay strings, so a later field or value never breaks the list (an item with no id is skipped).
+@Serializable data class PartnerNamesDto(val a: String = "", val b: String = "")
+@Serializable data class CelebrationDto(
+    val id: String = "", val ownerUserId: String = "", val role: String = "owner",
+    val slug: String = "", val title: String = "", val partnerNames: PartnerNamesDto = PartnerNamesDto(),
+    val status: String = "draft", val publishedAt: String? = null, val createdAt: String? = null, val updatedAt: String? = null,
+)
+@Serializable data class CelebrationListResponse(val items: List<CelebrationDto> = emptyList())
+@Serializable data class CelebrationResponse(val celebration: CelebrationDto)
+/** No slug: the server makes one from the names (and the next free one when that is taken). */
+@Serializable data class CreateCelebrationRequest(val title: String, val partnerNames: PartnerNamesDto)
+/** A single-use code, valid for 60 seconds, that signs the website in as this account (stage 2 contract). */
+@Serializable data class WebHandoffResponse(val code: String = "", val expiresAt: String? = null)

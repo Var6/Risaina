@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.risaina.app.core.designsystem.components.ConnectivityBanner
@@ -41,12 +42,18 @@ import com.risaina.app.navigation.SignUp
 import com.risaina.app.navigation.Welcome
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 val LocalSnackbar = compositionLocalOf<SnackbarHostState> { error("no snackbar host") }
 
 /** Root composable: owns the NavController, resets the back stack when the gate changes, routes deep links. */
 @Composable
-fun RisainaAppUi(state: AppUiState, deepLinks: Flow<android.net.Uri>) {
+fun RisainaAppUi(
+    state: AppUiState,
+    deepLinks: Flow<android.net.Uri>,
+    joinArrivals: Flow<Unit> = kotlinx.coroutines.flow.emptyFlow(),
+    onDropPendingJoin: () -> Unit = {},
+) {
     // The NavHost's start destination is fixed at first composition; later gate changes are
     // handled by resetting the back stack, never by swapping the graph.
     var startGate by rememberSaveable { mutableStateOf<Gate?>(null) }
@@ -55,6 +62,7 @@ fun RisainaAppUi(state: AppUiState, deepLinks: Flow<android.net.Uri>) {
 
     val navController = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
+    val messageScope = androidx.compose.runtime.rememberCoroutineScope()
 
     LaunchedEffect(state.gate) {
         if (state.gate == Gate.LOADING) return@LaunchedEffect
@@ -69,6 +77,27 @@ fun RisainaAppUi(state: AppUiState, deepLinks: Flow<android.net.Uri>) {
             // Wait until the user is on the paired part of the app, then navigate.
             androidx.compose.runtime.snapshotFlow { currentGate }.first { it == Gate.HOME }
             navController.openDeepLink(uri)
+        }
+    }
+
+    // Partner invite links (https://risaina.app/join/…). The code waits in PendingJoinStore; where it
+    // goes follows the gate, so a code kept while signed out opens the pairing screen once the person
+    // has signed in or signed up. The pairing screen takes the code from the store and fills it in.
+    LaunchedEffect(state.gate, state.pendingJoin) {
+        when (JoinRouting.decide(state.gate, state.pendingJoin)) {
+            JoinRoute.OPEN_PAIRING -> if (navController.currentBackStackEntry?.destination?.hasRoute<Pairing>() != true) {
+                navController.navigate(Pairing) { popUpTo(0) { inclusive = true }; launchSingleTop = true }
+            }
+            // Dropping the code restarts this effect, so the message is shown from outside it.
+            JoinRoute.ALREADY_PAIRED -> { onDropPendingJoin(); messageScope.launch { snackbar.showSnackbar(JoinRouting.ALREADY_PAIRED_MESSAGE) } }
+            JoinRoute.SIGN_IN_FIRST, JoinRoute.WAIT -> Unit
+        }
+    }
+    // Said once per link that arrives while signed out (not again on every start while it waits).
+    LaunchedEffect(Unit) {
+        joinArrivals.collect {
+            val gate = androidx.compose.runtime.snapshotFlow { currentGate }.first { it != Gate.LOADING }
+            if (JoinRouting.isSignedOut(gate)) messageScope.launch { snackbar.showSnackbar(JoinRouting.SIGN_IN_FIRST_MESSAGE) }
         }
     }
 
