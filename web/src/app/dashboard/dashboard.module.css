@@ -291,3 +291,8 @@
   margin-bottom: -12px;
   backdrop-filter: blur(6px);
 }
+
+/* Partner card under the list (stage 2) */
+.partnerSlot {
+  max-width: 560px;
+}

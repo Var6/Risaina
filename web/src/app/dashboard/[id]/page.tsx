@@ -3,10 +3,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DeleteCelebration } from '@/components/dashboard/DeleteCelebration';
 import { EventsSection } from '@/components/dashboard/EventsSection';
+import { PartnerSection } from '@/components/dashboard/PartnerSection';
 import { SettingsForm } from '@/components/dashboard/SettingsForm';
 import { StatusCard } from '@/components/dashboard/StatusCard';
 import { friendlyError } from '@/lib/errors';
-import { getCelebration } from '@/lib/server/data';
+import { getCelebration, getMe } from '@/lib/server/data';
 import { siteHost, siteUrl } from '@/lib/site';
 import { zoneOptions } from '@/lib/zones';
 import styles from '../dashboard.module.css';
@@ -37,6 +38,8 @@ export default async function CelebrationPage({ params, searchParams }: Props) {
     );
   }
   const { celebration, events } = res.data;
+  const me = await getMe();
+  const partnerName = me.ok ? (me.data.partner?.displayName ?? null) : null;
   const notice = query.saved === 'event' ? 'Event saved.' : null;
 
   return (
@@ -47,7 +50,9 @@ export default async function CelebrationPage({ params, searchParams }: Props) {
         </Link>
         <div className={styles.pageHead} style={{ marginBottom: 0 }}>
           <div>
-            <p className="overline">{celebration.role === 'partner' ? 'Shared with you by your partner' : 'Celebration'}</p>
+            <p className="overline">
+              {celebration.role === 'partner' ? `Shared by ${partnerName ?? 'your partner'}` : 'Celebration'}
+            </p>
             <h1>{celebration.title}</h1>
           </div>
         </div>
@@ -68,17 +73,7 @@ export default async function CelebrationPage({ params, searchParams }: Props) {
           <div className={styles.statusSlot}>
             <StatusCard celebration={celebration} siteUrl={siteUrl()} eventCount={events.length} />
           </div>
-          <section className="card stack-sm" aria-labelledby="partner-title">
-            <h2 id="partner-title" className="card-title">
-              Your partner
-            </h2>
-            <p className="hint">
-              {celebration.role === 'partner'
-                ? 'You can edit and publish this site together.'
-                : 'Soon you’ll be able to invite your partner with a secure link, so you can edit together. If you’re already paired in the Risaina app, they can manage this site with the same account.'}
-            </p>
-            {celebration.role === 'owner' ? <span className="badge">Partner invites arrive in the next update</span> : null}
-          </section>
+          <PartnerSection />
           {celebration.role === 'owner' ? (
             <DeleteCelebration id={celebration.id} slug={celebration.slug} title={celebration.title} />
           ) : null}

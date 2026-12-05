@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import type { ApiResult, Celebration, CelebrationEvent, MeResponse } from '../types';
+import type { ApiResult, Celebration, CelebrationEvent, CurrentInvitation, MeResponse } from '../types';
 import { apiFetch } from './api';
 
 /** Reads for the signed-in dashboard (server components), deduplicated within one request. */
@@ -20,4 +20,10 @@ export const getCelebration = cache(
     }
     return apiFetch<{ celebration: Celebration; events: CelebrationEvent[] }>(`/celebrations/${id}`);
   },
+);
+
+/** The open partner invite, without its code (the API shows a code only once, when it is made). */
+export const getCurrentInvitation = cache(
+  (): Promise<ApiResult<{ invitation: CurrentInvitation | null }>> =>
+    apiFetch<{ invitation: CurrentInvitation | null }>('/invitations/current'),
 );

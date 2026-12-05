@@ -79,5 +79,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard', '/dashboard/:path*', '/signin', '/signup'],
+  // /join/{code} too: it shows a signed-in Accept button, so its session is refreshed the same way.
+  matcher: ['/dashboard', '/dashboard/:path*', '/signin', '/signup', '/join/:path*'],
 };
