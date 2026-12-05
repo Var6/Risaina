@@ -46,6 +46,7 @@ import com.risaina.app.core.designsystem.components.StatusPill
 import com.risaina.app.core.designsystem.components.PillTone
 import com.risaina.app.core.designsystem.theme.FrauncesDisplay
 import com.risaina.app.core.designsystem.theme.Risaina
+import com.risaina.app.core.domain.RisainaWeb
 import com.risaina.app.feature.common.CopyIcon
 import com.risaina.app.feature.common.Format
 import com.risaina.app.feature.common.ShareIcon
@@ -102,12 +103,15 @@ fun PairingScreen(onPrivacy: () -> Unit = {}, onAbout: () -> Unit = {}, vm: Pair
                         Text(fresh.code.chunked(5).joinToString("  "), fontFamily = FrauncesDisplay, style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.height(6.dp))
                         Text("Expires ${Format.relative(fresh.expiresAt).replace("ago", "").trim()} · shown once", style = MaterialTheme.typography.bodySmall, color = Risaina.colors.textMuted)
+                        Spacer(Modifier.height(4.dp))
+                        // The same code as a link: it opens the app on their phone, or the website.
+                        Text(RisainaWeb.joinLink(fresh.code).removePrefix("https://"), style = MaterialTheme.typography.bodySmall, color = Risaina.colors.textMuted)
                         Spacer(Modifier.height(14.dp))
                         Row {
                             SecondaryButton("Share", onClick = {
                                 val send = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, "Join me on Risaina. Open the app, choose “Enter a code”, and use: ${fresh.code}")
+                                    putExtra(Intent.EXTRA_TEXT, shareInviteText(fresh.code))
                                 }
                                 context.startActivity(Intent.createChooser(send, "Share your code"))
                             }, leading = { Icon(ShareIcon, null, Modifier.size(18.dp)) })
@@ -147,6 +151,10 @@ fun PairingScreen(onPrivacy: () -> Unit = {}, onAbout: () -> Unit = {}, vm: Pair
         // ---- Enter ----
         RisainaCard(Modifier.fillMaxWidth()) {
             SectionHeader(overline = "Join", title = "Enter their code")
+            if (s.codeFromLink) {
+                Spacer(Modifier.height(6.dp))
+                Text("Your partner's code is filled in from their link. Tap Join.", style = MaterialTheme.typography.bodySmall, color = Risaina.colors.textMuted)
+            }
             Spacer(Modifier.height(12.dp))
             RisainaTextField(
                 vm.codeInput, vm::onCode, "Code", placeholder = "ABCDE FGHIJ",
