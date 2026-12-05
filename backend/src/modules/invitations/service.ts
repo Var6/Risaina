@@ -89,6 +89,23 @@ export class InvitationService {
     await this.repo.revoke(invitationId, uid, this.ctx.now()); // idempotent on already-revoked/accepted
   }
 
+  /**
+   * GET /public/invitations/preview: who sent a still-usable code, for the website's join page. Only an
+   * open, unexpired code whose inviter still exists and is still unpaired answers; anything else
+   * (expired, used, revoked, unknown, malformed) is the same 404, so codes cannot be probed.
+   */
+  async preview(rawCode: string | undefined): Promise<{ inviterName: string; expiresAt: string }> {
+    const code = normaliseCrockford(rawCode ?? '');
+    if (!/^[0-9A-HJKMNP-TV-Z]{10}$/.test(code)) throw errors.notFound('Invitation');
+    const invitation = await this.repo.findByCodeHash(sha256Hex(code));
+    if (invitation?.status !== 'open' || invitation.expiresAt.getTime() <= this.ctx.now().getTime()) {
+      throw errors.notFound('Invitation');
+    }
+    const inviter = await this.repo.findUser(invitation.inviterId);
+    if (!inviter || inviter.activeCoupleId) throw errors.notFound('Invitation');
+    return { inviterName: inviter.displayName, expiresAt: invitation.expiresAt.toISOString() };
+  }
+
   async accept(
     userId: string,
     ip: string,
