@@ -587,7 +587,7 @@ describe('client IP for rate limits', () => {
     } finally {
       await t2.close();
     }
-  });
+  }, 120_000); // builds its own app
 
   it('without WEB_PROXY_SECRET the header is ignored entirely', async () => {
     const t3 = await createTestApp({ envOverrides: { RATE_LIMIT_GLOBAL_MAX: '2' } });
@@ -607,5 +607,5 @@ describe('client IP for rate limits', () => {
     } finally {
       await t3.close();
     }
-  });
+  }, 120_000); // builds its own app
 });
