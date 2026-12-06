@@ -1,3 +1,4 @@
+import { proxyHeaders } from '../server/proxy-headers';
 import type { ApiResult } from '../types';
 
 /**
@@ -41,6 +42,7 @@ export const backendFetch: BackendFetch = async <T>(path: string, req: BackendRe
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (accessToken) headers.authorization = `Bearer ${accessToken}`;
   if (req.clientIp) headers['x-forwarded-for'] = req.clientIp;
+  Object.assign(headers, proxyHeaders(req.clientIp));
   headers['user-agent'] = req.userAgent ? req.userAgent.slice(0, 400) : 'Risaina-Web';
 
   let res: Response;
