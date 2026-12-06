@@ -86,7 +86,7 @@ fun WeddingWebsiteScreen(onBack: () -> Unit, vm: WeddingWebsiteViewModel = hiltV
             TopAppBar(
                 title = { Text("Wedding website", style = MaterialTheme.typography.headlineSmall) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(BackIcon, contentDescription = "Back") } },
-                actions = { WeddingHelp(s.partnerName) },
+                actions = { WeddingHelp(s.partnerName, s.paired) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -109,7 +109,7 @@ fun WeddingWebsiteScreen(onBack: () -> Unit, vm: WeddingWebsiteViewModel = hiltV
             ) {
                 Spacer(Modifier.height(8.dp))
                 if (load.sites.isEmpty()) {
-                    Intro(s.partnerName)
+                    Intro(s.partnerName, s.paired)
                     Spacer(Modifier.height(16.dp))
                 } else {
                     load.sites.forEach { site ->
@@ -133,13 +133,14 @@ fun WeddingWebsiteScreen(onBack: () -> Unit, vm: WeddingWebsiteViewModel = hiltV
 
 /** Before a site exists: what one is, in a few words. */
 @Composable
-private fun Intro(partnerName: String?) {
+private fun Intro(partnerName: String?, paired: Boolean) {
     RisainaCard(Modifier.fillMaxWidth()) {
         SectionHeader(overline = "risaina.app", title = "Invitations, RSVPs and gifts on the web")
         Spacer(Modifier.height(8.dp))
         Text(
             "Make a free website for your wedding: your events, invitations, RSVPs and a gift registry, on one link to share with guests. " +
-                "You and ${partnerName ?: "your partner"} manage it together, here and on the website.",
+                if (paired) "You and ${partnerName ?: "your partner"} manage it together, here and on the website."
+                else "You can start on your own. Once you pair with your partner in the app, you manage it together.",
             style = MaterialTheme.typography.bodyMedium, color = Risaina.colors.textMuted,
         )
     }
@@ -215,11 +216,12 @@ private fun CreateForm(vm: WeddingWebsiteViewModel, s: WeddingWebsiteUiState, ca
 
 /** The "?": what the website is for and where things are done. */
 @Composable
-private fun WeddingHelp(partnerName: String?) {
+private fun WeddingHelp(partnerName: String?, paired: Boolean) {
     HelpAction("About wedding websites") {
         HelpPoint("A free page at risaina.app for your wedding: your events, invitations, RSVPs and a gift registry.", title = "What it is")
         HelpPoint(
-            "${partnerName ?: "Your partner"} sees and manages the same websites, in the app and on the web. Sites your partner made say “Shared by”.",
+            if (paired) "${partnerName ?: "Your partner"} sees and manages the same websites, in the app and on the web. Sites your partner made say “Shared by”."
+            else "Once you pair with your partner, they see and manage the same websites, in the app and on the web. You can also invite them from the website's dashboard.",
             title = "Together",
         )
         HelpPoint(

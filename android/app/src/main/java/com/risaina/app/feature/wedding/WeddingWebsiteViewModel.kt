@@ -35,6 +35,8 @@ data class WeddingWebsiteUiState(
     val load: SitesLoad = SitesLoad.Loading,
     /** The partner's display name, for "Shared by …" and the form's second name. */
     val partnerName: String? = null,
+    /** False before pairing: the screen also opens from the pairing screen, so anyone can make a site (D4). */
+    val paired: Boolean = false,
     val formOpen: Boolean = false,
     val creating: Boolean = false,
     val formError: String? = null,
@@ -74,10 +76,10 @@ class WeddingWebsiteViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(coupleRepository.profile, coupleRepository.partner) { me, partner -> me?.displayName.orEmpty() to partner?.displayName }
+            combine(coupleRepository.profile, coupleRepository.partner) { me, partner -> me?.displayName.orEmpty() to partner }
                 .collect { (me, partner) ->
                     myName = me
-                    _state.update { it.copy(partnerName = partner?.takeIf { p -> p.isNotBlank() }) }
+                    _state.update { it.copy(partnerName = partner?.displayName?.takeIf { p -> p.isNotBlank() }, paired = partner != null) }
                 }
         }
         refresh()
