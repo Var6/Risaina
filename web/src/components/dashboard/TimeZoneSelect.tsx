@@ -1,11 +1,16 @@
 'use client';
 
+import { canonicalTimeZone, timeZoneLabel } from '@/lib/time';
+
 export interface ZoneOption {
   value: string;
   label: string;
 }
 
-/** A plain select of IANA zones. The options are built on the server (see zoneOptions) to keep hydration stable. */
+/**
+ * A plain select of time zones with friendly names. The options are built on the server (see zoneOptions)
+ * to keep hydration stable.
+ */
 export function TimeZoneSelect({
   id,
   value,
@@ -19,7 +24,9 @@ export function TimeZoneSelect({
   zones: ZoneOption[];
   hint?: string;
 }) {
-  const options = zones.some((z) => z.value === value) ? zones : [{ value, label: value }, ...zones];
+  // A zone saved under an old name (Asia/Calcutta) shows as today's name; saving sends the new one.
+  const shown = canonicalTimeZone(value);
+  const options = zones.some((z) => z.value === shown) ? zones : [{ value: shown, label: timeZoneLabel(shown) }, ...zones];
   return (
     <div className="field">
       <label className="label" htmlFor={id}>
@@ -28,7 +35,7 @@ export function TimeZoneSelect({
       <select
         id={id}
         className="select"
-        value={value}
+        value={shown}
         onChange={(e) => onChange(e.target.value)}
         aria-describedby={hint ? `${id}-hint` : undefined}
       >

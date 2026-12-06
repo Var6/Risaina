@@ -193,20 +193,6 @@ export function SettingsForm({ celebration, host, zones }: { celebration: Celebr
           </label>
         </fieldset>
 
-        <fieldset className="fieldset">
-          <legend>Guests</legend>
-          <label className="check">
-            <input type="checkbox" checked={draft.personalLinks} onChange={(e) => set('personalLinks', e.target.checked)} />
-            <span className="check-text">
-              <strong>Personal invitation links</strong>
-              <span className="hint">
-                A private link for each guest or family, with their name filled in. Your public link always works
-                too. Guest lists arrive in a later update.
-              </span>
-            </span>
-          </label>
-        </fieldset>
-
         {error && error.code !== 'slug_taken' && error.code !== 'slug_locked' ? (
           <div className={`alert ${error.code === 'version_conflict' ? 'alert-warning' : 'alert-error'}`} role="alert">
             <p>{error.message}</p>

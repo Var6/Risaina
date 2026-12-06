@@ -283,13 +283,28 @@
   gap: 12px;
   align-items: center;
 }
+/*
+ * The save bar sticks to the bottom of the screen only where there is room for it. On phones (and short
+ * windows) it sat over the first field while the form scrolled into view, so there it stays in the flow,
+ * at the end of the form.
+ */
 .sticky {
-  position: sticky;
-  bottom: 0;
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  padding: 12px 0;
-  margin-bottom: -12px;
-  backdrop-filter: blur(6px);
+  position: static;
+}
+@media (min-width: 720px) and (min-height: 640px) {
+  .sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    padding: 12px 0;
+    margin-bottom: -12px;
+    backdrop-filter: blur(6px);
+  }
+  /* A field focused with the keyboard scrolls clear of the bar instead of underneath it. */
+  form:has(.sticky) :is(input, select, textarea) {
+    scroll-margin-bottom: 96px;
+  }
 }
 
 /* Partner card under the list (stage 2) */

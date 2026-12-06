@@ -7,6 +7,7 @@ import { type ErrorContext, friendlyError } from '@/lib/errors';
 import { actionFetch } from '@/lib/server/api';
 import { OBJECT_ID } from '@/lib/server/data';
 import { isValidSlug, SLUG_PROBLEM_TEXT, slugProblem } from '@/lib/slug';
+import { canonicalTimeZone } from '@/lib/time';
 import type { ApiResult, Celebration, CelebrationEvent, CreatedInvitation } from '@/lib/types';
 
 /**
@@ -83,7 +84,7 @@ export async function createCelebration(input: CreateCelebrationInput): Promise<
     partnerNames: { a: input.partnerNames.a.trim(), b: input.partnerNames.b.trim() },
   };
   if (slug) body.slug = slug;
-  if (input.timeZone) body.timeZone = input.timeZone;
+  if (input.timeZone) body.timeZone = canonicalTimeZone(input.timeZone);
   if (input.story?.trim()) body.story = input.story.trim();
 
   const res = await actionFetch<{ celebration: Celebration }>('/celebrations', { method: 'POST', body });
@@ -111,6 +112,7 @@ export async function updateCelebration(id: string, input: UpdateCelebrationInpu
   const keys = ['title', 'partnerNames', 'slug', 'story', 'personalLinks', 'presence', 'gifts', 'timeZone', 'expectedVersion'] as const;
   const body: Record<string, unknown> = {};
   for (const key of keys) if (input[key] !== undefined) body[key] = input[key];
+  if (typeof body.timeZone === 'string') body.timeZone = canonicalTimeZone(body.timeZone);
   if (typeof body.slug === 'string') {
     body.slug = body.slug.trim().toLowerCase();
     const problem = slugProblem(body.slug as string);
