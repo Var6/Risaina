@@ -1,7 +1,11 @@
 import type { UpdateCelebrationInput } from '@/app/dashboard/actions';
+import { canonicalTimeZone } from '@/lib/time';
 import type { Celebration } from '@/lib/types';
 
-/** The settings form's values, flat. */
+/**
+ * The settings form's values, flat. (Personal links moved to the Guests page in stage 3, where the
+ * explanation sits next to the links themselves.)
+ */
 export interface SettingsValues {
   title: string;
   a: string;
@@ -13,7 +17,6 @@ export interface SettingsValues {
   presenceMessage: string;
   giftsMoney: boolean;
   giftsPhysical: boolean;
-  personalLinks: boolean;
 }
 
 export function valuesOf(c: Celebration): SettingsValues {
@@ -28,7 +31,6 @@ export function valuesOf(c: Celebration): SettingsValues {
     presenceMessage: c.presence.message ?? '',
     giftsMoney: c.gifts.money,
     giftsPhysical: c.gifts.physical,
-    personalLinks: c.personalLinks,
   };
 }
 
@@ -46,7 +48,11 @@ export function rebase(draft: SettingsValues, oldBase: SettingsValues, newBase: 
 
 const blankToNull = (s: string) => (s.trim() ? s.trim() : null);
 
-/** Only what changed, shaped for PATCH (partnerNames, presence and gifts merge on the server). */
+/**
+ * Only what changed, shaped for PATCH (partnerNames, presence and gifts merge on the server).
+ * Time zones compare by today's name, so Asia/Calcutta and Asia/Kolkata are the same choice; a zone still
+ * saved under an old name is sent under its new name with the next save.
+ */
 export function patchFrom(draft: SettingsValues, base: SettingsValues): UpdateCelebrationInput {
   const patch: UpdateCelebrationInput = {};
   if (draft.title.trim() !== base.title) patch.title = draft.title.trim();
@@ -58,7 +64,8 @@ export function patchFrom(draft: SettingsValues, base: SettingsValues): UpdateCe
   const slug = draft.slug.replace(/-+$/, '');
   if (slug !== base.slug) patch.slug = slug;
   if (blankToNull(draft.story) !== blankToNull(base.story)) patch.story = blankToNull(draft.story);
-  if (draft.timeZone !== base.timeZone) patch.timeZone = draft.timeZone;
+  const zone = canonicalTimeZone(draft.timeZone);
+  if (zone !== canonicalTimeZone(base.timeZone)) patch.timeZone = zone;
   if (draft.presenceEnabled !== base.presenceEnabled || blankToNull(draft.presenceMessage) !== blankToNull(base.presenceMessage)) {
     patch.presence = {};
     if (draft.presenceEnabled !== base.presenceEnabled) patch.presence.enabled = draft.presenceEnabled;
@@ -71,6 +78,6 @@ export function patchFrom(draft: SettingsValues, base: SettingsValues): UpdateCe
     if (draft.giftsMoney !== base.giftsMoney) patch.gifts.money = draft.giftsMoney;
     if (draft.giftsPhysical !== base.giftsPhysical) patch.gifts.physical = draft.giftsPhysical;
   }
-  if (draft.personalLinks !== base.personalLinks) patch.personalLinks = draft.personalLinks;
+  if (Object.keys(patch).length > 0 && base.timeZone !== canonicalTimeZone(base.timeZone)) patch.timeZone = zone;
   return patch;
 }

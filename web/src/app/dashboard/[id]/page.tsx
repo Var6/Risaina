@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { CelebrationTabs } from '@/components/dashboard/CelebrationTabs';
 import { DeleteCelebration } from '@/components/dashboard/DeleteCelebration';
 import { EventsSection } from '@/components/dashboard/EventsSection';
 import { PartnerSection } from '@/components/dashboard/PartnerSection';
@@ -56,6 +57,7 @@ export default async function CelebrationPage({ params, searchParams }: Props) {
             <h1>{celebration.title}</h1>
           </div>
         </div>
+        <CelebrationTabs id={celebration.id} active="overview" />
       </div>
 
       {query.created ? (

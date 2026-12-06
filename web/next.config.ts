@@ -51,6 +51,16 @@ const nextConfig: NextConfig = {
         source: '/legal/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=3600' }],
       },
+      {
+        // Personal invitation links carry their token in the address: never send it on as a referrer,
+        // never index or cache the page. Listed last, so it overrides the site-wide Referrer-Policy.
+        source: '/i/:token*',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+        ],
+      },
     ];
   },
 };

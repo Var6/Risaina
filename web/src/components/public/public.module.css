@@ -111,16 +111,124 @@
   color: var(--text-muted);
   white-space: pre-line;
 }
-.mapLink {
+.eventLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.pill {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
   padding: 0 16px;
-  margin-top: 8px;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
   text-decoration: none;
   font-weight: 600;
+  font-size: 0.95rem;
+}
+.pill:hover {
+  background: var(--surface-2);
+}
+
+/* Countdown under the names (filled in by the browser) */
+.countdown {
+  margin: 22px 0 0;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+}
+.countdownValue {
+  font: 500 1.35rem/1.3 var(--serif);
+  color: var(--primary);
+  min-height: 1.3em;
+}
+.countdownLabel {
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+/* Personal page */
+.guestLead {
+  margin: -6px 0 10px;
+  color: var(--text-muted);
+  font: 400 1.1rem/1.4 var(--serif);
+}
+.guestNote {
+  text-align: center;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+}
+.guestNote p {
+  margin: 0;
+}
+.guestNote p + p {
+  margin-top: 8px;
+}
+.party {
+  font: 500 1.15rem/1.4 var(--serif);
+}
+.rsvpSoon {
+  color: var(--text-muted);
+}
+
+/* Share bar */
+.share {
+  text-align: center;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 8px 0;
+}
+.shareTitle {
+  font: 600 0.78rem/1 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0;
+}
+.shareButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.qr {
+  margin: 4px 0 0;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.qrImage {
+  width: min(240px, 70vw);
+  height: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+.center {
+  text-align: center;
+  margin: 0;
+}
+
+/* "This invitation isn't available" */
+.unavailable {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 64px 16px;
+}
+.unavailable > div {
+  max-width: 32em;
+}
+.unavailable h1 {
+  font-size: clamp(2rem, 7vw, 3rem);
+}
+.unavailable p {
+  color: var(--text-muted);
 }
 .description {
   margin: 18px auto 0;

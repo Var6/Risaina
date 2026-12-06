@@ -134,3 +134,50 @@ export interface InvitationPreview {
   inviterName: string;
   expiresAt: string;
 }
+
+// --- stage 3: guests and personal links (docs/specs/2026-12-06-stage3-contract.md) -------------------
+
+/** A guest as the couple sees it. Never includes the personal link's token. */
+export interface Guest {
+  id: string;
+  celebrationId: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  household: string | null;
+  /** 1 = one person; more = a family or a guest with a plus-one. */
+  partySizeMax: number;
+  /** The events this guest is invited to; an empty list means all events. */
+  eventIds: string[];
+  notes: string | null;
+  source: string;
+  /** A personal link exists (it opens only while the site is published and personal links are on). */
+  hasLink: boolean;
+  /** When the current personal link was made. */
+  linkCreatedAt: string | null;
+  /** First open of a personal link. */
+  openedAt: string | null;
+  lastOpenedAt: string | null;
+  openCount: number;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GuestPage {
+  items: Guest[];
+  nextCursor: string | null;
+}
+
+/** POST /celebrations/:id/guests/:guestId/link: the only time the link is shown. */
+export interface CreatedGuestLink {
+  url: string;
+  token: string;
+}
+
+/** GET /public/i/:token: a personal invitation (only the guest's events). */
+export interface PersonalInvitation {
+  celebration: PublicCelebration;
+  events: PublicEvent[];
+  guest: { name: string; household: string | null; partySizeMax: number };
+}

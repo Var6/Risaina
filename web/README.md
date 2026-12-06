@@ -6,7 +6,8 @@ It talks to the existing Fastify API in `../backend` **server to server**; the b
 
 Architecture and the owner's decisions: `docs/specs/2026-12-05-events-registry.md`.
 API contracts: `docs/specs/2026-12-05-stage1-contract.md` (sites and events) and
-`docs/specs/2026-12-05-stage2-contract.md` (partners and the app handoff).
+`docs/specs/2026-12-05-stage2-contract.md` (partners and the app handoff) and
+`docs/specs/2026-12-06-stage3-contract.md` (invitation pages, guests and personal links).
 
 ## Run it locally
 
@@ -45,6 +46,10 @@ quickly, start the API with `ACCESS_TOKEN_TTL_SECONDS=90` (the website refreshes
 | `RISAINA_API_URL` | server only | `http://localhost:8080` | Base URL of the API (without `/api/v1`). Production: the Render URL. |
 | `NEXT_PUBLIC_SITE_URL` | build time | `https://risaina.app` | The public origin: canonical URLs, Open Graph, the links shown in the dashboard, and the allowed `Origin` for sign-in requests. |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | build time | unset | The "Risaina Server" OAuth web client id. When unset, the Google button is hidden. It must be one of the API's `GOOGLE_CLIENT_IDS`. |
+| `WEB_PROXY_SECRET` | server only, **secret** | unset | The same random value (at least 32 characters) as `WEB_PROXY_SECRET` on Render. When set, every API call also sends `X-Risaina-Client-IP` and `X-Risaina-Proxy: <secret>`, so the API trusts the visitor IP for its per-IP rate limits only when it comes from this website. Never prefix it with `NEXT_PUBLIC_`: it lives in a `server-only` module and never reaches the browser. |
+
+`PUBLIC_SITE_URL` (where personal invitation links point, default `https://risaina.app`) is an **API**
+variable: set it on Render, not here.
 
 `NEXT_PUBLIC_*` values are baked in at build time: redeploy after changing them.
 No `SESSION_COOKIE_SECRET` is needed (the architecture doc lists one): the cookies hold the API's own
@@ -57,7 +62,10 @@ Nothing here deploys automatically from this branch. When the owner is ready:
 1. Vercel project settings: **Root Directory `web`**, **Framework Preset Next.js**, Node.js 24.x. Build and
    install commands stay default (`npm install`, `next build`).
 2. Environment variables (Production and Preview): `RISAINA_API_URL`, `NEXT_PUBLIC_SITE_URL=https://risaina.app`,
-   `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+   `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, and (stage 3, free) `WEB_PROXY_SECRET`. Make the secret once, for example with
+   `openssl rand -base64 48`, and paste the same value into Render (API) → Environment → `WEB_PROXY_SECRET` and
+   Vercel → Settings → Environment Variables → `WEB_PROXY_SECRET` (mark it Sensitive). Set it on both, or on
+   neither; redeploy both afterwards.
 3. Domains: `risaina.app` (and `www.risaina.app`, which `next.config.ts` redirects to the apex).
 4. The old static draft in `../website/` is replaced by this app; delete it once this is live.
 
@@ -77,8 +85,10 @@ No redirect URI is needed: the button uses the popup flow and posts the ID token
 | `/privacy`, `/terms`, `/delete-account` | Static HTML in `public/legal/`, reached through rewrites in `next.config.ts` |
 | `/.well-known/assetlinks.json`, `/robots.txt`, `/sitemap.xml`, icons | Android App Links and metadata |
 | `/signin`, `/signup` | Email and password (and Google when configured) |
-| `/dashboard`, `/dashboard/new`, `/dashboard/[id]`, `/dashboard/[id]/events/new`, `/dashboard/[id]/events/[eventId]` | The signed-in dashboard |
-| `/[slug]`, `/[slug]/[eventSlug]` | Public celebration pages (placeholder "classic" layout) |
+| `/dashboard`, `/dashboard/new`, `/dashboard/[id]`, `/dashboard/[id]/guests`, `/dashboard/[id]/events/new`, `/dashboard/[id]/events/[eventId]` | The signed-in dashboard |
+| `/[slug]`, `/[slug]/[eventSlug]` | Public celebration pages (placeholder "classic" template), each with an `opengraph-image` |
+| `/[slug]/[eventSlug]/calendar.ics` | "Add to calendar" download for one event |
+| `/i/[token]` | A guest's personal invitation (never cached, not indexed, no referrer) |
 | `/join/[code]` | Partner invite link: who invited you, then sign up / sign in (and back), then Accept |
 | `/auth/handoff?code=…&next=/dashboard/…` | The app opens the dashboard already signed in (route handler) |
 | `/api/session/{signup,signin,google,signout,refresh}` | Session route handlers |
@@ -153,13 +163,51 @@ Each celebration has an IANA time zone. Event times are typed as wall-clock date
 stored as ISO instants (`src/lib/time.ts`, Intl only). Guests see the same wall-clock times wherever they are.
 An end time earlier than the start means the next day (a Sangeet past midnight).
 
+Zones show with friendly names ("India time (GMT+5:30)", or the city for less common zones). Browsers and
+ICU still report old names such as `Asia/Calcutta`; `canonicalTimeZone` maps them to today's names, the
+select offers only current names, and saving sends the current name (a site still stored under an old name
+is upgraded with its next save).
+
+### Invitation pages and personal links (stage 3)
+
+Contract: `docs/specs/2026-12-06-stage3-contract.md`.
+
+- **InvitationView** (`lib/invitation.ts`) is everything a template needs, already formatted: names, story,
+  events with date and time labels in the celebration's zone, map link, schedule, dress code, calendar links,
+  countdown target, share text, and for personal links the greeting and party size. Templates
+  (`src/templates/`) render only that object, so stage 4 can replace the placeholder "classic" template
+  without touching data or logic (D3).
+- **Public pages** add a share bar (Copy, WhatsApp, the phone's share sheet, and a QR code drawn on the device
+  by `qrcode-generator`, no network service), an `opengraph-image` card per page (names and date; drawn with
+  next/og's bundled font, so names in non-Latin scripts may not render on the card), "Add to calendar"
+  (`calendar.ics`, UTC times, RFC 5545 escaping and folding) plus a Google Calendar link, a map link (the
+  couple's, or a map search for the venue's address) and a countdown that the browser fills in after
+  hydration. Nothing published → "This invitation isn't available" with status 404 (`[slug]/not-found.tsx`).
+- **`/i/[token]`** calls `GET /public/i/:token` on every visit (no cache), which records the open. The page's
+  metadata is the same for everyone (no names), it is `noindex`, and `next.config.ts` sends
+  `Referrer-Policy: no-referrer`, `X-Robots-Tag` and `Cache-Control: private, no-store` for `/i/*`. Chat apps
+  fetching a link preview (WhatsApp, iMessage, Telegram, Slack and similar, by user agent) get a nameless
+  page without asking the API, so pasting a link into a chat doesn't count as the guest opening it. The token
+  is never logged.
+- **Dashboard → Guests** (`/dashboard/[id]/guests`): the list (server-side search on name or household,
+  "Show more" by cursor), add/edit/delete, and personal links. A new link's URL comes back only once, so it is
+  shown once with Copy and WhatsApp; later the row says "Link created · New link to copy it again". The
+  personal links switch moved here from the settings form. When it is off, no new links are offered and sent
+  links pause; a link made while the site is a draft starts working when it is published.
+- **Real visitor IP:** with `WEB_PROXY_SECRET` set, `lib/server/proxy-headers.ts` (server-only) adds
+  `X-Risaina-Client-IP` and `X-Risaina-Proxy` to every API call; `X-Forwarded-For` is still sent.
+
 ## Tests and manual checks
 
 `npm test` covers the session logic (shared refreshes, the single retry, never rotating while rendering,
 clearing on a dead token, keeping the session when the API is down), slug rules, time-zone conversion
 (including daylight-saving gaps and overlaps), the event form's conversion and the settings diff, and (stage 2)
 the handoff `next` check, join-code normalising, the share links and the accept-error mapping
-(`tests/partners.test.ts`).
+(`tests/partners.test.ts`). Stage 3 adds the InvitationView mapping, share messages, QR sanity, countdown
+and "opened" wording and preview-bot detection (`tests/invitation.test.ts`), the `.ics` file and Google
+Calendar link (`tests/calendar.test.ts`), friendly zone names and alias saving (`tests/zones.test.ts`), the
+proxy headers with the secret set and unset (`tests/proxy-headers.test.ts`), and the guest form, link
+status and error mapping (`tests/guests.test.ts`).
 
 Before a release, check by hand against a local API (about 10 minutes):
 
@@ -189,3 +237,19 @@ Partners (stage 2, about 5 minutes, two browsers or a private window):
 12. Handoff: with A's access token, `curl -X POST $API/api/v1/auth/web-handoff -H "authorization: Bearer …"
     -H 'content-type: application/json' -d '{}'`, then open `/auth/handoff?code=…&next=/dashboard` in a fresh
     private window → signed in on the dashboard. The same URL again → sign-in with "expired or already used".
+
+Invitations and guests (stage 3, about 10 minutes, a phone helps):
+
+13. Settings: the time zone reads "India time (GMT+5:30)"; on a phone the "Save changes" bar no longer sits over
+    the first field.
+14. Published site → Copy, WhatsApp (the message and link are prefilled), Share… on a phone, QR code (scan it
+    with another phone). Paste the link into WhatsApp: the card shows the names and the date.
+15. "Add to calendar" on an event → the file opens in the phone's calendar at the right time; "Google
+    Calendar" opens prefilled. The countdown shows under the names.
+16. Guests → turn personal links on → add "Rohan", up to 3 guests, only the Wedding → Create link → Copy →
+    open it in a private window: "Dear Rohan", only the Wedding, "for up to 3 guests", RSVP coming soon. Back on
+    the dashboard after a reload: "Link created · Opened just now · New link to copy it again".
+17. New link → confirm → the old link shows "This invitation isn't available" (404); the new one works.
+    Turn personal links off → the link is a 404; on again → it works. Remove link → 404.
+18. Edit a guest in two tabs → the second save explains the conflict and shows the latest details.
+19. Check `/dashboard/{id}/guests` and a public page at 360 px wide: no sideways scrolling.

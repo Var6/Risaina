@@ -1,6 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
-import type { ApiResult, Celebration, CelebrationEvent, CurrentInvitation, MeResponse } from '../types';
+import { GUEST_PAGE_SIZE } from '../guests';
+import type { ApiResult, Celebration, CelebrationEvent, CurrentInvitation, GuestPage, MeResponse } from '../types';
 import { apiFetch } from './api';
 
 /** Reads for the signed-in dashboard (server components), deduplicated within one request. */
@@ -21,6 +22,14 @@ export const getCelebration = cache(
     return apiFetch<{ celebration: Celebration; events: CelebrationEvent[] }>(`/celebrations/${id}`);
   },
 );
+
+/** The first page of a celebration's guest list (by name). */
+export const getGuestsFirstPage = cache((id: string): Promise<ApiResult<GuestPage>> => {
+  if (!OBJECT_ID.test(id)) {
+    return Promise.resolve({ ok: false, status: 404, error: { code: 'not_found', message: 'Celebration not found' } });
+  }
+  return apiFetch<GuestPage>(`/celebrations/${id}/guests?limit=${GUEST_PAGE_SIZE}`);
+});
 
 /** The open partner invite, without its code (the API shows a code only once, when it is made). */
 export const getCurrentInvitation = cache(
