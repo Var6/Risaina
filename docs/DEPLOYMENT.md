@@ -32,6 +32,14 @@ Set every variable from `backend/.env.example`; in particular `NODE_ENV=producti
 `STORAGE_DRIVER=r2` (the local driver is refused in production), a strong `JWT_SECRET`,
 `CORS_ORIGINS` (can be empty for a native-only client), `PUBLIC_BASE_URL=https://api.example.com`.
 
+Wedding websites (events and registry module):
+- `PUBLIC_SITE_URL`: the public website that personal invitation links point at. Default `https://risaina.app`.
+- `WEB_PROXY_SECRET` (optional, at least 32 characters, free): set the **same** random value on Render (API)
+  and on Vercel (website). With it, per-IP rate limits on guest pages count each visitor by the IP the website
+  sends in `X-Risaina-Client-IP`, which is trusted only alongside `X-Risaina-Proxy: <secret>`. Without it,
+  limits work as before. Generate one with
+  `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+
 ## Android
 Set `risaina.apiBaseUrl=https://api.example.com` in `android/local.properties` (or a CI secret)
 before building the release APK. See `docs/RELEASE.md`.

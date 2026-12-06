@@ -1392,3 +1392,112 @@ account claimed through Google (everything that calls `revokeAllForUser`).
 | 400 | `invalid_code` | handoff code unknown, used, expired or malformed |
 | 404 | `not_found` | invitation preview for any code that can't be accepted right now |
 | 429 | `rate_limited` | preview or exchange over 20/min per IP; a sixth open handoff code |
+
+## Guests and personal invitation links (stage 3, 2026-12-06)
+
+Additive. The binding contract is `docs/specs/2026-12-06-stage3-contract.md` (decision D5: every event keeps
+its public link; the couple can also give each guest a personal link). RSVP comes in stage 5. No existing route
+changes behaviour, except that nine event slugs are now reserved (below) and deleting an event also removes it
+from guests' `eventIds`. `GET /me/export` gains `celebrations[].guests`.
+
+**Access** is the celebrations rule: the owner, or the owner's active-couple partner, may list, add, change and
+delete guests and make or remove links. Anyone else gets `404`. Every write below shares the per-user
+celebration write budget (`RATE_LIMIT_CELEBRATION_WRITES_PER_MIN`, default 120 a minute).
+
+### Shapes
+
+```ts
+Guest {
+  id, celebrationId,
+  name: string,                        // 1–120
+  phone: string|null,                  // ≤ 30
+  email: string|null,                  // ≤ 254, a valid address; stored lowercase
+  household: string|null,              // ≤ 120, e.g. "The Sharma family"
+  partySizeMax: number,                // 1–20, default 1 (1 = one person, more = a family)
+  eventIds: string[],                  // events of this celebration; [] = all events
+  hasLink: boolean,                    // a personal link exists
+  linkCreatedAt: string|null,          // when the current link was made
+  openedAt: string|null,               // first open of a personal link
+  lastOpenedAt: string|null,
+  openCount: number,
+  source: string,                      // 'manual' (later 'import', 'public_rsvp'; tolerate unknown values)
+  notes: string|null,                  // ≤ 1000, the couple's own
+  version: number, createdAt, updatedAt }
+
+PublicGuest { name, household, partySizeMax }
+```
+
+A `Guest` never carries the link token or its hash.
+
+### Routes
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| GET | `/celebrations/:id/guests?cursor=&limit=&q=` | | `200 { items: Guest[], nextCursor: string\|null }`. Sorted by name, ignoring case. `limit` 1–200, default 100. Pass `nextCursor` back as `cursor`. Optional `q` (≤ 120) keeps guests whose name or household contains it, ignoring case |
+| POST | `/celebrations/:id/guests` | `{ name, phone?, email?, household?, partySizeMax?, eventIds?, notes? }` | `201 { guest }` (`source: 'manual'`, `version: 1`) |
+| PATCH | `/celebrations/:id/guests/:guestId` | any field of the POST, plus `expectedVersion?` | `200 { guest }` (`version` + 1) |
+| DELETE | `/celebrations/:id/guests/:guestId` | | `204`. Their personal link stops working |
+| POST | `/celebrations/:id/guests/:guestId/link` | `{}` | `201 { url, token }`. A new link replaces the old one, which stops working at once |
+| DELETE | `/celebrations/:id/guests/:guestId/link` | | `204`. The personal link stops working |
+
+Rules:
+- Bodies are strict (an unknown field is `400`). Blank text is stored as `null`; `null` clears a field.
+  `eventIds` replaces the whole list. Each id must be an event of this celebration, at most once (`400` with
+  `details[].path` `/eventIds/N`).
+- `token` is 24 random bytes in base64url (32 characters). It is returned **only** by the link call. The server
+  stores its SHA-256 and never logs it (log lines show `/public/i/[redacted]`). `url` is
+  `${PUBLIC_SITE_URL}/i/${token}` (`PUBLIC_SITE_URL` defaults to `https://risaina.app`).
+- A link can be made while `personalLinks` is off or the site is a draft. It opens only once the site is
+  published and `personalLinks` is on.
+- Making or removing a link, and a guest opening it, does not change `version`.
+- At most 2,000 guests per celebration: `409 limit_reached`.
+- Deleting an event removes it from every guest's `eventIds`. A guest left with `[]` is invited to all events
+  (event pages are public anyway).
+
+| Status | `error.code` | When |
+|---|---|---|
+| 400 | `validation_failed` | body or query rules above; bad cursor; malformed id |
+| 401 | `unauthorized` | no or bad token |
+| 404 | `not_found` | unknown celebration or guest, or one the caller may not manage |
+| 409 | `version_conflict` | stale `expectedVersion` (`details.guest` is the current guest) |
+| 409 | `limit_reached` | a 2,001st guest |
+| 429 | `rate_limited` | over the per-user celebration write budget |
+
+### `GET /public/i/:token` (no account)
+
+`200 { celebration: PublicCelebration, events: PublicEvent[], guest: PublicGuest }`.
+
+- `events` are only the guest's events (all events when `eventIds` is `[]`), in the site's order, with the same
+  `PublicEvent` shape as `/public/c/:slug`.
+- The answer never has the guest's phone, email, notes, ids, link state or any other guest.
+- Each `200` records the open in one atomic update: `openedAt` the first time, `lastOpenedAt`, and
+  `openCount` + 1.
+- `404 not_found` (and nothing recorded) when the token is malformed, unknown, replaced or removed, the guest or
+  the celebration was deleted, the celebration is not published (draft or archived), or `personalLinks` is off.
+  The link works again when personal links are turned back on.
+- Every answer, `404`s included, carries `Cache-Control: private, no-store`.
+- Rate-limited per IP: 120 requests per minute (`429 rate_limited`), as the other public pages.
+
+### Reserved event slugs
+
+`registry gifts rsvp i embed photos gallery guests admin` are kept for pages under a site. Sending one as an
+event's `slug` (POST or PATCH) is `400 validation_failed` with `details: [{ path: '/slug', message: 'reserved
+address' }]`. A slug derived from the kind is numbered instead (`kind: 'gifts'` gives `gifts-2`). Events that
+already have such a slug keep it.
+
+### The visitor's IP behind the website (`WEB_PROXY_SECRET`)
+
+The website calls the API from its own server, so per-IP limits would otherwise see the website's IP, and a
+direct caller could set `X-Forwarded-For` itself.
+
+- When `WEB_PROXY_SECRET` is set (at least 32 characters, the same value on Render and Vercel), per-IP rate
+  limits use the IP in `X-Risaina-Client-IP` only if the request also carries `X-Risaina-Proxy: <secret>`
+  (compared in constant time) and the value is a valid IPv4 or IPv6 address.
+- Otherwise they use the connection IP exactly as before (`trustProxy` in production). `X-Risaina-Client-IP`
+  from anyone else is ignored.
+- Without `WEB_PROXY_SECRET` nothing changes.
+
+### Export and account deletion
+
+`GET /me/export` adds `guests: Guest[]` (by name) to each `celebrations[]` entry, without tokens or hashes.
+Deleting a celebration, or the owner's account, deletes its guests and their links.

@@ -6,7 +6,8 @@ import { verifyPassword } from '../../lib/crypto.js';
 import { errors } from '../../lib/errors.js';
 import { canonicalTimeZone } from '../../lib/time.js';
 import { AuthService } from '../auth/service.js';
-import { toCelebrationDto, toCelebrationEventDto } from '../celebrations/dto.js';
+import { toCelebrationDto, toCelebrationEventDto, toGuestDto } from '../celebrations/dto.js';
+import { GuestRepo } from '../celebrations/guest-repo.js';
 import { CelebrationRepo, deleteCelebrationsOwnedBy } from '../celebrations/repo.js';
 import { CoupleService } from '../couples/service.js';
 import { isAlive } from '../location/service.js';
@@ -185,6 +186,8 @@ export class MeService {
     const celebrationRepo = new CelebrationRepo(this.ctx.db);
     const owned = await celebrationRepo.listByOwners([user._id]);
     const eventsOf = await celebrationRepo.eventsByCelebration(owned.map((c) => c._id));
+    // ... and their guest lists (at most 2,000 per celebration; never link tokens or hashes)
+    const guestsOf = await new GuestRepo(this.ctx.db).byCelebration(owned.map((c) => c._id));
     // safety: only my own current session (the server keeps no location history at all)
     const myLive = coupleId
       ? await this.ctx.db.liveLocations.findOne({ coupleId, userId: user._id, live: true })
@@ -210,6 +213,7 @@ export class MeService {
       celebrations: owned.map((c) => ({
         celebration: toCelebrationDto(c, 'owner'),
         events: (eventsOf.get(c._id.toHexString()) ?? []).map(toCelebrationEventDto),
+        guests: (guestsOf.get(c._id.toHexString()) ?? []).map(toGuestDto),
       })),
       truncated: [pings, messages, memories, milestones, lists, sos, games, calendar].some(
         (l) => l.length > EXPORT_LIMIT,

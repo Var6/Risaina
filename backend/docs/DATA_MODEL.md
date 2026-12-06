@@ -351,9 +351,9 @@ patterns and never enums, and set no `additionalProperties`. The names avoid `ev
 
 Celebrations are **not** couple-scoped. They belong to `ownerUserId`. The owner's active-couple partner may
 manage them (`modules/celebrations/access.ts`). The unlink purge leaves them alone. Account deletion deletes
-the user's own celebrations through `deleteCelebrationsCascade` (`modules/celebrations/repo.ts`). Later
-stages add their collections (guests, rsvps, registry items, reservations, goals, contributions, media) to that
-one function. Money in later stages is integer paise.
+the user's own celebrations through `deleteCelebrationsCascade` (`modules/celebrations/repo.ts`), which
+covers events and guests. Later stages add their collections (rsvps, registry items, reservations, goals,
+contributions, media) to that one function. Money in later stages is integer paise.
 
 ### `celebrations`
 `ownerUserId, slug (unique; ^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$, no '--'), title (1–120), partnerNames { a, b }
@@ -374,6 +374,27 @@ celebration. Reordering rewrites `order` without changing `version`.
 
 Indexes: `{celebrationId:1, slug:1}` unique (public event pages); `{celebrationId:1, order:1}` (ordered list,
 count, cascade delete).
+
+Reserved event slugs (stage 3): `registry gifts rsvp i embed photos gallery guests admin`.
+
+### `guests` (stage 3, 2026-12-06)
+`celebrationId, name (1–120), phone (≤30)|null, email (≤254)|null, household (≤120)|null, partySizeMax
+(1–20; 1 = one person), eventIds [ObjectId] (events of the celebration; [] = all events), inviteTokenHash?
+(sha256 hex of the personal link token), inviteTokenCreatedAt?, openedAt|null (first open), lastOpenedAt|null,
+openCount, source ('manual'; later 'import', 'public_rsvp'; code pattern), notes (≤1000)|null, version (≥1,
++1 per owner edit), updatedBy, createdAt, updatedAt`. ≤ 2,000 per celebration. Created at boot with a
+pattern-only validator (no enums, no `additionalProperties`).
+
+- The token (24 random bytes, base64url, 32 characters) is never stored or logged; only its hash. With no
+  link, `inviteTokenHash` and `inviteTokenCreatedAt` are **absent** (unset), never null, so the sparse
+  unique index skips the guest.
+- Opening a personal link updates `openedAt` (first time only), `lastOpenedAt` and `openCount` in one
+  atomic update. It does not change `version` or `updatedAt`. Neither do link changes.
+- Deleting an event `$pull`s it from every guest's `eventIds`.
+- Deleted with the celebration and with the owner's account (`deleteCelebrationsCascade`).
+
+Indexes: `{celebrationId:1, createdAt:1}` (list, count, cascade delete, export); `{inviteTokenHash:1}` unique,
+sparse (personal page lookup).
 
 ## Web handoff codes (events and registry module, stage 2, 2026-12-05)
 

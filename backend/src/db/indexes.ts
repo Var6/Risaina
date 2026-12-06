@@ -170,6 +170,13 @@ export const INDEXES: Record<string, IndexDescription[]> = {
     // events of a celebration in order, the 30-per-celebration count, cascade deletes
     { key: { celebrationId: 1, order: 1 }, name: 'celebrationId_order' },
   ],
+  [COLLECTION_NAMES.guests]: [
+    // guests of a celebration, the 2,000-per-celebration count, cascade deletes, export
+    { key: { celebrationId: 1, createdAt: 1 }, name: 'celebrationId_createdAt' },
+    // GET /public/i/:token looks the link up by its hash; one guest per link. Sparse: guests without a
+    // link have no inviteTokenHash field at all.
+    { key: { inviteTokenHash: 1 }, unique: true, sparse: true, name: 'inviteTokenHash_unique' },
+  ],
   [COLLECTION_NAMES.webHandoffs]: [
     // POST /auth/web-handoff/exchange looks the code up by its hash; one document per code
     { key: { codeHash: 1 }, unique: true, name: 'codeHash_unique' },

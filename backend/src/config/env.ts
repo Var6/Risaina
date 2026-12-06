@@ -34,6 +34,14 @@ const rawSchema = z
           .filter(Boolean),
       ),
     PUBLIC_BASE_URL: z.url().optional(),
+    // The public website (guest pages, personal invitation links): `${PUBLIC_SITE_URL}/i/{token}`.
+    PUBLIC_SITE_URL: z.url().default('https://risaina.app'),
+    // Shared with the website's server: proves its X-Risaina-Client-IP header (lib/client-ip.ts).
+    // Unset (or blank) keeps the old behaviour: per-IP limits use the connection / trustProxy IP.
+    WEB_PROXY_SECRET: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z.string().min(32, 'WEB_PROXY_SECRET must be at least 32 characters').optional(),
+    ),
 
     STORAGE_DRIVER: z.enum(['local', 'r2']).optional(),
     LOCAL_STORAGE_DIR: z.string().min(1).default('.data/storage'),
@@ -178,6 +186,10 @@ export interface Env {
   host: string;
   port: number;
   publicBaseUrl: string;
+  /** The public website, without a trailing slash (personal invitation links are built on it). */
+  publicSiteUrl: string;
+  /** When set, X-Risaina-Client-IP is trusted only with a matching X-Risaina-Proxy (lib/client-ip.ts). */
+  webProxySecret: string | null;
   corsOrigins: string[];
   mongo: { uri: string; db: string };
   jwtSecret: string;
@@ -313,6 +325,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     host: v.HOST,
     port: v.PORT,
     publicBaseUrl,
+    publicSiteUrl: v.PUBLIC_SITE_URL.replace(/\/+$/, ''),
+    webProxySecret: v.WEB_PROXY_SECRET ?? null,
     corsOrigins: v.CORS_ORIGINS,
     mongo: { uri: v.MONGODB_URI, db: v.MONGODB_DB },
     jwtSecret: v.JWT_SECRET,

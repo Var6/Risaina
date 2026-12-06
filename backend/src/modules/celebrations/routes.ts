@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb';
 import type { AppContext } from '../../app-context.js';
 import { errors } from '../../lib/errors.js';
 import { ErrorEnvelope, NoContent } from '../shared/schemas.js';
+import { registerGuestRoutes } from './guest-routes.js';
 import {
   CelebrationDetailResponse,
   CelebrationListResponse,
@@ -52,6 +53,9 @@ export const celebrationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx
   const read = { preValidation: [app.authenticate] };
   const write = { preValidation: [app.authenticate], preHandler: [limitWrites] };
   const writeErrs = { ...errs, 400: ErrorEnvelope, 429: ErrorEnvelope };
+
+  // Guests and personal links (stage 3): same access rule, same per-user write budget.
+  registerGuestRoutes(app, ctx, { read, write });
 
   r.get(
     '/celebrations',

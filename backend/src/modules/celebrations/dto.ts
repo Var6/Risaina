@@ -1,6 +1,7 @@
-import type { CelebrationDoc, CelebrationEventDoc } from '../../db/types.js';
+import type { CelebrationDoc, CelebrationEventDoc, GuestDoc } from '../../db/types.js';
 import { isoOrNull } from '../../lib/time.js';
 import type { CelebrationRole } from './access.js';
+import type { GuestDto } from './guest-schemas.js';
 import type { CelebrationDto, CelebrationEventDto, PublicCelebrationDto, PublicEventDto } from './schemas.js';
 
 export function toCelebrationDto(c: CelebrationDoc, role: CelebrationRole): CelebrationDto {
@@ -53,6 +54,39 @@ export function toPublicCelebrationDto(c: CelebrationDoc): PublicCelebrationDto 
     timeZone: full.timeZone,
     publishedAt: full.publishedAt,
   };
+}
+
+/** The couple's view of a guest: never the token or its hash, only whether a link exists. */
+export function toGuestDto(g: GuestDoc): GuestDto {
+  return {
+    id: g._id.toHexString(),
+    celebrationId: g.celebrationId.toHexString(),
+    name: g.name,
+    phone: g.phone ?? null,
+    email: g.email ?? null,
+    household: g.household ?? null,
+    partySizeMax: g.partySizeMax,
+    eventIds: (g.eventIds ?? []).map((id) => id.toHexString()),
+    hasLink: typeof g.inviteTokenHash === 'string',
+    linkCreatedAt: typeof g.inviteTokenHash === 'string' ? isoOrNull(g.inviteTokenCreatedAt ?? null) : null,
+    openedAt: isoOrNull(g.openedAt ?? null),
+    lastOpenedAt: isoOrNull(g.lastOpenedAt ?? null),
+    openCount: g.openCount ?? 0,
+    source: g.source,
+    notes: g.notes ?? null,
+    version: g.version,
+    createdAt: g.createdAt.toISOString(),
+    updatedAt: g.updatedAt.toISOString(),
+  };
+}
+
+/** What a guest's personal page shows about them: built field by field, nothing else. */
+export function toPublicGuestDto(g: GuestDoc): {
+  name: string;
+  household: string | null;
+  partySizeMax: number;
+} {
+  return { name: g.name, household: g.household ?? null, partySizeMax: g.partySizeMax };
 }
 
 export function toPublicEventDto(e: CelebrationEventDoc): PublicEventDto {

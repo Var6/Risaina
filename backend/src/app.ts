@@ -23,6 +23,7 @@ import type { Env } from './config/env.js';
 import { getCollections } from './db/collections.js';
 import { AttemptLimiter } from './lib/attempt-limiter.js';
 import { BackgroundTasks } from './lib/background.js';
+import { clientIp } from './lib/client-ip.js';
 import { createLogger } from './lib/logger.js';
 import { type Clock, systemClock } from './lib/time.js';
 import { alarmRoutes } from './modules/alarms/routes.js';
@@ -165,7 +166,9 @@ export async function buildApp(opts: BuildAppOptions): Promise<BuiltApp> {
     global: true,
     max: env.rateLimit.globalMax,
     timeWindow: env.rateLimit.globalWindowMs,
-    keyGenerator: (req) => req.ip,
+    // The visitor's IP: the website's X-Risaina-Client-IP when proven by WEB_PROXY_SECRET, else req.ip.
+    // Route limits that set no keyGenerator of their own (public pages, auth) use it too.
+    keyGenerator: (req) => clientIp(req, env.webProxySecret),
     addHeadersOnExceeding: {
       'x-ratelimit-limit': true,
       'x-ratelimit-remaining': true,
