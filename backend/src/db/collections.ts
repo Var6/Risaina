@@ -9,6 +9,7 @@ import type {
   EmailVerificationDoc,
   EventDoc,
   GameDoc,
+  GuestDoc,
   InvitationDoc,
   ListDoc,
   LiveLocationDoc,
@@ -51,6 +52,8 @@ export const COLLECTION_NAMES = {
   celebrationEvents: 'celebrationEvents',
   // App → website sign-in handoff codes (events and registry module, stage 2).
   webHandoffs: 'webHandoffs',
+  // Guests of a celebration and their personal invitation links (events and registry module, stage 3).
+  guests: 'guests',
 } as const;
 
 export interface Collections {
@@ -77,6 +80,7 @@ export interface Collections {
   celebrations: Collection<CelebrationDoc>;
   celebrationEvents: Collection<CelebrationEventDoc>;
   webHandoffs: Collection<WebHandoffDoc>;
+  guests: Collection<GuestDoc>;
 }
 
 export function getCollections(db: Db): Collections {
@@ -104,5 +108,6 @@ export function getCollections(db: Db): Collections {
     celebrations: db.collection<CelebrationDoc>(COLLECTION_NAMES.celebrations),
     celebrationEvents: db.collection<CelebrationEventDoc>(COLLECTION_NAMES.celebrationEvents),
     webHandoffs: db.collection<WebHandoffDoc>(COLLECTION_NAMES.webHandoffs),
+    guests: db.collection<GuestDoc>(COLLECTION_NAMES.guests),
   };
 }

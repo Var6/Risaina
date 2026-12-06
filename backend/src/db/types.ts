@@ -782,3 +782,32 @@ export interface CelebrationEventDoc {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/**
+ * A guest of a celebration (events and registry module, stage 3): the couple's private guest list,
+ * which personal invitation links hang off. Never shown to other guests (decision D6). Deleted with
+ * the celebration.
+ */
+export interface GuestDoc {
+  _id: ObjectId;
+  celebrationId: ObjectId;
+  name: string; // 1–120
+  phone: string | null; // ≤ 30
+  email: string | null; // ≤ 254
+  household: string | null; // ≤ 120 ("The Sharma family")
+  partySizeMax: number; // 1 = one person, more = a family; 1–20
+  eventIds: ObjectId[]; // events of the celebration they are invited to; empty = all events
+  // The personal link: only the SHA-256 (hex) of the token. ABSENT (never null) when there is no
+  // link, so the sparse unique index skips it.
+  inviteTokenHash?: string;
+  inviteTokenCreatedAt?: Date;
+  openedAt: Date | null; // first open of a personal link
+  lastOpenedAt: Date | null;
+  openCount: number;
+  source: string; // 'manual' (later 'import', 'public_rsvp'): a plain string in the validator
+  notes: string | null; // ≤ 1000, the couple's own
+  version: number; // +1 per owner edit (opens and link changes do not count)
+  updatedBy: ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}

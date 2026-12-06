@@ -133,7 +133,11 @@ export class CelebrationRepo {
 
   async deleteEvent(id: ObjectId, celebrationId: ObjectId): Promise<boolean> {
     const res = await this.db.celebrationEvents.deleteOne({ _id: id, celebrationId });
-    return res.deletedCount === 1;
+    if (res.deletedCount !== 1) return false;
+    // No guest keeps pointing at a deleted event (a guest left with [] is invited to all events,
+    // which are public pages anyway).
+    await this.db.guests.updateMany({ celebrationId, eventIds: id }, { $pull: { eventIds: id } });
+    return true;
   }
 
   /** Writes each event's position (index in `ids`); events already in place are left untouched. */
@@ -155,14 +159,16 @@ export class CelebrationRepo {
 
 /**
  * Deletes celebrations and everything that hangs off them. Used by DELETE /celebrations/:id and by
- * account deletion (DELETE /me). Later stages add their collections here (guests, rsvps, registry
- * items, reservations, goals, contributions, celebration media), so one place removes a site's data.
+ * account deletion (DELETE /me). Covers events and guests (with their personal links); later stages
+ * add theirs here (rsvps, registry items, reservations, goals, contributions, celebration media), so
+ * one place removes a site's data.
  * The celebrations go first, so their public pages disappear before the rest is cleaned up.
  */
 export async function deleteCelebrationsCascade(db: Collections, celebrationIds: ObjectId[]): Promise<void> {
   if (celebrationIds.length === 0) return;
   await db.celebrations.deleteMany({ _id: { $in: celebrationIds } });
   await db.celebrationEvents.deleteMany({ celebrationId: { $in: celebrationIds } });
+  await db.guests.deleteMany({ celebrationId: { $in: celebrationIds } });
 }
 
 /** Account deletion: the user's OWN celebrations go with the account (they hold guest data later). */

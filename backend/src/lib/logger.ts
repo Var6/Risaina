@@ -89,6 +89,15 @@ export const REDACT_PATHS = [
   '*.templateSettings',
   'celebration',
   '*.celebration',
+  // guests (stage 3): contact details and households are personal data (DPDP); names via 'guest'
+  'guest',
+  '*.guest',
+  'guests',
+  '*.guests',
+  'phone',
+  '*.phone',
+  'household',
+  '*.household',
   // live location: coordinates must never reach logs
   'fix',
   '*.fix',
@@ -107,7 +116,11 @@ export function loggerOptions(level: string, pretty: boolean): LoggerOptions {
     serializers: {
       req(req: { method?: string; url?: string; id?: unknown; ip?: string }) {
         // Strip query strings: signed URLs and invitation codes must never reach logs.
-        const url = typeof req.url === 'string' ? req.url.split('?')[0] : undefined;
+        // Personal invitation links carry their token in the path: keep it out too.
+        const url =
+          typeof req.url === 'string'
+            ? req.url.split('?')[0]?.replace(/\/public\/i\/[^/]+/, '/public/i/[redacted]')
+            : undefined;
         return { method: req.method, url, id: req.id, ip: req.ip };
       },
       res(res: { statusCode?: number }) {

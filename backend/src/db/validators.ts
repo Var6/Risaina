@@ -833,6 +833,45 @@ export const VALIDATORS: Record<string, Document> = {
       },
     },
   },
+  // Guests (stage 3): created at boot with this validator. Patterns only, no enums and no
+  // additionalProperties (the production database user cannot collMod), so later sources and RSVP
+  // fields pass as they are.
+  [COLLECTION_NAMES.guests]: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: [
+        'celebrationId',
+        'name',
+        'partySizeMax',
+        'eventIds',
+        'openCount',
+        'source',
+        'version',
+        'createdAt',
+        'updatedAt',
+      ],
+      properties: {
+        celebrationId: objectId,
+        name: { bsonType: 'string', minLength: 1, maxLength: 120 },
+        phone: { bsonType: ['string', 'null'], maxLength: 30 },
+        email: { bsonType: ['string', 'null'], maxLength: 254 },
+        household: { bsonType: ['string', 'null'], maxLength: 120 },
+        partySizeMax: { bsonType: ['int', 'long', 'double'], minimum: 1, maximum: 20 },
+        eventIds: { bsonType: 'array', maxItems: 100, items: objectId },
+        inviteTokenHash: { bsonType: 'string', pattern: '^[a-f0-9]{64}$' },
+        inviteTokenCreatedAt: date,
+        openedAt: nullableDate,
+        lastOpenedAt: nullableDate,
+        openCount: { bsonType: ['int', 'long', 'double'], minimum: 0 },
+        source: code,
+        notes: { bsonType: ['string', 'null'], maxLength: 1000 },
+        version: { bsonType: ['int', 'long', 'double'], minimum: 1 },
+        updatedBy: objectId,
+        createdAt: date,
+        updatedAt: date,
+      },
+    },
+  },
   // Created at boot with this validator (stage 2). Patterns only, no enums and no additionalProperties,
   // like the celebrations: the production database user cannot collMod it later.
   [COLLECTION_NAMES.webHandoffs]: {
