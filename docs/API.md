@@ -1501,3 +1501,35 @@ direct caller could set `X-Forwarded-For` itself.
 
 `GET /me/export` adds `guests: Guest[]` (by name) to each `celebrations[]` entry, without tokens or hashes.
 Deleting a celebration, or the owner's account, deletes its guests and their links.
+
+## Templates: the registry and classic's settings (stage 4, 2026-12-07)
+
+The database stores only `templateId` and `templateSettings` (decisions D2 and D3). The server keeps a registry
+of templates (`backend/src/modules/celebrations/templates.ts`), each with a `tier` and, optionally, a Zod schema
+for the settings keys it knows. Adding a template is a change there and in the website's registry
+(`web/src/templates/`), never in the database. Nothing here changes existing shapes or behaviour.
+
+### `GET /templates` (signed in)
+
+`200 { items: [{ id, tier, selectable }] }`, today `[{ id: 'classic', tier: 'free', selectable: true }]`.
+`tier` is `'free' | 'premium'` (tolerate unknown values). Only `selectable` templates pass PATCH `templateId`;
+premium ones stay "Coming soon". `401` without a token.
+
+### Settings of `classic`
+
+| Key | Values | Website default |
+|---|---|---|
+| `accent` | `rose` `marigold` `emerald` `royal` `plum` `slate` | `rose` |
+| `headingStyle` | `serif` `sans` | `serif` |
+| `showCountdown` | boolean | `true` |
+| `showSchedule` | boolean | `true` |
+
+- Checked on PATCH `/celebrations/:id` when the effective template (the patched `templateId`, or the current one)
+  is `classic`, and the PATCH sends `templateSettings` or changes the template.
+- Every key is optional; a missing key falls back to the template's default on the website.
+- Unknown keys are kept, so an older server never rejects settings from a newer website. The general bounds
+  (key pattern, depth, array length, 10,000 characters) still apply.
+- A known key with a wrong value (including `null`) is `400 validation_failed`, with one entry per bad key in
+  `details[]`, for example `{ path: '/templateSettings/accent', message }`. Nothing is stored.
+- Settings stored before this stage are not re-checked by unrelated PATCHes (title, slug, …). The website drops
+  values it doesn't know when it renders, so a bad stored value never breaks a page.

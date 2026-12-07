@@ -89,7 +89,12 @@ const TemplateSettings = z
       });
     }
   })
-  .meta({ description: 'Free-form per template: plain JSON, depth ≤ 6, ≤ 10,000 characters' });
+  .meta({
+    description:
+      'Per template: plain JSON, depth ≤ 6, ≤ 10,000 characters. classic knows accent ' +
+      '(rose | marigold | emerald | royal | plum | slate), headingStyle (serif | sans), showCountdown and ' +
+      'showSchedule (booleans); all optional, unknown keys kept.',
+  });
 
 const MapUrl = z
   .string()
@@ -344,5 +349,19 @@ export const PublicCelebrationResponse = z.object({
   events: z.array(PublicEvent),
 });
 export const PublicEventResponse = z.object({ celebration: PublicCelebration, event: PublicEvent });
+export const TemplateListResponse = z
+  .object({
+    items: z.array(
+      z.object({
+        id: z.string(),
+        tier: z.string().meta({ description: "'free' | 'premium' (tolerate unknown values)" }),
+        selectable: z
+          .boolean()
+          .meta({ description: 'Accepted as templateId on PATCH (free templates only)' }),
+      }),
+    ),
+  })
+  .meta({ id: 'TemplateList' });
+
 /** One owned celebration with its events, as in GET /me/export. */
 export const CelebrationExport = z.object({ celebration: Celebration, events: z.array(CelebrationEvent) });

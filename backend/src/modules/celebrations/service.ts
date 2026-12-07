@@ -27,6 +27,7 @@ import {
   slugFromKind,
   slugFromNames,
 } from './slugs.js';
+import { templateSettingsIssues } from './templates.js';
 
 /** Without expectedVersion, a PATCH that loses a compare-and-set race is re-applied on fresh state. */
 const MAX_PATCH_ATTEMPTS = 5;
@@ -155,6 +156,15 @@ export class CelebrationService {
       if (patch.timeZone !== undefined) set.timeZone = canonicalTimeZone(patch.timeZone);
       if (patch.templateId !== undefined) set.templateId = patch.templateId;
       if (patch.templateSettings !== undefined) set.templateSettings = patch.templateSettings;
+      // The effective template's own rules (known keys only; unknown keys are kept). Checked when the
+      // settings change, or when the template changes and the stored settings would carry over.
+      if (patch.templateSettings !== undefined || (set.templateId && set.templateId !== current.templateId)) {
+        const issues = templateSettingsIssues(
+          set.templateId ?? current.templateId,
+          set.templateSettings ?? current.templateSettings,
+        );
+        if (issues.length > 0) throw errors.validation(`${issues[0]!.path}: ${issues[0]!.message}`, issues);
+      }
       return set;
     });
   }

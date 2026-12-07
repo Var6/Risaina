@@ -9,6 +9,12 @@ import {
   slugFromNames,
   slugify,
 } from '../src/modules/celebrations/slugs.js';
+import {
+  CLASSIC_ACCENTS,
+  CLASSIC_HEADING_STYLES,
+  TEMPLATES,
+  templateSettingsIssues,
+} from '../src/modules/celebrations/templates.js';
 import { API, bearer, createTestApp, pair, register, type Session, type TestApp } from './helpers/app.js';
 
 let t: TestApp;
@@ -848,6 +854,119 @@ describe('account deletion and export', () => {
     expect(await t.db.celebrations.countDocuments({ _id: new ObjectId(theirs.id) })).toBe(1);
     expect(await t.db.celebrationEvents.countDocuments({ _id: new ObjectId(theirEvent.id) })).toBe(1);
     expect((await req(partner, 'GET', `/celebrations/${theirs.id}`)).statusCode).toBe(200);
+  });
+});
+
+describe('templates (stage 4)', () => {
+  it('GET /templates lists the registry for signed-in callers only', async () => {
+    const s = await register(t.app, 'TemplateReader');
+    const res = await req(s, 'GET', '/templates');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ items: [{ id: 'classic', tier: 'free', selectable: true }] });
+    expect((await req(null, 'GET', '/templates')).statusCode).toBe(401);
+  });
+
+  it('accepts every allowed classic value, alone or together, and keeps unknown keys', async () => {
+    const owner = await register(t.app, 'Designer');
+    const c = await createCelebration(owner);
+    for (const accent of CLASSIC_ACCENTS) {
+      const res = await req(owner, 'PATCH', `/celebrations/${c.id}`, { templateSettings: { accent } });
+      expect(res.statusCode, accent).toBe(200);
+      expect(res.json().celebration.templateSettings).toEqual({ accent });
+    }
+    for (const headingStyle of CLASSIC_HEADING_STYLES) {
+      const res = await req(owner, 'PATCH', `/celebrations/${c.id}`, { templateSettings: { headingStyle } });
+      expect(res.statusCode, headingStyle).toBe(200);
+    }
+    const full = {
+      accent: 'emerald',
+      headingStyle: 'sans',
+      showCountdown: false,
+      showSchedule: true,
+      fromANewerWebsite: { layout: 'wide' },
+    };
+    const res = await req(owner, 'PATCH', `/celebrations/${c.id}`, {
+      templateId: 'classic',
+      templateSettings: full,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().celebration.templateSettings).toEqual(full);
+    // every key is optional
+    const empty = await req(owner, 'PATCH', `/celebrations/${c.id}`, { templateSettings: {} });
+    expect(empty.statusCode).toBe(200);
+    expect(empty.json().celebration.templateSettings).toEqual({});
+  });
+
+  it('a known key with a wrong value is 400 validation_failed with its path, and nothing is stored', async () => {
+    const owner = await register(t.app, 'WrongValues');
+    const c = await createCelebration(owner);
+    const cases: [Json, string][] = [
+      [{ accent: 'teal' }, '/templateSettings/accent'],
+      [{ accent: 'Rose' }, '/templateSettings/accent'],
+      [{ accent: null }, '/templateSettings/accent'],
+      [{ accent: 3 }, '/templateSettings/accent'],
+      [{ headingStyle: 'script' }, '/templateSettings/headingStyle'],
+      [{ showCountdown: 'yes' }, '/templateSettings/showCountdown'],
+      [{ showSchedule: 1 }, '/templateSettings/showSchedule'],
+      [{ accent: 'rose', showSchedule: null, other: 'kept' }, '/templateSettings/showSchedule'],
+    ];
+    for (const [templateSettings, path] of cases) {
+      const res = await req(owner, 'PATCH', `/celebrations/${c.id}`, { templateSettings, title: 'Changed' });
+      expect(res.statusCode, JSON.stringify(templateSettings)).toBe(400);
+      const error = res.json().error;
+      expect(error.code).toBe('validation_failed');
+      expect(error.details.map((d: { path: string }) => d.path)).toContain(path);
+    }
+    // also when templateId: classic is sent with them
+    const withId = await req(owner, 'PATCH', `/celebrations/${c.id}`, {
+      templateId: 'classic',
+      templateSettings: { accent: 'neon' },
+    });
+    expect(withId.statusCode).toBe(400);
+    expect(withId.json().error.details[0].path).toBe('/templateSettings/accent');
+
+    const after = (await req(owner, 'GET', `/celebrations/${c.id}`)).json().celebration;
+    expect(after).toMatchObject({ version: 1, title: c.title, templateSettings: {} });
+  });
+
+  it('the generic bounds still apply to classic settings', async () => {
+    const owner = await register(t.app, 'Bounds');
+    const c = await createCelebration(owner);
+    for (const templateSettings of [
+      { accent: 'rose', 'bad key': 1 },
+      { accent: 'rose', big: 'x'.repeat(10_001) },
+    ]) {
+      const res = await req(owner, 'PATCH', `/celebrations/${c.id}`, { templateSettings });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error.code).toBe('validation_failed');
+    }
+  });
+
+  it('stored settings from before stage 4 do not block unrelated changes', async () => {
+    const owner = await register(t.app, 'Legacy');
+    const c = await createCelebration(owner);
+    await t.db.celebrations.updateOne(
+      { _id: new ObjectId(c.id) },
+      { $set: { templateSettings: { accent: 'teal', palette: 'rose' } } },
+    );
+    const res = await req(owner, 'PATCH', `/celebrations/${c.id}`, {
+      title: 'Still fine',
+      templateId: 'classic',
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().celebration.templateSettings).toEqual({ accent: 'teal', palette: 'rose' });
+    // replacing them is checked
+    const bad = await req(owner, 'PATCH', `/celebrations/${c.id}`, { templateSettings: { accent: 'teal' } });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it('the registry checks only templates with a schema, and reports nested paths', () => {
+    expect(TEMPLATES.every((tpl) => tpl.tier === 'free' || tpl.tier === 'premium')).toBe(true);
+    expect(templateSettingsIssues('classic', { accent: 'plum', extra: [1, { a: 2 }] })).toEqual([]);
+    expect(templateSettingsIssues('unknown-template', { accent: 'teal' })).toEqual([]);
+    expect(
+      templateSettingsIssues('classic', { accent: 'teal', headingStyle: 'x' }).map((i) => i.path),
+    ).toEqual(['/templateSettings/accent', '/templateSettings/headingStyle']);
   });
 });
 
