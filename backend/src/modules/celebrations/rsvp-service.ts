@@ -3,14 +3,20 @@ import type { AppContext } from '../../app-context.js';
 import type { CelebrationDoc, CelebrationEventDoc, GuestDoc, RsvpDoc } from '../../db/types.js';
 import { randomToken, sha256Hex } from '../../lib/crypto.js';
 import { errors } from '../../lib/errors.js';
-import { newId } from '../../lib/ids.js';
 import { isDuplicateKey } from '../auth/service.js';
 import { CelebrationAccess } from './access.js';
 import { toCsv } from './csv.js';
 import { toPublicRsvpDto, toRsvpDto } from './dto.js';
 import { indexGuests } from './guest-match.js';
 import { GuestRepo } from './guest-repo.js';
-import { INVITE_TOKEN_PATTERN, MAX_GUESTS_PER_CELEBRATION } from './guest-schemas.js';
+import { MAX_GUESTS_PER_CELEBRATION } from './guest-schemas.js';
+import {
+  blankToNull,
+  buildPublicGuest,
+  findPersonalGuest,
+  findResponseTokenGuest,
+  honeypotFilled,
+} from './public-guest.js';
 import { CelebrationRepo } from './repo.js';
 import { encodeRsvpCursor, type RsvpAnswer, RsvpRepo } from './rsvp-repo.js';
 import {
@@ -131,13 +137,11 @@ export class RsvpService {
 
     let guest: GuestDoc | null = null;
     let token: string | null = null;
-    if (input.responseToken && RESPONSE_TOKEN_PATTERN.test(input.responseToken)) {
-      const found = await this.guests.findByResponseTokenHash(sha256Hex(input.responseToken));
-      if (found?.celebrationId.equals(celebration._id)) {
-        guest = found;
-        token = input.responseToken;
-        await this.widenPublicGuest(found, answeredIds, largest, now);
-      }
+    const found = await findResponseTokenGuest(this.guests, celebration._id, input.responseToken);
+    if (found && input.responseToken) {
+      guest = found;
+      token = input.responseToken;
+      await this.widenPublicGuest(found, answeredIds, largest, now);
     }
     if (!guest || !token) {
       const created = await this.createPublicGuest(celebration, input, answeredIds, largest, now);
@@ -388,15 +392,8 @@ export class RsvpService {
   }
 
   /** The same 404 rules as GET /public/i/:token (without recording an open). */
-  private async personalGuest(token: string): Promise<{ guest: GuestDoc; celebration: CelebrationDoc }> {
-    if (!INVITE_TOKEN_PATTERN.test(token)) throw errors.notFound('Invitation');
-    const guest = await this.guests.findByTokenHash(sha256Hex(token));
-    if (!guest) throw errors.notFound('Invitation');
-    const celebration = await this.celebrations.findById(guest.celebrationId);
-    if (celebration?.status !== 'published' || celebration.personalLinks !== true) {
-      throw errors.notFound('Invitation');
-    }
-    return { guest, celebration };
+  private personalGuest(token: string): Promise<{ guest: GuestDoc; celebration: CelebrationDoc }> {
+    return findPersonalGuest(this.guests, this.celebrations, token);
   }
 
   private async createPublicGuest(
@@ -414,27 +411,11 @@ export class RsvpService {
     const email = blankToNull(input.email)?.toLowerCase() ?? null;
     const duplicateOf = indexGuests(existing).find({ name: input.name, phone, email });
     for (let attempt = 0; attempt < MAX_TOKEN_ATTEMPTS; attempt++) {
-      const token = randomToken(RESPONSE_TOKEN_BYTES);
-      const guest: GuestDoc = {
-        _id: newId(),
-        celebrationId: celebration._id,
-        name: input.name,
-        phone,
-        email,
-        household: null,
-        partySizeMax,
-        eventIds: uniqueIds(eventIds),
-        openedAt: null,
-        lastOpenedAt: null,
-        openCount: 0,
-        source: 'public_rsvp',
-        notes: null,
-        responseTokenHash: sha256Hex(token),
-        ...(duplicateOf ? { possibleDuplicateOf: duplicateOf } : {}),
-        version: 1,
-        createdAt: now,
-        updatedAt: now,
-      };
+      const { guest, token } = buildPublicGuest(
+        celebration._id,
+        { name: input.name, phone, email },
+        { eventIds: uniqueIds(eventIds), partySizeMax, duplicateOf, now },
+      );
       try {
         await this.guests.insert(guest);
         return { guest, token };
@@ -467,14 +448,6 @@ export class RsvpService {
 }
 
 // --- pure helpers ----------------------------------------------------------------------------------
-
-function honeypotFilled(website: string | undefined): boolean {
-  return typeof website === 'string' && website.trim() !== '';
-}
-
-function blankToNull(value: string | null | undefined): string | null {
-  return value === undefined || value === null || value.trim() === '' ? null : value.trim();
-}
 
 function toAnswer(input: Omit<RsvpAnswerInput, 'eventSlug'>): RsvpAnswer {
   const declined = input.status === 'declined';
