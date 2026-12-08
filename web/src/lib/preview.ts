@@ -1,4 +1,5 @@
 import { buildInvitationView, type InvitationView } from './invitation';
+import { NO_PUBLIC_MEDIA, type PublicMedia } from './media';
 import type { ApiResult, Celebration, CelebrationEvent, PublicCelebration, PublicEvent } from './types';
 
 /**
@@ -40,14 +41,18 @@ export function toPublicEvent(e: CelebrationEvent): PublicEvent {
   };
 }
 
-/** The whole site as guests will see it once published. Events keep the owner route's order. */
-export function buildPreviewView(celebration: Celebration, events: CelebrationEvent[], siteUrl: string): InvitationView {
+/**
+ * The whole site as guests will see it once published. Events keep the owner route's order. `media` (stage 10) adds
+ * the cover, gallery and album links from the owner's lists; events show the design's invitation in the preview.
+ */
+export function buildPreviewView(celebration: Celebration, events: CelebrationEvent[], siteUrl: string, media?: PublicMedia): InvitationView {
   return buildInvitationView({
     celebration: toPublicCelebration(celebration),
     events: events.map(toPublicEvent),
     siteUrl,
     mode: 'site',
     preview: true,
+    media: media ?? NO_PUBLIC_MEDIA,
   });
 }
 

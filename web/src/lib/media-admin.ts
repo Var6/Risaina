@@ -1,6 +1,6 @@
 import { friendlyError, WAKING_UP } from './errors';
 import { formatBytes, PDF_MAX_BYTES, PHOTO_MAX_BYTES } from './image-resize';
-import { type InvitationMode, isMediaUrl, type MediaAlbum, type MediaKind, MEDIA_LIMITS, type MediaType } from './media';
+import { type InvitationMode, isMediaUrl, type MediaAlbum, type MediaKind, MEDIA_LIMITS, type MediaType, type PublicMedia } from './media';
 import type { ApiErrorBody, ApiResult } from './types';
 
 /**
@@ -500,6 +500,24 @@ function limitText(details: unknown): string {
   if (album === 'album_link') return `You can add up to ${MEDIA_LIMITS.albumLinks} album links.`;
   if (album === 'invitation') return `An event’s own invitation can have up to ${MEDIA_LIMITS.invitationItems} pictures, PDFs or links.`;
   return `Your gallery can hold up to ${MEDIA_LIMITS.gallery} photos. Delete a few to add more.`;
+}
+
+// --- the owner's preview --------------------------------------------------------------------------------------
+
+/**
+ * The cover, gallery and album links as guests would see them, from the owner's lists (the dashboard preview).
+ * Like the public answer, an external picture whose link check failed is left out.
+ */
+export function previewMediaFrom(cover: OwnerMedia[], gallery: OwnerMedia[], albumLinks: OwnerMedia[]): PublicMedia {
+  const visible = (m: OwnerMedia) => !!m.url && !(m.kind === 'external' && isBadLink(m.linkCheck?.status));
+  const coverItem = [...cover].reverse().find((m) => m.type === 'image' && visible(m));
+  return {
+    cover: coverItem ? { url: coverItem.url!, thumbUrl: coverItem.thumbUrl, width: coverItem.width, height: coverItem.height } : null,
+    gallery: gallery
+      .filter((m) => m.type === 'image' && visible(m))
+      .map((m) => ({ id: m.id, url: m.url!, thumbUrl: m.thumbUrl, caption: m.caption, width: m.width, height: m.height })),
+    albumLinks: albumLinks.filter((m) => !!m.url).map((m) => ({ title: m.caption?.trim() || 'See more photos', url: m.url! })),
+  };
 }
 
 // --- registry items and goals -------------------------------------------------------------------------------
