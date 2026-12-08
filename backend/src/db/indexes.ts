@@ -176,6 +176,17 @@ export const INDEXES: Record<string, IndexDescription[]> = {
     // GET /public/i/:token looks the link up by its hash; one guest per link. Sparse: guests without a
     // link have no inviteTokenHash field at all.
     { key: { inviteTokenHash: 1 }, unique: true, sparse: true, name: 'inviteTokenHash_unique' },
+    // Stage 5: a public RSVP's browser token (POST /public/rsvp, GET /public/rsvp/mine); one guest per
+    // token. Sparse: only public RSVP guests have the field.
+    { key: { responseTokenHash: 1 }, unique: true, sparse: true, name: 'responseTokenHash_unique' },
+  ],
+  [COLLECTION_NAMES.rsvps]: [
+    // one answer per guest per event: a resubmission upserts on this key
+    { key: { eventId: 1, guestId: 1 }, unique: true, name: 'eventId_guestId_unique' },
+    // the owner's list and stats, celebration cascade deletes, export
+    { key: { celebrationId: 1, eventId: 1 }, name: 'celebrationId_eventId' },
+    // a guest's answers (personal page, deleting a guest)
+    { key: { guestId: 1 }, name: 'guestId' },
   ],
   [COLLECTION_NAMES.webHandoffs]: [
     // POST /auth/web-handoff/exchange looks the code up by its hash; one document per code

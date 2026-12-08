@@ -19,6 +19,7 @@ import type {
   MilestoneDoc,
   PasswordResetDoc,
   PingDoc,
+  RsvpDoc,
   SessionDoc,
   SosDoc,
   UserDoc,
@@ -54,6 +55,8 @@ export const COLLECTION_NAMES = {
   webHandoffs: 'webHandoffs',
   // Guests of a celebration and their personal invitation links (events and registry module, stage 3).
   guests: 'guests',
+  // One answer per guest per event (events and registry module, stage 5).
+  rsvps: 'rsvps',
 } as const;
 
 export interface Collections {
@@ -81,6 +84,7 @@ export interface Collections {
   celebrationEvents: Collection<CelebrationEventDoc>;
   webHandoffs: Collection<WebHandoffDoc>;
   guests: Collection<GuestDoc>;
+  rsvps: Collection<RsvpDoc>;
 }
 
 export function getCollections(db: Db): Collections {
@@ -109,5 +113,6 @@ export function getCollections(db: Db): Collections {
     celebrationEvents: db.collection<CelebrationEventDoc>(COLLECTION_NAMES.celebrationEvents),
     webHandoffs: db.collection<WebHandoffDoc>(COLLECTION_NAMES.webHandoffs),
     guests: db.collection<GuestDoc>(COLLECTION_NAMES.guests),
+    rsvps: db.collection<RsvpDoc>(COLLECTION_NAMES.rsvps),
   };
 }
