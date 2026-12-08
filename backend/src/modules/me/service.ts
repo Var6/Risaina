@@ -9,11 +9,14 @@ import { AuthService } from '../auth/service.js';
 import {
   toCelebrationDto,
   toCelebrationEventDto,
+  toGiftGoalDto,
   toGuestDto,
+  toPledgeDto,
   toRegistryItemDto,
   toReservationDto,
   toRsvpDto,
 } from '../celebrations/dto.js';
+import { GiftRepo } from '../celebrations/gift-repo.js';
 import { GuestRepo } from '../celebrations/guest-repo.js';
 import { RegistryRepo } from '../celebrations/registry-repo.js';
 import { CelebrationRepo, deleteCelebrationsOwnedBy } from '../celebrations/repo.js';
@@ -164,7 +167,7 @@ export class MeService {
     await this.ctx.db.liveLocations.deleteMany({ userId: user._id }); // safety: any session left over
     // Celebrations the user owns (and everything under them) go with the account; ones owned by the
     // partner stay with the partner.
-    await deleteCelebrationsOwnedBy(this.ctx.db, user._id);
+    await deleteCelebrationsOwnedBy(this.ctx.db, user._id, this.ctx.storage);
     await this.repo.anonymise(user._id, now);
     await this.auth.revokeAllForUser(user._id, 'account_deleted');
   }
@@ -203,6 +206,10 @@ export class MeService {
     const registry = new RegistryRepo(this.ctx.db);
     const itemsOf = await registry.itemsByCelebration(owned.map((c) => c._id));
     const reservationsOf = await registry.reservationsByCelebration(owned.map((c) => c._id));
+    // ... and money gift goals with every pledge (stage 7; never manage tokens, hashes or idempotency keys)
+    const gifts = new GiftRepo(this.ctx.db);
+    const goalsOf = await gifts.goalsByCelebration(owned.map((c) => c._id));
+    const pledgesOf = await gifts.pledgesByCelebration(owned.map((c) => c._id));
     // safety: only my own current session (the server keeps no location history at all)
     const myLive = coupleId
       ? await this.ctx.db.liveLocations.findOne({ coupleId, userId: user._id, live: true })
@@ -232,6 +239,8 @@ export class MeService {
         rsvps: (rsvpsOf.get(c._id.toHexString()) ?? []).map(toRsvpDto),
         registryItems: (itemsOf.get(c._id.toHexString()) ?? []).map(toRegistryItemDto),
         reservations: (reservationsOf.get(c._id.toHexString()) ?? []).map(toReservationDto),
+        giftGoals: (goalsOf.get(c._id.toHexString()) ?? []).map(toGiftGoalDto),
+        pledges: (pledgesOf.get(c._id.toHexString()) ?? []).map(toPledgeDto),
       })),
       truncated: [pings, messages, memories, milestones, lists, sos, games, calendar].some(
         (l) => l.length > EXPORT_LIMIT,

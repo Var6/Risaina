@@ -747,6 +747,19 @@ export interface CelebrationDoc {
   createdAt: Date;
   updatedAt: Date;
   // Later stages add optional fields (cover, upi, contributorVisibility, …): never `required`.
+  // Stage 7: where money gifts go (the couple's own UPI). Absent until first set; read missing as all null.
+  upi?: CelebrationUpi;
+}
+
+/**
+ * The couple's own UPI (stage 7). Risaina never processes, holds or moves money: guests pay this UPI
+ * directly and only record a pledge. Money gifts can be on only while upiId or qrMediaId is set.
+ */
+export interface CelebrationUpi {
+  // Each read missing as null.
+  upiId?: string | null; // ^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,64}$ (checked by the API)
+  payeeName?: string | null; // ≤ 80
+  qrMediaId?: ObjectId | null; // a ready celebrationMedia row with album 'upi_qr'
 }
 
 export interface CelebrationVenue {
@@ -898,6 +911,92 @@ export interface ReservationDoc {
   // The client's uuid for this reserve: unique per celebration, so a retry never holds twice.
   idempotencyKey: string;
   cancelledBy?: ReservationCanceller; // set when cancelled
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// --- Money gifts by UPI (events and registry module, stages 7–8) ----------------------------------
+
+export type CelebrationMediaStatus = 'pending' | 'ready' | 'deleted';
+
+/**
+ * A file uploaded for a celebration (stage 7: only the couple's UPI QR, album 'upi_qr'). Not the
+ * couple-scoped `media` collection: a celebration belongs to one account, not to a couple. The object
+ * lives in R2 at `celebrations/{celebrationId}/{album}/{_id}.{ext}`; public pages get signed GET URLs.
+ */
+export interface CelebrationMediaDoc {
+  _id: ObjectId;
+  celebrationId: ObjectId;
+  kind: string; // 'upload' (later 'external')
+  type: string; // 'image' (later 'pdf')
+  album: string; // 'upi_qr' (later cover, invitation, gallery, …)
+  r2Key: string;
+  mimeType: string; // image/png | image/jpeg | image/webp
+  sizeBytes: number; // declared at upload, checked on complete (≤ 2 MB)
+  status: CelebrationMediaStatus; // plain string in the validator
+  uploadedBy: ObjectId;
+  objectDeleted: boolean; // false while the storage object may still exist
+  createdAt: Date;
+  readyAt: Date | null;
+  deletedAt: Date | null;
+}
+
+export const GIFT_GOAL_STATUSES = ['active', 'closed', 'hidden'] as const;
+export type GiftGoalStatus = (typeof GIFT_GOAL_STATUSES)[number];
+export const PROGRESS_DISPLAYS = ['amount', 'percent', 'none'] as const;
+export type ProgressDisplay = (typeof PROGRESS_DISPLAYS)[number];
+
+/**
+ * Something the couple is saving towards (stage 7). confirmedPaise is the sum of amountPaise over the
+ * goal's RECEIVED pledges and changes only inside the transaction that moves a pledge into or out of
+ * 'received' (the couple's PATCH). Guests see it only as progressDisplay allows, never per pledge.
+ */
+export interface GiftGoalDoc {
+  _id: ObjectId;
+  celebrationId: ObjectId;
+  title: string; // 1–120
+  description: string | null; // ≤ 1000
+  imageUrl: string | null; // https only; an external link, never downloaded
+  targetPaise: number | null; // integer ≥ 100
+  confirmedPaise: number; // ≥ 0
+  status: GiftGoalStatus; // plain string in the validator
+  progressDisplay: ProgressDisplay; // what guests see; plain string in the validator
+  order: number;
+  version: number; // +1 per couple edit (pledges and reorders do not count)
+  updatedBy: ObjectId;
+  // Set by each new pledge on this goal inside the pledge's transaction: it makes a pledge and a
+  // goal delete (or close) conflict, so a pledge can never land on a goal deleted at the same moment.
+  lastPledgeAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export const CONTRIBUTION_STATUSES = ['pending', 'received', 'rejected', 'withdrawn'] as const;
+export type ContributionStatus = (typeof CONTRIBUTION_STATUSES)[number];
+export type ContributionVia = 'personal' | 'public';
+
+/**
+ * A guest's pledge (stage 7): a RECORD that they sent money to the couple's own UPI. Risaina never
+ * sees the money. Every pledge starts 'pending'; only the couple's PATCH sets 'received' or
+ * 'rejected' (or back to 'pending'); the guest may withdraw while pending; 'withdrawn' is final.
+ * Only owner routes list pledges with names or amounts (decision D6).
+ */
+export interface ContributionDoc {
+  _id: ObjectId;
+  celebrationId: ObjectId;
+  goalId: ObjectId | null; // null = "General gift"
+  guestId: ObjectId | null; // null once the couple deleted the guest (the money history stays)
+  amountPaise: number; // integer, 100 to 10,00,00,000 (₹1 to ₹10,00,000)
+  message: string | null; // ≤ 500, to the couple
+  guestReference: string | null; // ≤ 40, e.g. the last digits of the UPI reference
+  method: string; // 'upi_direct' (later 'gateway')
+  status: ContributionStatus; // plain string in the validator
+  decidedBy: ObjectId | null; // the couple member who last set received / rejected / pending
+  decidedAt: Date | null;
+  idempotencyKey: string; // the client's uuid; unique per celebration
+  manageTokenHash: string; // SHA-256 (hex) of the manage token the guest's browser keeps; unique
+  via: ContributionVia;
+  version: number; // 1 at creation, +1 per status change
   createdAt: Date;
   updatedAt: Date;
 }

@@ -1,6 +1,8 @@
 import type {
   CelebrationDoc,
   CelebrationEventDoc,
+  ContributionDoc,
+  GiftGoalDoc,
   GuestDoc,
   RegistryItemDoc,
   ReservationDoc,
@@ -8,6 +10,7 @@ import type {
 } from '../../db/types.js';
 import { isoOrNull } from '../../lib/time.js';
 import type { CelebrationRole } from './access.js';
+import type { GiftGoalDto, PledgeDto, PublicGiftGoalDto, PublicPledgeDto } from './gift-schemas.js';
 import type { GuestDto } from './guest-schemas.js';
 import type {
   PublicRegistryItemDto,
@@ -33,6 +36,11 @@ export function toCelebrationDto(c: CelebrationDoc, role: CelebrationRole): Cele
     personalLinks: c.personalLinks ?? false,
     presence: { enabled: c.presence?.enabled ?? false, message: c.presence?.message ?? null },
     gifts: { money: c.gifts?.money ?? false, physical: c.gifts?.physical ?? false },
+    upi: {
+      upiId: c.upi?.upiId ?? null,
+      payeeName: c.upi?.payeeName ?? null,
+      qrMediaId: c.upi?.qrMediaId?.toHexString() ?? null,
+    },
     timeZone: c.timeZone,
     publishedAt: isoOrNull(c.publishedAt),
     version: c.version,
@@ -231,5 +239,82 @@ export function toPublicReservationDto(r: ReservationDoc, itemName: string): Pub
     itemName,
     quantity: r.quantity,
     status: r.status,
+  };
+}
+
+// --- money gifts (stages 7–8) ----------------------------------------------------------------------
+
+export function toGiftGoalDto(g: GiftGoalDoc): GiftGoalDto {
+  return {
+    id: g._id.toHexString(),
+    celebrationId: g.celebrationId.toHexString(),
+    title: g.title,
+    description: g.description ?? null,
+    imageUrl: g.imageUrl ?? null,
+    targetPaise: g.targetPaise ?? null,
+    confirmedPaise: g.confirmedPaise,
+    status: g.status,
+    progressDisplay: g.progressDisplay,
+    order: g.order,
+    version: g.version,
+    createdAt: g.createdAt.toISOString(),
+    updatedAt: g.updatedAt.toISOString(),
+  };
+}
+
+/**
+ * What any visitor sees of a goal (decision D6): built field by field, so no pledge count, name,
+ * amount or pending sum can slip in. Progress counts only RECEIVED pledges (confirmedPaise) and
+ * follows the couple's progressDisplay; percent is an integer 0–100 rounded down, null without a target.
+ */
+export function toPublicGiftGoalDto(g: GiftGoalDoc): PublicGiftGoalDto {
+  const target = g.targetPaise ?? null;
+  let progress: PublicGiftGoalDto['progress'] = null;
+  if (g.progressDisplay === 'amount') {
+    progress = { confirmedPaise: g.confirmedPaise, targetPaise: target };
+  } else if (g.progressDisplay === 'percent' && target !== null && target > 0) {
+    progress = { percent: Math.min(100, Math.max(0, Math.floor((g.confirmedPaise * 100) / target))) };
+  }
+  return {
+    id: g._id.toHexString(),
+    title: g.title,
+    description: g.description ?? null,
+    imageUrl: g.imageUrl ?? null,
+    targetPaise: target,
+    closed: g.status === 'closed',
+    progress,
+  };
+}
+
+/** The couple's view: never the manage token's hash or the idempotency key. */
+export function toPledgeDto(p: ContributionDoc): PledgeDto {
+  return {
+    id: p._id.toHexString(),
+    celebrationId: p.celebrationId.toHexString(),
+    goalId: p.goalId?.toHexString() ?? null,
+    guestId: p.guestId?.toHexString() ?? null,
+    amountPaise: p.amountPaise,
+    message: p.message ?? null,
+    guestReference: p.guestReference ?? null,
+    method: p.method,
+    status: p.status,
+    via: p.via,
+    decidedBy: p.decidedBy?.toHexString() ?? null,
+    decidedAt: isoOrNull(p.decidedAt ?? null),
+    version: p.version,
+    createdAt: p.createdAt.toISOString(),
+    updatedAt: p.updatedAt.toISOString(),
+  };
+}
+
+/** A guest's own pledge (goalTitle null = General gift). */
+export function toPublicPledgeDto(p: ContributionDoc, goalTitle: string | null): PublicPledgeDto {
+  return {
+    id: p._id.toHexString(),
+    goalId: p.goalId?.toHexString() ?? null,
+    goalTitle,
+    amountPaise: p.amountPaise,
+    status: p.status,
+    createdAt: p.createdAt.toISOString(),
   };
 }

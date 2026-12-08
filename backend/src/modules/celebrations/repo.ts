@@ -1,6 +1,7 @@
 import type { AnyBulkWriteOperation, ObjectId } from 'mongodb';
 import type { Collections } from '../../db/collections.js';
 import type { CelebrationDoc, CelebrationEventDoc } from '../../db/types.js';
+import type { StorageService } from '../../services/storage/types.js';
 import { MAX_CELEBRATIONS_PER_OWNER, MAX_EVENTS_PER_CELEBRATION } from './schemas.js';
 import { numberedVariantsPattern } from './slugs.js';
 
@@ -162,11 +163,15 @@ export class CelebrationRepo {
 /**
  * Deletes celebrations and everything that hangs off them. Used by DELETE /celebrations/:id and by
  * account deletion (DELETE /me). Covers events, guests (with their personal links), RSVPs, registry
- * items and reservations; later stages add theirs here (goals, contributions, celebration media), so
- * one place removes a site's data.
+ * items and reservations, gift goals and pledges, and celebration uploads (the UPI QR: the storage
+ * objects too, when `storage` is given), so one place removes a site's data.
  * The celebrations go first, so their public pages disappear before the rest is cleaned up.
  */
-export async function deleteCelebrationsCascade(db: Collections, celebrationIds: ObjectId[]): Promise<void> {
+export async function deleteCelebrationsCascade(
+  db: Collections,
+  celebrationIds: ObjectId[],
+  storage?: Pick<StorageService, 'delete'>,
+): Promise<void> {
   if (celebrationIds.length === 0) return;
   await db.celebrations.deleteMany({ _id: { $in: celebrationIds } });
   await db.celebrationEvents.deleteMany({ celebrationId: { $in: celebrationIds } });
@@ -174,13 +179,30 @@ export async function deleteCelebrationsCascade(db: Collections, celebrationIds:
   await db.rsvps.deleteMany({ celebrationId: { $in: celebrationIds } });
   await db.registryItems.deleteMany({ celebrationId: { $in: celebrationIds } });
   await db.reservations.deleteMany({ celebrationId: { $in: celebrationIds } });
+  await db.giftGoals.deleteMany({ celebrationId: { $in: celebrationIds } });
+  await db.contributions.deleteMany({ celebrationId: { $in: celebrationIds } });
+  if (storage) {
+    const uploads = await db.celebrationMedia
+      .find({ celebrationId: { $in: celebrationIds }, objectDeleted: false }, { projection: { r2Key: 1 } })
+      .toArray();
+    for (const m of uploads) {
+      // Best effort: storage deletes are idempotent, and a failure must not keep the site's data alive.
+      await storage.delete(m.r2Key).catch(() => undefined);
+    }
+  }
+  await db.celebrationMedia.deleteMany({ celebrationId: { $in: celebrationIds } });
 }
 
 /** Account deletion: the user's OWN celebrations go with the account (they hold guest data later). */
-export async function deleteCelebrationsOwnedBy(db: Collections, ownerUserId: ObjectId): Promise<void> {
+export async function deleteCelebrationsOwnedBy(
+  db: Collections,
+  ownerUserId: ObjectId,
+  storage?: Pick<StorageService, 'delete'>,
+): Promise<void> {
   const owned = await db.celebrations.find({ ownerUserId }, { projection: { _id: 1 } }).toArray();
   await deleteCelebrationsCascade(
     db,
     owned.map((c) => c._id),
+    storage,
   );
 }

@@ -40,6 +40,11 @@ export type ErrorCode =
   | 'below_reserved'
   | 'has_reservations'
   | 'reservation_not_active'
+  | 'upi_missing'
+  | 'goal_closed'
+  | 'has_pledges'
+  | 'pledge_not_pending'
+  | 'pledge_withdrawn'
   | 'internal';
 
 export class AppError extends Error {
@@ -153,6 +158,24 @@ export const errors = {
   reservationNotActive: (status: string) =>
     new AppError(409, 'reservation_not_active', `This reservation is already ${status}`, {
       details: { status },
+    }),
+  /** Money gifts need somewhere to go: the couple's UPI ID or QR (stage 7). */
+  upiMissing: (message = 'Add your UPI ID or QR code first: money gifts go straight to your own UPI') =>
+    new AppError(409, 'upi_missing', message),
+  /** A pledge for a goal the couple has closed. */
+  goalClosed: (message = 'The couple has closed this gift goal') => new AppError(409, 'goal_closed', message),
+  /** A goal with pledges is never deleted (money history is never deleted silently); close or hide it. */
+  hasPledges: (pledges: number) =>
+    new AppError(409, 'has_pledges', 'Guests have pledged to this goal; close or hide it instead', {
+      details: { pledges },
+    }),
+  /** A guest can withdraw a pledge only while the couple has not confirmed or rejected it. */
+  pledgeNotPending: (status: string) =>
+    new AppError(409, 'pledge_not_pending', `This pledge is already ${status}`, { details: { status } }),
+  /** A withdrawn pledge is final: the couple cannot change it. */
+  pledgeWithdrawn: () =>
+    new AppError(409, 'pledge_withdrawn', 'The guest withdrew this pledge', {
+      details: { status: 'withdrawn' },
     }),
   internal: (message = 'Internal server error') => new AppError(500, 'internal', message),
 };

@@ -773,6 +773,17 @@ export const VALIDATORS: Record<string, Document> = {
         updatedBy: objectId,
         createdAt: date,
         updatedAt: date,
+        // Stage 7, optional (never required). The live database keeps its stage 1 validator (no
+        // collMod there), which has no additionalProperties, so this field passes it as it is.
+        upi: {
+          bsonType: 'object',
+          properties: {
+            // the UPI ID pattern is the API's (Zod); here only the type and an upper bound
+            upiId: { bsonType: ['string', 'null'], maxLength: 330 },
+            payeeName: { bsonType: ['string', 'null'], maxLength: 80 },
+            qrMediaId: nullableObjectId,
+          },
+        },
       },
     },
   },
@@ -973,6 +984,103 @@ export const VALIDATORS: Record<string, Document> = {
         cancelledBy: code,
         createdAt: date,
         updatedAt: date,
+      },
+    },
+  },
+  // Gift goals (stage 7): a new collection, created at boot with this validator. Patterns only, no enums
+  // and no additionalProperties. confirmedPaise is never negative.
+  [COLLECTION_NAMES.giftGoals]: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: [
+        'celebrationId',
+        'title',
+        'confirmedPaise',
+        'status',
+        'progressDisplay',
+        'order',
+        'version',
+        'createdAt',
+        'updatedAt',
+      ],
+      properties: {
+        celebrationId: objectId,
+        title: { bsonType: 'string', minLength: 1, maxLength: 120 },
+        description: { bsonType: ['string', 'null'], maxLength: 1000 },
+        imageUrl: { bsonType: ['string', 'null'], pattern: '^https://', maxLength: 2000 },
+        targetPaise: { bsonType: ['int', 'long', 'double', 'null'], minimum: 100 },
+        confirmedPaise: { bsonType: ['int', 'long', 'double'], minimum: 0 },
+        status: code,
+        progressDisplay: code,
+        order: { bsonType: ['int', 'long', 'double'], minimum: 0 },
+        version: { bsonType: ['int', 'long', 'double'], minimum: 1 },
+        updatedBy: objectId,
+        lastPledgeAt: date,
+        createdAt: date,
+        updatedAt: date,
+      },
+    },
+  },
+  // Pledges (stage 7): a new collection, created at boot with this validator. Patterns only. A pledge is
+  // a record; Risaina never holds the money. guestId becomes null when the couple deletes the guest.
+  [COLLECTION_NAMES.contributions]: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: [
+        'celebrationId',
+        'goalId',
+        'guestId',
+        'amountPaise',
+        'method',
+        'status',
+        'idempotencyKey',
+        'manageTokenHash',
+        'via',
+        'createdAt',
+        'updatedAt',
+      ],
+      properties: {
+        celebrationId: objectId,
+        goalId: nullableObjectId,
+        guestId: nullableObjectId,
+        amountPaise: { bsonType: ['int', 'long', 'double'], minimum: 100, maximum: 100000000 },
+        message: { bsonType: ['string', 'null'], maxLength: 500 },
+        guestReference: { bsonType: ['string', 'null'], maxLength: 40 },
+        method: code,
+        status: code,
+        decidedBy: nullableObjectId,
+        decidedAt: nullableDate,
+        idempotencyKey: { bsonType: 'string', minLength: 1, maxLength: 64 },
+        manageTokenHash: { bsonType: 'string', pattern: '^[a-f0-9]{64}$' },
+        via: code,
+        version: { bsonType: ['int', 'long', 'double'], minimum: 1 },
+        createdAt: date,
+        updatedAt: date,
+      },
+    },
+  },
+  // Celebration uploads (stage 7: the UPI QR): a new collection, created at boot with this validator.
+  [COLLECTION_NAMES.celebrationMedia]: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: ['celebrationId', 'kind', 'type', 'album', 'status', 'createdAt'],
+      properties: {
+        celebrationId: objectId,
+        kind: code,
+        type: code,
+        album: code,
+        r2Key: {
+          bsonType: 'string',
+          pattern: '^celebrations/[a-f0-9]{24}/[a-z][a-z0-9_]{0,31}/[a-f0-9]{24}\\.[a-z0-9]{1,8}$',
+        },
+        mimeType: { bsonType: 'string', pattern: '^[a-z]+/[a-z0-9.+-]+$' },
+        sizeBytes: { bsonType: ['int', 'long', 'double'], minimum: 0 },
+        status: code,
+        uploadedBy: objectId,
+        objectDeleted: bool,
+        createdAt: date,
+        readyAt: nullableDate,
+        deletedAt: nullableDate,
       },
     },
   },

@@ -4,11 +4,14 @@ import type {
   CalendarEntryDoc,
   CelebrationDoc,
   CelebrationEventDoc,
+  CelebrationMediaDoc,
+  ContributionDoc,
   CoupleDoc,
   DeviceTokenDoc,
   EmailVerificationDoc,
   EventDoc,
   GameDoc,
+  GiftGoalDoc,
   GuestDoc,
   InvitationDoc,
   ListDoc,
@@ -62,6 +65,11 @@ export const COLLECTION_NAMES = {
   // The gift registry and its reservations (events and registry module, stage 6).
   registryItems: 'registryItems',
   reservations: 'reservations',
+  // Money gifts by UPI: the couple's goals, guests' pledges, and celebration uploads (the UPI QR)
+  // (events and registry module, stages 7–8).
+  giftGoals: 'giftGoals',
+  contributions: 'contributions',
+  celebrationMedia: 'celebrationMedia',
 } as const;
 
 export interface Collections {
@@ -92,6 +100,9 @@ export interface Collections {
   rsvps: Collection<RsvpDoc>;
   registryItems: Collection<RegistryItemDoc>;
   reservations: Collection<ReservationDoc>;
+  giftGoals: Collection<GiftGoalDoc>;
+  contributions: Collection<ContributionDoc>;
+  celebrationMedia: Collection<CelebrationMediaDoc>;
 }
 
 export function getCollections(db: Db): Collections {
@@ -123,5 +134,8 @@ export function getCollections(db: Db): Collections {
     rsvps: db.collection<RsvpDoc>(COLLECTION_NAMES.rsvps),
     registryItems: db.collection<RegistryItemDoc>(COLLECTION_NAMES.registryItems),
     reservations: db.collection<ReservationDoc>(COLLECTION_NAMES.reservations),
+    giftGoals: db.collection<GiftGoalDoc>(COLLECTION_NAMES.giftGoals),
+    contributions: db.collection<ContributionDoc>(COLLECTION_NAMES.contributions),
+    celebrationMedia: db.collection<CelebrationMediaDoc>(COLLECTION_NAMES.celebrationMedia),
   };
 }

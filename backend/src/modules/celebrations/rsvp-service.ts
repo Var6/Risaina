@@ -568,7 +568,7 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 /** "2026-12-08 15:30" in the celebration's time zone. */
-function dateTimeFormatter(timeZone: string): (d: Date) => string {
+export function dateTimeFormatter(timeZone: string): (d: Date) => string {
   let fmt: Intl.DateTimeFormat;
   try {
     fmt = new Intl.DateTimeFormat('en-GB', {

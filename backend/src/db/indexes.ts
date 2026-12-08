@@ -209,6 +209,31 @@ export const INDEXES: Record<string, IndexDescription[]> = {
       partialFilterExpression: { idempotencyKey: { $type: 'string' } },
     },
   ],
+  [COLLECTION_NAMES.giftGoals]: [
+    // goals in order (public and owner lists), the 50-per-celebration count, cascade deletes
+    { key: { celebrationId: 1, order: 1 }, name: 'celebrationId_order' },
+  ],
+  [COLLECTION_NAMES.contributions]: [
+    // the owner's pledge list (newest first), the summary, the CSV, celebration cascade deletes, export
+    { key: { celebrationId: 1, createdAt: 1 }, name: 'celebrationId_createdAt' },
+    // a goal's pledges (goal delete is refused while any exist), the owner's filter by goal and status
+    { key: { goalId: 1, status: 1 }, name: 'goalId_status' },
+    // a guest's pledges (GET /public/gifts/mine, deleting a guest)
+    { key: { guestId: 1 }, name: 'guestId' },
+    // POST /public/gifts/withdraw and GET …/mine look a pledge up by its manage token's hash
+    { key: { manageTokenHash: 1 }, unique: true, name: 'manageTokenHash_unique' },
+    // a repeated pledge (same idempotencyKey) returns the first one instead of recording twice
+    {
+      key: { celebrationId: 1, idempotencyKey: 1 },
+      unique: true,
+      name: 'celebrationId_idempotencyKey_unique',
+      partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+    },
+  ],
+  [COLLECTION_NAMES.celebrationMedia]: [
+    // a celebration's uploads by album (the current and pending UPI QR), cascade deletes
+    { key: { celebrationId: 1, album: 1 }, name: 'celebrationId_album' },
+  ],
   [COLLECTION_NAMES.webHandoffs]: [
     // POST /auth/web-handoff/exchange looks the code up by its hash; one document per code
     { key: { codeHash: 1 }, unique: true, name: 'codeHash_unique' },
