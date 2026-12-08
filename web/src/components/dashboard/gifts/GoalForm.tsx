@@ -13,6 +13,8 @@ import {
 import { formatRupees, rupeesToPaise } from '@/lib/money';
 import { REGISTRY_LIMITS } from '@/lib/registry';
 import { previewImageUrl } from '@/lib/registry-admin';
+import { sameApartFromImage } from '@/lib/media-admin';
+import { PictureUpload, type PictureSlot } from '../photos/PictureUpload';
 import styles from '@/app/dashboard/dashboard.module.css';
 
 /** Add or edit one money goal. Checks the fields like the API does; the target is typed in rupees. */
@@ -23,6 +25,7 @@ export function GoalForm({
   error,
   onSubmit,
   onCancel,
+  picture,
 }: {
   initial: GoalFormValues;
   submitLabel: string;
@@ -30,6 +33,8 @@ export function GoalForm({
   error: string | null;
   onSubmit: (body: GoalBody) => void;
   onCancel: () => void;
+  /** Stage 10: "Upload a picture" (absent on a server without photo uploads). */
+  picture?: PictureSlot;
 }) {
   const id = useId();
   const [values, setValues] = useState<GoalFormValues>(initial);
@@ -38,8 +43,9 @@ export function GoalForm({
   const [imageFailed, setImageFailed] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
 
-  // Newer details from the server (after a version conflict): show them.
-  if (initial !== seenInitial) {
+  // Newer details from the server (after a version conflict): show them. Compared by content, so the list
+  // re-rendering around the form (an uploaded picture, a status line) never wipes what's being typed.
+  if (initial !== seenInitial && !sameApartFromImage(initial, seenInitial)) {
     setSeenInitial(initial);
     setValues(initial);
   }
@@ -179,6 +185,18 @@ export function GoalForm({
         </div>
         {fieldError('imageUrl')}
       </div>
+
+      {picture ? (
+        <PictureUpload
+          slot={picture}
+          name={values.title.trim() || 'this goal'}
+          onUploaded={() => {
+            // The API keeps the upload or the link, never both: the link is cleared to match.
+            setValues((v) => ({ ...v, imageUrl: '' }));
+            setImageFailed(null);
+          }}
+        />
+      ) : null}
 
       <div className="field">
         <label className="label" htmlFor={`${id}-description`}>

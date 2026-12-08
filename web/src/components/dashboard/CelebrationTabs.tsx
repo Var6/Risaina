@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import styles from '@/app/dashboard/dashboard.module.css';
 
-export type CelebrationTab = 'overview' | 'guests' | 'rsvps' | 'registry' | 'gifts' | 'design';
+export type CelebrationTab = 'overview' | 'guests' | 'rsvps' | 'registry' | 'gifts' | 'photos' | 'design';
 
-/** Overview | Guests | RSVPs | Registry | Money gifts | Design, under a celebration's title. Plain links, so they work before JavaScript loads. */
+/**
+ * Overview | Guests | RSVPs | Registry | Money gifts | Photos | Design, under a celebration's title. Photos (stage 10)
+ * sits next to Design: both are about how the site looks. Plain links, so they work before JavaScript loads.
+ */
 export function CelebrationTabs({ id, active }: { id: string; active: CelebrationTab }) {
   const tabs = [
     { key: 'overview', label: 'Overview', href: `/dashboard/${id}` },
@@ -11,6 +14,7 @@ export function CelebrationTabs({ id, active }: { id: string; active: Celebratio
     { key: 'rsvps', label: 'RSVPs', href: `/dashboard/${id}/rsvps` },
     { key: 'registry', label: 'Registry', href: `/dashboard/${id}/registry` },
     { key: 'gifts', label: 'Money gifts', href: `/dashboard/${id}/gifts` },
+    { key: 'photos', label: 'Photos', href: `/dashboard/${id}/photos` },
     { key: 'design', label: 'Design', href: `/dashboard/${id}/design` },
   ] as const;
   return (

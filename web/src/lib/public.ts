@@ -3,7 +3,10 @@ import { cache } from 'react';
 import { backendFetch, type RequestContext } from './session/backend';
 import { publicTag } from './public-tag';
 import { isValidSlug } from './slug';
-import type { PersonalInvitation, PublicCelebration, PublicEvent } from './types';
+import type { PersonalInvitation, PublicCelebration, PublicEvent, PublicMediaFields } from './types';
+
+/** A published site: its celebration and events, and (stage 10) its cover, gallery and album links. */
+export type PublicSite = { celebration: PublicCelebration; events: PublicEvent[] } & PublicMediaFields;
 
 /** Public pages are cached by Vercel (ISR) for this long, so guests rarely wait for a sleeping API. */
 export const PUBLIC_REVALIDATE_SECONDS = 300;
@@ -13,9 +16,9 @@ export const PUBLIC_REVALIDATE_SECONDS = 300;
  * path). Other failures throw, so an already cached page keeps being served instead of a 404.
  */
 export const getPublicCelebration = cache(
-  async (slug: string): Promise<{ celebration: PublicCelebration; events: PublicEvent[] } | null> => {
+  async (slug: string): Promise<PublicSite | null> => {
     if (!isValidSlug(slug)) return null;
-    const res = await backendFetch<{ celebration: PublicCelebration; events: PublicEvent[] }>(
+    const res = await backendFetch<PublicSite>(
       `/public/c/${encodeURIComponent(slug)}`,
       { next: { revalidate: PUBLIC_REVALIDATE_SECONDS, tags: [publicTag(slug)] } },
     );

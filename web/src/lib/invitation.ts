@@ -6,7 +6,17 @@ import { giftsPath } from './gifts';
 import { registryPath } from './registry';
 import { RSVP_LIMITS, type RsvpEventInfo } from './rsvp';
 import { formatHHmm, formatLongDate, formatTime, formatTimeRange, timeZoneLabel } from './time';
-import type { PersonalInvitation, PublicCelebration, PublicEvent, PublicRsvpResponse } from './types';
+import {
+  normalizeEventInvitation,
+  photosPath,
+  type PublicAlbumLink,
+  type PublicCover,
+  type PublicEventInvitation,
+  type PublicMedia,
+  publicMediaFrom,
+  type PublicPhoto,
+} from './media';
+import type { PersonalInvitation, PublicCelebration, PublicEvent, PublicMediaFields, PublicRsvpResponse } from './types';
 
 /**
  * Everything an invitation template needs, already formatted. Templates are pure rendering components that
@@ -14,7 +24,8 @@ import type { PersonalInvitation, PublicCelebration, PublicEvent, PublicRsvpResp
  */
 
 /** 'registry' is the public gift registry page (/{slug}/registry, stage 6); 'gifts' the money gifts page (stages 7–8). */
-export type InvitationMode = 'site' | 'event' | 'personal' | 'registry' | 'gifts';
+/** 'photos' is every photo of the gallery (/{slug}/photos, stage 10). */
+export type InvitationMode = 'site' | 'event' | 'personal' | 'registry' | 'gifts' | 'photos';
 
 export interface InvitationScheduleRow {
   /** 'HH:mm' as typed by the couple. */
@@ -47,6 +58,11 @@ export interface InvitationEventView {
   path: string | null;
   /** `icsPath` is the .ics route, or in a preview a `data:` URL (the route serves published sites only). */
   calendar: { icsPath: string; googleUrl: string };
+  /**
+   * Stage 10: the design's own look ('template', no items) or the couple's pictures, PDF or link ('media'). External
+   * pictures whose link broke are already left out by the server.
+   */
+  invitation: PublicEventInvitation;
 }
 
 export interface InvitationShare {
@@ -167,6 +183,14 @@ export interface InvitationView {
   /** Money gifts by UPI, or null when the couple hasn't turned them on. */
   money: InvitationMoneyView | null;
   homePath: string;
+  /** Stage 10: the cover photo in the hero, or null for the template's own artwork. */
+  cover: PublicCover | null;
+  /** Stage 10: every photo of the gallery, in the couple's order. The site page shows the first few. */
+  gallery: PublicPhoto[];
+  /** Stage 10: "Full album on Google Photos" and the like. */
+  albumLinks: PublicAlbumLink[];
+  /** "/aanya-kabir/photos", or null where the template shouldn't link to it (the owner's preview). */
+  photosPath: string | null;
 }
 
 const DEFAULT_PRESENCE = 'Can’t be there in person? Your love and blessings mean the world to us.';
@@ -317,7 +341,7 @@ export function rsvpView(input: {
   };
 }
 
-export interface BuildInput {
+export interface BuildInput extends PublicMediaFields {
   celebration: PublicCelebration;
   events: PublicEvent[];
   /** The public origin, e.g. https://risaina.app */
@@ -332,6 +356,8 @@ export interface BuildInput {
    * file made right here instead of the public .ics route.
    */
   preview?: boolean;
+  /** Stage 10: the photos, already read (the owner's preview); otherwise read from the raw fields below. */
+  media?: PublicMedia;
 }
 
 export function buildInvitationView({
@@ -343,6 +369,10 @@ export function buildInvitationView({
   responses,
   token,
   preview = false,
+  media,
+  cover,
+  gallery,
+  albumLinks,
 }: BuildInput): InvitationView {
   const site = siteUrl.replace(/\/+$/, '');
   const tz = celebration.timeZone;
@@ -370,6 +400,7 @@ export function buildInvitationView({
     })),
     dressCode: event.dressCode,
     path: mode === 'personal' || preview ? null : eventPath(celebration.slug, event.slug),
+    invitation: normalizeEventInvitation(event.invitation),
     calendar: {
       icsPath: preview
         ? `data:text/calendar;charset=utf-8,${encodeURIComponent(buildIcs(calendarEventFor(celebration, event, site)))}`
@@ -407,7 +438,11 @@ export function buildInvitationView({
   }
 
   // The registry and gifts pages show their own lists, not the replies.
-  const rsvp = mode === 'registry' || mode === 'gifts' ? null : rsvpView({ celebration, events, mode, guest, responses, token, preview });
+  // The photos show on the site, the personal page and the photos page; not on an event's or the gift pages.
+  const photos = media ?? publicMediaFrom({ celebration, cover, gallery, albumLinks });
+  const withPhotos = mode === 'site' || mode === 'personal' || mode === 'photos';
+
+  const rsvp = mode === 'registry' || mode === 'gifts' || mode === 'photos' ? null : rsvpView({ celebration, events, mode, guest, responses, token, preview });
   const registry = registryView({ celebration, mode, guest, token, preview });
   const money = moneyView({ celebration, mode, guest, token, preview });
 
@@ -433,5 +468,9 @@ export function buildInvitationView({
     registry,
     money,
     homePath: `/${celebration.slug}`,
+    cover: withPhotos && mode !== 'photos' ? photos.cover : null,
+    gallery: withPhotos ? photos.gallery : [],
+    albumLinks: withPhotos ? photos.albumLinks : [],
+    photosPath: preview ? null : photosPath(celebration.slug),
   };
 }

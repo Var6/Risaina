@@ -5,8 +5,11 @@ import { MoneyGiftsSection } from '@/components/public/gifts/MoneyGiftsSection';
 import { GiftsLink, RegistryLink } from '@/components/public/registry/RegistryLink';
 import { RegistrySection } from '@/components/public/registry/RegistrySection';
 import { RsvpSection } from '@/components/public/rsvp/RsvpSection';
+import { AlbumLinks, EventInvitation } from '@/components/public/photos/EventInvitation';
+import { PhotoGallery } from '@/components/public/photos/PhotoGallery';
 import { ShareBar } from '@/components/public/ShareBar';
 import type { InvitationEventView } from '@/lib/invitation';
+import { imageBox, photoSrcSet, SITE_PHOTO_PREVIEW } from '@/lib/media';
 import { resolveSettings } from '../registry';
 import type { TemplateProps } from '../types';
 import styles from './classic.module.css';
@@ -25,10 +28,11 @@ export function ClassicTemplate({ view, embedded = false }: TemplateProps) {
   const compact = view.mode === 'event';
   const registryPage = view.mode === 'registry';
   const giftsPage = view.mode === 'gifts';
+  const photosPage = view.mode === 'photos';
   const showCountdown = settings.showCountdown && view.countdown !== null && !registryPage && !giftsPage;
   const Main = embedded ? 'div' : 'main';
 
-  if (registryPage || giftsPage) {
+  if (registryPage || giftsPage || photosPage) {
     return (
       <div
         className={`${styles.page} ${embedded ? styles.embedded : ''}`}
@@ -55,6 +59,17 @@ export function ClassicTemplate({ view, embedded = false }: TemplateProps) {
               <MoneyGiftsSection gifts={view.money} />
             </div>
           ) : null}
+          {photosPage ? (
+            <section className={styles.photos} aria-labelledby="photos-title">
+              <h1 id="photos-title">Photos</h1>
+              {view.gallery.length > 0 ? (
+                <PhotoGallery photos={view.gallery} coupleLine={view.coupleLine} />
+              ) : view.albumLinks.length === 0 ? (
+                <p className={styles.muted}>No photos here yet. Please check back soon.</p>
+              ) : null}
+              <AlbumLinks links={view.albumLinks} pillClassName={styles.pill} />
+            </section>
+          ) : null}
           <p className={`${styles.center} ${styles.noPrint}`}>
             <Link className="btn btn-secondary" href={view.homePath}>
               Back to the invitation
@@ -77,7 +92,24 @@ export function ClassicTemplate({ view, embedded = false }: TemplateProps) {
       data-accent={settings.accent}
       style={paletteStyle(palette) as CSSProperties}
     >
-      <header className={`${styles.hero} ${compact ? styles.heroCompact : ''}`}>
+      <header className={`${styles.hero} ${compact ? styles.heroCompact : ''} ${view.cover && !compact ? styles.heroWithCover : ''}`}>
+        {view.cover && !compact ? (
+          <figure className={styles.cover}>
+            {/* The couple's cover photo (a signed link or their own link): a plain <img>, no referrer. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={view.cover.url}
+              srcSet={photoSrcSet(view.cover)}
+              sizes="(max-width: 800px) 100vw, 760px"
+              alt={view.coupleLine ? `${view.coupleLine}` : 'The couple'}
+              width={imageBox(view.cover.width, view.cover.height).width}
+              height={imageBox(view.cover.width, view.cover.height).height}
+              fetchPriority="high"
+              decoding="async"
+              referrerPolicy="no-referrer"
+            />
+          </figure>
+        ) : null}
         <p className={styles.over}>
           {compact ? <Link href={view.homePath}>All celebrations</Link> : view.guest ? view.guest.greeting : 'You’re invited'}
         </p>
@@ -166,6 +198,16 @@ export function ClassicTemplate({ view, embedded = false }: TemplateProps) {
           </section>
         ) : null}
 
+        {!compact && (view.gallery.length > 0 || view.albumLinks.length > 0) ? (
+          <section className={styles.photos} aria-labelledby="photos-title">
+            <h2 id="photos-title">Photos</h2>
+            {view.gallery.length > 0 ? (
+              <PhotoGallery photos={view.gallery} limit={SITE_PHOTO_PREVIEW} morePath={view.photosPath} coupleLine={view.coupleLine} />
+            ) : null}
+            <AlbumLinks links={view.albumLinks} pillClassName={styles.pill} />
+          </section>
+        ) : null}
+
         {view.presenceMessage && !compact ? (
           <section className={styles.presence} aria-labelledby="presence">
             <h2 id="presence">With you in spirit</h2>
@@ -220,6 +262,8 @@ function EventCard({
         <br />
         {event.timeLabel}
       </p>
+
+      <EventInvitation invitation={event.invitation} eventTitle={event.title} pillClassName={styles.pill} />
 
       {event.venueName || event.venueAddress ? (
         <div className={styles.venue}>

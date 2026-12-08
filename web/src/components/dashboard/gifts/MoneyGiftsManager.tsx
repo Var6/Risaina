@@ -5,6 +5,7 @@ import {
   createGoal,
   deleteGoal,
   getGiftSummary,
+  listGoals,
   listPledges,
   reorderGoals,
   setMoneyGifts,
@@ -39,7 +40,9 @@ import { applyOrder, moveId, sortItems } from '@/lib/registry-admin';
 import { coupleNames } from '@/lib/share';
 import { formatShortDate } from '@/lib/time';
 import type { Celebration, GiftGoal, GiftSummary, GoalStatus, PledgeListItem, PledgePage, PledgeStatus, UpiSettings } from '@/lib/types';
+import { dropImageClear, type OwnerMedia, picturesByOwner } from '@/lib/media-admin';
 import { CopyButton } from '../CopyButton';
+import type { PictureSlot } from '../photos/PictureUpload';
 import { SLOW_TEXT, usePendingAction } from '../usePendingAction';
 import { GoalForm } from './GoalForm';
 import { UpiSettingsCard } from './UpiSettingsCard';
@@ -61,6 +64,7 @@ export function MoneyGiftsManager({
   initialPledges,
   pledgesError,
   siteUrl,
+  initialPictures = null,
 }: {
   celebration: Celebration;
   initialGoals: GiftGoal[];
@@ -69,7 +73,37 @@ export function MoneyGiftsManager({
   initialPledges: PledgePage;
   pledgesError: string | null;
   siteUrl: string;
+  /** Stage 10: the goals' uploaded pictures; null on a server without uploads (the upload button stays hidden). */
+  initialPictures?: OwnerMedia[] | null;
 }) {
+  const [pictures, setPictures] = useState<Record<string, OwnerMedia>>(() => picturesByOwner(initialPictures ?? []));
+
+  function pictureSlot(goalId: string | null): PictureSlot | undefined {
+    if (initialPictures === null) return undefined;
+    return {
+      celebrationId: celebration.id,
+      slug: celebration.slug,
+      album: 'goal',
+      ownerRef: goalId,
+      current: goalId ? (pictures[goalId] ?? null) : null,
+      onChange: (media) => {
+        if (!goalId) return;
+        setPictures((all) => {
+          const next = { ...all };
+          if (media) next[goalId] = media;
+          else delete next[goalId];
+          return next;
+        });
+        // The upload replaced the goal's link on the server (and may have moved its version on): take the fresh copy,
+        // so the open form's Save doesn't clash with it. The form ignores a change to the link alone.
+        void listGoals(celebration.id).then((res) => {
+          const fresh = res.ok ? res.data.find((g) => g.id === goalId) : undefined;
+          if (fresh) setGoals((list) => list.map((g) => (g.id === goalId ? fresh : g)));
+        });
+      },
+    };
+  }
+
   const id = useId();
   const couple = coupleNames(celebration.partnerNames) || celebration.title;
   const published = celebration.status === 'published';
@@ -158,7 +192,7 @@ export function MoneyGiftsManager({
   function submitEdit(goal: GiftGoal, body: GoalBody) {
     setFormError(null);
     const base = conflictBase ?? goal;
-    const patch = goalPatchFrom({ ...body, status: base.status }, base);
+    const patch = dropImageClear(goalPatchFrom({ ...body, status: base.status }, base), !!pictures[goal.id]);
     if (Object.keys(patch).length === 0) {
       setEditing(null);
       return;
@@ -167,6 +201,14 @@ export function MoneyGiftsManager({
       const res = await updateGoal(celebration.id, goal.id, patch, base.version);
       if (res.ok) {
         replaceGoal(res.data);
+        // A new picture link replaces an uploaded picture (the API deletes it).
+        if (res.data.imageUrl && pictures[goal.id]) {
+          setPictures((all) => {
+            const next = { ...all };
+            delete next[goal.id];
+            return next;
+          });
+        }
         setEditing(null);
         setConflictBase(null);
         setStatus(`${res.data.title} was saved.`);
@@ -432,7 +474,15 @@ export function MoneyGiftsManager({
         {editing === 'new' ? (
           <div className={styles.guest}>
             <h3 className={styles.guestName}>New goal</h3>
-            <GoalForm initial={emptyGoalValues()} submitLabel="Add goal" pending={pending} error={formError} onSubmit={submitNew} onCancel={() => setEditing(null)} />
+            <GoalForm
+              initial={emptyGoalValues()}
+              submitLabel="Add goal"
+              pending={pending}
+              error={formError}
+              onSubmit={submitNew}
+              onCancel={() => setEditing(null)}
+              picture={pictureSlot(null)}
+            />
           </div>
         ) : null}
 
@@ -459,6 +509,7 @@ export function MoneyGiftsManager({
                           setEditing(null);
                           setConflictBase(null);
                         }}
+                        picture={pictureSlot(goal.id)}
                       />
                     </>
                   ) : (

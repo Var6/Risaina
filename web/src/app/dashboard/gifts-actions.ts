@@ -108,6 +108,14 @@ function goalFields(input: Partial<GoalBody>): Record<string, unknown> {
   return body;
 }
 
+/** The goals, fresh (stage 10: after a picture upload, which may move a goal's version on). */
+export async function listGoals(id: string): Promise<GiftsResult<GiftGoal[]>> {
+  if (!valid(id)) return badId();
+  const res = await actionFetch<unknown>(giftsApi.goals(id));
+  if (!res.ok) return fail(res, 'goals');
+  return { ok: true, data: goalsFrom(res.data) };
+}
+
 export async function createGoal(id: string, body: GoalBody): Promise<GiftsResult<GiftGoal>> {
   if (!valid(id)) return badId();
   const res = await actionFetch<unknown>(giftsApi.goals(id), { method: 'POST', body: goalFields(body) });

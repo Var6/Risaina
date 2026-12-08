@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { friendlyError } from '@/lib/errors';
 import { buildPreviewView, previewAccess } from '@/lib/preview';
-import { getCelebration } from '@/lib/server/data';
+import { mediaReadFrom, type OwnerMedia, previewMediaFrom } from '@/lib/media-admin';
+import { getCelebration, getMedia } from '@/lib/server/data';
 import { siteUrl } from '@/lib/site';
 import { Invitation } from '@/templates';
 import styles from './preview.module.css';
@@ -25,7 +26,13 @@ type Props = { params: Promise<{ id: string }> };
  */
 export default async function PreviewPage({ params }: Props) {
   const { id } = await params;
-  const res = await getCelebration(id);
+  // Stage 10: the photos as guests will see them (an older server answers 404: the preview shows none).
+  const [res, coverRes, galleryRes, linksRes] = await Promise.all([
+    getCelebration(id),
+    getMedia(id, 'cover'),
+    getMedia(id, 'gallery'),
+    getMedia(id, 'album_link'),
+  ]);
   const access = previewAccess(res);
   if (access === 'not_found') notFound();
   if (!res.ok) {
@@ -49,7 +56,11 @@ export default async function PreviewPage({ params }: Props) {
 
   const { celebration, events } = res.data;
   const published = celebration.status === 'published';
-  const view = buildPreviewView(celebration, events, siteUrl());
+  const items = (r: Parameters<typeof mediaReadFrom>[0]): OwnerMedia[] => {
+    const read = mediaReadFrom(r);
+    return read.kind === 'ok' ? read.items : [];
+  };
+  const view = buildPreviewView(celebration, events, siteUrl(), previewMediaFrom(items(coverRes), items(galleryRes), items(linksRes)));
 
   return (
     <>

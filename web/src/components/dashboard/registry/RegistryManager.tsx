@@ -5,6 +5,7 @@ import { updateCelebration } from '@/app/dashboard/actions';
 import {
   createItem,
   deleteItem,
+  listItems,
   listReservations,
   reorderItems,
   setReservationStatus,
@@ -29,7 +30,9 @@ import {
 } from '@/lib/registry-admin';
 import { formatShortDate } from '@/lib/time';
 import type { Celebration, RegistryItem, RegistrySummary, ReservationListItem } from '@/lib/types';
+import { dropImageClear, type OwnerMedia, pictureSrc, picturesByOwner } from '@/lib/media-admin';
 import { CopyButton } from '../CopyButton';
+import type { PictureSlot } from '../photos/PictureUpload';
 import { SLOW_TEXT, usePendingAction } from '../usePendingAction';
 import { ItemForm } from './ItemForm';
 import styles from '@/app/dashboard/dashboard.module.css';
@@ -51,14 +54,44 @@ export function RegistryManager({
   initialItems,
   initialSummary,
   siteUrl,
+  initialPictures = null,
 }: {
   celebration: Celebration;
   initialItems: RegistryItem[];
   initialSummary: RegistrySummary | null;
   siteUrl: string;
+  /** Stage 10: the gifts' uploaded pictures; null on a server without uploads (the upload button stays hidden). */
+  initialPictures?: OwnerMedia[] | null;
 }) {
   const id = useId();
   const [items, setItems] = useState<RegistryItem[]>(() => sortItems(initialItems));
+  const [pictures, setPictures] = useState<Record<string, OwnerMedia>>(() => picturesByOwner(initialPictures ?? []));
+
+  function pictureSlot(itemId: string | null): PictureSlot | undefined {
+    if (initialPictures === null) return undefined;
+    return {
+      celebrationId: celebration.id,
+      slug: celebration.slug,
+      album: 'registry',
+      ownerRef: itemId,
+      current: itemId ? (pictures[itemId] ?? null) : null,
+      onChange: (media) => {
+        if (!itemId) return;
+        setPictures((all) => {
+          const next = { ...all };
+          if (media) next[itemId] = media;
+          else delete next[itemId];
+          return next;
+        });
+        // The upload replaced the item's link on the server (and may have moved its version on): take the fresh copy,
+        // so the open form's Save doesn't clash with it. The form ignores a change to the link alone.
+        void listItems(celebration.id).then((res) => {
+          const fresh = res.ok ? res.data.find((x) => x.id === itemId) : undefined;
+          if (fresh) setItems((list) => list.map((x) => (x.id === itemId ? fresh : x)));
+        });
+      },
+    };
+  }
   const [changed, setChanged] = useState(false);
   const [physical, setPhysical] = useState(celebration.gifts.physical);
   const [status, setStatus] = useState<string | null>(null);
@@ -134,7 +167,7 @@ export function RegistryManager({
   function submitEdit(item: RegistryItem, body: ItemBody) {
     setFormError(null);
     const base = conflictBase ?? item;
-    const patch = itemPatchFrom(body, base);
+    const patch = dropImageClear(itemPatchFrom(body, base), !!pictures[item.id]);
     if (Object.keys(patch).length === 0) {
       setEditing(null);
       return;
@@ -143,6 +176,14 @@ export function RegistryManager({
       const res = await updateItem(celebration.id, item.id, patch, base.version);
       if (res.ok) {
         replaceItem(res.data);
+        // A new picture link replaces an uploaded picture (the API deletes it).
+        if (res.data.imageUrl && pictures[item.id]) {
+          setPictures((all) => {
+            const next = { ...all };
+            delete next[item.id];
+            return next;
+          });
+        }
         setEditing(null);
         setConflictBase(null);
         setStatus(`${res.data.name} was saved.`);
@@ -378,6 +419,7 @@ export function RegistryManager({
               error={formError}
               onSubmit={submitNew}
               onCancel={() => setEditing(null)}
+              picture={pictureSlot(null)}
             />
           </div>
         ) : null}
@@ -408,15 +450,16 @@ export function RegistryManager({
                           setEditing(null);
                           setConflictBase(null);
                         }}
+                        picture={pictureSlot(item.id)}
                       />
                     </>
                   ) : (
                     <>
                       <div className={styles.regItem}>
-                        {item.imageUrl ? (
-                          // The couple's external picture link: a plain <img>, no referrer.
+                        {pictureSrc(item.imageUrl, pictures[item.id]) ? (
+                          // The couple's external picture link, or their upload's signed link: a plain <img>, no referrer.
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img className={styles.regThumb} src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                          <img className={styles.regThumb} src={pictureSrc(item.imageUrl, pictures[item.id])!} alt="" loading="lazy" referrerPolicy="no-referrer" />
                         ) : (
                           <div className={styles.regThumbEmpty} aria-hidden="true">
                             🎁

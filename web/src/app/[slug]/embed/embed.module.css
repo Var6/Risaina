@@ -1,0 +1,119 @@
+/* The embed widget (stage 10): a compact card inside someone else's page. Light, dark, or the visitor's setting. */
+.frame {
+  --e-bg: #fff8f2;
+  --e-surface: #ffffff;
+  --e-text: #3a1a2c;
+  --e-muted: #6f5f69;
+  --e-primary: #6e3a54;
+  --e-on-primary: #fff8f2;
+  --e-accent: #8a7148;
+  --e-border: #e6d3da;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: var(--e-bg);
+  color: var(--e-text);
+  color-scheme: light;
+  font-family: var(--sans);
+}
+.frame[data-theme='dark'] {
+  --e-bg: #1b111b;
+  --e-surface: #2b1c2b;
+  --e-text: #fff8f2;
+  --e-muted: #bba7b6;
+  --e-primary: #e6bfcb;
+  --e-on-primary: #1b111b;
+  --e-accent: #cdb38a;
+  --e-border: #3f2b45;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  .frame[data-theme='auto'] {
+    --e-bg: #1b111b;
+    --e-surface: #2b1c2b;
+    --e-text: #fff8f2;
+    --e-muted: #bba7b6;
+    --e-primary: #e6bfcb;
+    --e-on-primary: #1b111b;
+    --e-accent: #cdb38a;
+    --e-border: #3f2b45;
+    color-scheme: dark;
+  }
+}
+.card {
+  width: min(460px, 100%);
+  background: var(--e-surface);
+  border: 1px solid var(--e-border);
+  border-radius: 20px;
+  padding: 20px 18px;
+  text-align: center;
+  display: grid;
+  gap: 8px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%), 0 10px 28px -18px rgb(0 0 0 / 30%);
+}
+.over {
+  margin: 0;
+  font: 600 0.72rem/1 var(--sans);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--e-accent);
+}
+.names {
+  margin: 0;
+  font: italic 500 clamp(1.6rem, 7vw, 2.2rem)/1.1 var(--serif);
+  color: var(--e-primary);
+  overflow-wrap: anywhere;
+}
+.amp {
+  font-style: normal;
+  color: var(--e-accent);
+}
+.event {
+  margin: 4px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.when,
+.where {
+  margin: 0;
+  color: var(--e-muted);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.countdown {
+  --text-muted: var(--e-muted);
+  --primary: var(--e-primary);
+  margin: 4px 0;
+}
+.button {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--e-primary);
+  color: var(--e-on-primary);
+  font-weight: 600;
+  text-decoration: none;
+  margin-top: 6px;
+}
+.button:hover {
+  filter: brightness(1.06);
+}
+.button:focus-visible {
+  outline: 3px solid var(--e-accent);
+  outline-offset: 2px;
+}
+.made {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  color: var(--e-muted);
+}
+.made a {
+  color: inherit;
+}

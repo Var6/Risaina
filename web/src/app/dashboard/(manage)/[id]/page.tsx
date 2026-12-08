@@ -8,12 +8,18 @@ import { NextSteps } from '@/components/dashboard/overview/NextSteps';
 import { OverviewTotals } from '@/components/dashboard/overview/OverviewTotals';
 import { RecentActivity } from '@/components/dashboard/overview/RecentActivity';
 import { WaitingForYou } from '@/components/dashboard/overview/WaitingForYou';
+import { LinksToFix } from '@/components/dashboard/overview/LinksToFix';
+import { SharePanel } from '@/components/dashboard/SharePanel';
 import { PartnerSection } from '@/components/dashboard/PartnerSection';
 import { SettingsForm } from '@/components/dashboard/SettingsForm';
 import { StatusCard } from '@/components/dashboard/StatusCard';
 import { friendlyError } from '@/lib/errors';
 import { nextSteps, overviewFrom, totalsCards, waitingLine } from '@/lib/overview';
-import { getCelebration, getMe, getOverview } from '@/lib/server/data';
+import { linksToFixFrom } from '@/lib/media-admin';
+import { getCelebration, getLinkChecks, getMe, getOverview } from '@/lib/server/data';
+import { invitationShareText } from '@/lib/share';
+import { formatLongDate } from '@/lib/time';
+import { mainEvent } from '@/lib/invitation';
 import { siteHost, siteUrl } from '@/lib/site';
 import { zoneOptions } from '@/lib/zones';
 import styles from '@/app/dashboard/dashboard.module.css';
@@ -36,7 +42,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function CelebrationPage({ params, searchParams }: Props) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [res, overviewRes] = await Promise.all([getCelebration(id), getOverview(id)]);
+  // Stage 10: the site's external links and their last check (an older server answers 404: no card).
+  const [res, overviewRes, linkChecksRes] = await Promise.all([getCelebration(id), getOverview(id), getLinkChecks(id)]);
   if (!res.ok) {
     if (res.status === 404 || res.status === 400) notFound();
     return (
@@ -54,6 +61,14 @@ export default async function CelebrationPage({ params, searchParams }: Props) {
   const notice = query.saved === 'event' ? 'Event saved.' : null;
   const overview = overviewFrom(overviewRes);
   const waiting = overview ? waitingLine(overview.money) : null;
+  const linksToFix = linksToFixFrom(linkChecksRes);
+  const main = mainEvent(events);
+  const site = siteUrl();
+  const shareMessage = invitationShareText({
+    names: celebration.partnerNames,
+    url: `${site}/${celebration.slug}`,
+    dateLabel: main ? formatLongDate(main.startsAt, celebration.timeZone) : null,
+  });
 
   return (
     <div className="stack">
@@ -82,6 +97,7 @@ export default async function CelebrationPage({ params, searchParams }: Props) {
 
       <div className={styles.overview}>
         <div className={styles.main_col}>
+          <LinksToFix id={celebration.id} rows={linksToFix} />
           {overview ? (
             <>
               <OverviewTotals cards={totalsCards(overview, celebration.id)} />
@@ -94,8 +110,16 @@ export default async function CelebrationPage({ params, searchParams }: Props) {
         </div>
         <aside className={styles.side} aria-label="Publishing and sharing">
           <div className={styles.statusSlot}>
-            <StatusCard celebration={celebration} siteUrl={siteUrl()} eventCount={events.length} />
+            <StatusCard celebration={celebration} siteUrl={site} eventCount={events.length} />
           </div>
+          <SharePanel
+            site={site}
+            slug={celebration.slug}
+            names={celebration.partnerNames}
+            message={shareMessage}
+            published={celebration.status === 'published'}
+            events={events.map((e) => ({ slug: e.slug, title: e.title }))}
+          />
           <PartnerSection />
           {celebration.role === 'owner' ? (
             <DeleteCelebration id={celebration.id} slug={celebration.slug} title={celebration.title} />
