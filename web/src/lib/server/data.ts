@@ -9,6 +9,7 @@ import type {
   CurrentInvitation,
   GuestPage,
   MeResponse,
+  RegistryItem,
   RsvpEventStats,
   RsvpPage,
 } from '../types';
@@ -74,6 +75,18 @@ export const getGuestDirectory = cache(async (id: string): Promise<ApiResult<Dir
     if (!cursor) break;
   }
   return { ok: true, status: 200, data: guests };
+});
+
+/** The registry's items, in the couple's order, hidden ones included (stage 6). */
+export const getRegistryItems = cache((id: string): Promise<ApiResult<{ items: RegistryItem[] }>> => {
+  if (!OBJECT_ID.test(id)) return notFound();
+  return apiFetch<{ items: RegistryItem[] }>(`/celebrations/${id}/registry/items`);
+});
+
+/** The registry's totals (stage 6). */
+export const getRegistrySummary = cache((id: string): Promise<ApiResult<unknown>> => {
+  if (!OBJECT_ID.test(id)) return notFound();
+  return apiFetch<unknown>(`/celebrations/${id}/registry/summary`);
 });
 
 /** The open partner invite, without its code (the API shows a code only once, when it is made). */

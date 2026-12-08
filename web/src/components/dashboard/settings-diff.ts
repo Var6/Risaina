@@ -3,8 +3,8 @@ import { canonicalTimeZone } from '@/lib/time';
 import type { Celebration } from '@/lib/types';
 
 /**
- * The settings form's values, flat. (Personal links moved to the Guests page in stage 3, where the
- * explanation sits next to the links themselves.)
+ * The settings form's values, flat. (Personal links moved to the Guests page in stage 3, and the gift registry
+ * switch to the Registry page in stage 6, where each explanation sits next to what it turns on.)
  */
 export interface SettingsValues {
   title: string;
@@ -16,7 +16,6 @@ export interface SettingsValues {
   presenceEnabled: boolean;
   presenceMessage: string;
   giftsMoney: boolean;
-  giftsPhysical: boolean;
 }
 
 export function valuesOf(c: Celebration): SettingsValues {
@@ -30,7 +29,6 @@ export function valuesOf(c: Celebration): SettingsValues {
     presenceEnabled: c.presence.enabled,
     presenceMessage: c.presence.message ?? '',
     giftsMoney: c.gifts.money,
-    giftsPhysical: c.gifts.physical,
   };
 }
 
@@ -73,11 +71,8 @@ export function patchFrom(draft: SettingsValues, base: SettingsValues): UpdateCe
       patch.presence.message = blankToNull(draft.presenceMessage);
     }
   }
-  if (draft.giftsMoney !== base.giftsMoney || draft.giftsPhysical !== base.giftsPhysical) {
-    patch.gifts = {};
-    if (draft.giftsMoney !== base.giftsMoney) patch.gifts.money = draft.giftsMoney;
-    if (draft.giftsPhysical !== base.giftsPhysical) patch.gifts.physical = draft.giftsPhysical;
-  }
+  // Only the money switch: gifts merge on the server, so the registry switch (Registry page) is never touched.
+  if (draft.giftsMoney !== base.giftsMoney) patch.gifts = { money: draft.giftsMoney };
   if (Object.keys(patch).length > 0 && base.timeZone !== canonicalTimeZone(base.timeZone)) patch.timeZone = zone;
   return patch;
 }

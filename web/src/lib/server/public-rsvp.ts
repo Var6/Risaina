@@ -10,6 +10,7 @@ import { forbiddenOrigin, isSameOrigin } from './origin';
  * the shape, then call the API server to server with the visitor's IP (X-Forwarded-For, plus the stage 3
  * proxy headers when WEB_PROXY_SECRET is set), so the API's per-IP limits apply per guest. Tokens (a personal
  * link's or a public reply's) travel only in request bodies and are never logged or echoed back in errors.
+ * The gift registry's handlers (stage 6, lib/server/public-registry.ts) use the same forwardRsvp.
  */
 
 const slug = z.string().min(1).max(60).regex(/^[a-z0-9-]+$/);
@@ -66,6 +67,15 @@ export interface ForwardOptions<S extends z.ZodType> {
   schema: S;
   /** The API call for a valid body. */
   call: (body: z.infer<S>) => { path: string; method: 'GET' | 'POST'; body?: unknown };
+  /**
+   * What to check instead of a JSON body (a GET's query, as an object). Reads that change nothing and carry no
+   * token may skip the Origin check, because browsers don't send Origin on same-origin GETs.
+   */
+  input?: (request: Request) => unknown;
+  /** Default true. Only for reads that change nothing and carry no token. */
+  checkOrigin?: boolean;
+  /** Which error details the browser may see (default: safeDetails). */
+  details?: (code: string, details: unknown) => unknown;
 }
 
 /** Only what the form needs from an error's details: the closed events' slugs, or the fields' paths. */
@@ -86,11 +96,11 @@ export function safeDetails(code: string, details: unknown): unknown {
  * rsvp_closed and validation_failed, the details (event slugs, field paths) go back to the browser.
  */
 export async function forwardRsvp<S extends z.ZodType>(request: Request, options: ForwardOptions<S>): Promise<NextResponse> {
-  if (!isSameOrigin(request)) {
+  if (options.checkOrigin !== false && !isSameOrigin(request)) {
     const res = forbiddenOrigin();
     return rsvpJson(await res.json(), 403);
   }
-  const parsed = options.schema.safeParse(await readBody(request));
+  const parsed = options.schema.safeParse(options.input ? options.input(request) : await readBody(request));
   if (!parsed.success) {
     return rsvpError(400, 'validation_failed', parsed.error.issues.map((i) => ({ path: i.path.join('/') })));
   }
@@ -103,5 +113,5 @@ export async function forwardRsvp<S extends z.ZodType>(request: Request, options
   });
   if (res.ok) return rsvpJson({ ok: true, data: res.data }, res.status === 201 ? 201 : 200);
   const status = res.status === 0 ? 503 : res.status;
-  return rsvpError(status, res.error.code, safeDetails(res.error.code, res.error.details));
+  return rsvpError(status, res.error.code, (options.details ?? safeDetails)(res.error.code, res.error.details));
 }
