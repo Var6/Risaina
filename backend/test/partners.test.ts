@@ -70,7 +70,7 @@ describe('GET /public/invitations/preview', () => {
     const res = await preview(inv.code);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ inviterName: 'Aanya', expiresAt: inv.expiresAt });
-    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['cache-control']).toBe('private, no-store');
   });
 
   it('normalises the code like accept does (case, dashes, spaces, confusable letters)', async () => {
