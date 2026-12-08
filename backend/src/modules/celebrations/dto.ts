@@ -1,7 +1,20 @@
-import type { CelebrationDoc, CelebrationEventDoc, GuestDoc, RsvpDoc } from '../../db/types.js';
+import type {
+  CelebrationDoc,
+  CelebrationEventDoc,
+  GuestDoc,
+  RegistryItemDoc,
+  ReservationDoc,
+  RsvpDoc,
+} from '../../db/types.js';
 import { isoOrNull } from '../../lib/time.js';
 import type { CelebrationRole } from './access.js';
 import type { GuestDto } from './guest-schemas.js';
+import type {
+  PublicRegistryItemDto,
+  PublicReservationDto,
+  RegistryItemDto,
+  ReservationDto,
+} from './registry-schemas.js';
 import type { PublicRsvpDto, RsvpDto } from './rsvp-schemas.js';
 import type { CelebrationDto, CelebrationEventDto, PublicCelebrationDto, PublicEventDto } from './schemas.js';
 
@@ -144,5 +157,79 @@ export function toPublicRsvpDto(r: RsvpDoc, eventSlug: string): PublicRsvpDto {
     dietary: r.dietary ?? null,
     respondedAt: r.respondedAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
+  };
+}
+
+// --- gift registry (stage 6) -----------------------------------------------------------------------
+
+/** Units still to reserve: derived from the counters, never stored. */
+export function remainingOf(i: Pick<RegistryItemDoc, 'quantityRequired' | 'quantityReserved'>): number {
+  return Math.max(0, i.quantityRequired - i.quantityReserved);
+}
+
+export function toRegistryItemDto(i: RegistryItemDoc): RegistryItemDto {
+  const remaining = remainingOf(i);
+  return {
+    id: i._id.toHexString(),
+    celebrationId: i.celebrationId.toHexString(),
+    name: i.name,
+    description: i.description ?? null,
+    imageUrl: i.imageUrl ?? null,
+    productUrl: i.productUrl ?? null,
+    pricePaise: i.pricePaise ?? null,
+    quantityRequired: i.quantityRequired,
+    quantityReserved: i.quantityReserved,
+    quantityDelivered: i.quantityDelivered,
+    remaining,
+    fullyReserved: remaining === 0,
+    status: i.status,
+    order: i.order,
+    version: i.version,
+    createdAt: i.createdAt.toISOString(),
+    updatedAt: i.updatedAt.toISOString(),
+  };
+}
+
+/** What any visitor sees: availability only. Built field by field so no count per person slips in. */
+export function toPublicRegistryItemDto(i: RegistryItemDoc): PublicRegistryItemDto {
+  const remaining = remainingOf(i);
+  return {
+    id: i._id.toHexString(),
+    name: i.name,
+    description: i.description ?? null,
+    imageUrl: i.imageUrl ?? null,
+    productUrl: i.productUrl ?? null,
+    pricePaise: i.pricePaise ?? null,
+    quantityRequired: i.quantityRequired,
+    remaining,
+    status: remaining === 0 ? 'fully_reserved' : 'available',
+  };
+}
+
+/** The couple's view: never the manage token's hash or the idempotency key. */
+export function toReservationDto(r: ReservationDoc): ReservationDto {
+  return {
+    id: r._id.toHexString(),
+    celebrationId: r.celebrationId.toHexString(),
+    itemId: r.itemId.toHexString(),
+    guestId: r.guestId.toHexString(),
+    quantity: r.quantity,
+    status: r.status,
+    via: r.via,
+    note: r.note ?? null,
+    cancelledBy: r.cancelledBy ?? null,
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  };
+}
+
+/** A guest's own reservation. */
+export function toPublicReservationDto(r: ReservationDoc, itemName: string): PublicReservationDto {
+  return {
+    id: r._id.toHexString(),
+    itemId: r.itemId.toHexString(),
+    itemName,
+    quantity: r.quantity,
+    status: r.status,
   };
 }

@@ -1713,3 +1713,170 @@ Rules:
 - Deleting a celebration or the owner's account deletes every answer (`deleteCelebrationsCascade`).
 - `GET /me/export` adds `rsvps: Rsvp[]` (oldest first) to each `celebrations[]` entry. It never includes link or
   response tokens, or their hashes.
+
+## Gift registry with reservation locking (stage 6, 2026-12-08)
+
+Additive. The binding contract is `docs/specs/2026-12-08-stage6-contract.md`. The couple lists the gifts they'd
+like; a guest reserves one, or a few of a multi-quantity gift, so two guests never buy the same thing. Guests need
+no account. Money gifts are stages 7–8. No existing route changes behaviour, except:
+
+- deleting a guest also cancels their active reservations and frees the units;
+- `GET /me/export` gains `celebrations[].registryItems` and `celebrations[].reservations`.
+
+**Privacy (D6).** Other guests see only availability ("2 of 4 still needed", "Reserved"), never who reserved or how
+many each person took. A guest sees only their own reservations. Names and contacts are on owner routes only.
+
+### Shapes
+
+```ts
+RegistryItem {                          // the couple's view
+  id, celebrationId,
+  name: string,                         // 1–120
+  description: string|null,             // ≤ 1000
+  imageUrl: string|null,                // https:// only; an external link, never downloaded (uploads: stage 10)
+  productUrl: string|null,              // https:// only
+  pricePaise: number|null,              // whole paise, 0 to 10,00,00,000
+  quantityRequired: number,             // 1–100
+  quantityReserved: number,             // units held by active and delivered reservations
+  quantityDelivered: number,            // units the couple marked delivered
+  remaining: number,                    // quantityRequired − quantityReserved, never below 0 (derived)
+  fullyReserved: boolean,               // remaining === 0 (derived, never stored)
+  status: string,                       // 'available' | 'hidden' (tolerate unknown values)
+  order, version, createdAt, updatedAt }
+
+PublicRegistryItem { id, name, description, imageUrl, productUrl, pricePaise, quantityRequired,
+  remaining: number,                    // still needed
+  status: string }                      // 'available' | 'fully_reserved' (tolerate unknown values)
+
+PublicReservation { id, itemId, itemName, quantity,
+  status: string }                      // 'active' | 'cancelled' | 'delivered'
+
+Reservation {                           // the couple's view; never the manage token, its hash or the idempotency key
+  id, celebrationId, itemId, guestId, quantity, status,
+  via: string,                          // 'personal' | 'public'
+  note: string|null,                    // the guest's note to the couple, ≤ 300
+  cancelledBy: string|null,             // 'guest' | 'couple', when cancelled
+  createdAt, updatedAt }
+
+ReservationGuest { id, name, phone, email, household }
+```
+
+### Public routes (no account)
+
+Every route below sends `Cache-Control: private, no-store` on every answer (`400`, `404`, `409` and `429`
+included). They're rate-limited per visitor IP (the `X-Risaina-Client-IP` rule of stage 3): 30 a minute for
+reserve and for cancel, 120 a minute for each read. **Every one is `404 not_found` unless the site is published
+and `gifts.physical` is on.**
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| GET | `/public/c/:slug/registry` | | `200 { items: PublicRegistryItem[] }`: hidden items left out, in the couple's order |
+| POST | `/public/registry/reserve` | `{ slug, itemId, quantity, idempotencyKey, note?, token?, name?, phone?, email?, responseToken?, website? }` | `201 { reservation: PublicReservation, manageToken, responseToken }`; a repeat is `200` |
+| GET | `/public/registry/mine?slug=&manageTokens=a,b&token=&responseToken=` | | `200 { reservations: PublicReservation[] }` |
+| POST | `/public/registry/cancel` | `{ manageToken }` | `200 { reservation: PublicReservation }` (status `cancelled`) |
+
+**Reserve:**
+- `quantity` is 1–5. `idempotencyKey` is a uuid the browser makes once per "I'll get this" and resends on a
+  retry. `note` (≤ 300) goes to the couple; blank is stored as `null`.
+- **Who reserves:**
+  - `token` (a personal link token): that guest, `via: 'personal'`. `404` under the rules of `GET /public/i/:token`
+    (unknown, replaced or removed link, `personalLinks` off), and when the link belongs to another site. `name`,
+    `phone` and `email` are ignored. `responseToken` in the answer is `null`.
+  - Otherwise `via: 'public'`. A `responseToken` of this site (from RSVP or an earlier reservation) reuses its
+    guest, and the same token comes back. Without a usable one, `name` (1–120) and `phone` (≤ 30) or `email` are
+    required (`400` with `details[].path` `/name` and/or `/phone`). They make a new guest
+    (`source: 'public_rsvp'`, `eventIds: []`, `partySizeMax: 1`, flagged with `possibleDuplicateOf` like a public
+    RSVP), and its new `responseToken` comes back. Keep it as RSVP does, so RSVP and the registry share one guest
+    per browser. A site at 2,000 guests answers `409 limit_reached`.
+- `manageToken` is 24 random bytes in base64url (32 characters). The server keeps only its SHA-256: store it in
+  `localStorage` per site to cancel later.
+- **Locking.** The units are taken in one transaction with the reservation: two guests can never both get the
+  last one. When too few are left: `409 not_enough_left` with `details: { remaining }`. A failed reserve stores
+  nothing, not even the new guest.
+- **At most 5 of one gift per guest** across their active reservations: `409 limit_reached` with
+  `details: { maxPerGuest: 5, alreadyReserved }`.
+- **Idempotency.** A repeat of an `idempotencyKey` on the same site returns `200` with the first reservation as it
+  is now, `manageToken: null` and `responseToken: null`, and holds nothing more (even when the two requests
+  race). Keep the manage token from the first answer. If that answer was lost, `mine` still shows the reservation
+  through the personal link or response token.
+- `404` for an unknown or hidden gift, or one of another site.
+- Honeypot: a non-empty `website` gets a believable `201` (random tokens, `itemName: ''`) and nothing is stored
+  or looked up.
+
+**Mine** lists the visitor's own **active** reservations, oldest first: those named by `manageTokens`
+(comma-separated, at most 50), and every active reservation of the personal-link guest (`token`) and of the
+response-token guest (`responseToken`). Unknown, malformed or other sites' tokens add nothing (no error).
+`400` without `slug`.
+
+**Cancel** works only while the reservation is `active`: otherwise `409 reservation_not_active` with
+`details: { status }` (`cancelled` or `delivered`). The units are free again at once (same transaction), with
+`cancelledBy: 'guest'`. `404` for an unknown manage token.
+
+| Status | `error.code` | When |
+|---|---|---|
+| 400 | `validation_failed` | body or query rules above |
+| 404 | `not_found` | site unpublished, registry off, unknown site, gift, personal link or manage token |
+| 409 | `not_enough_left` | too few left (`details.remaining`) |
+| 409 | `limit_reached` | more than 5 of one gift for this guest (`details.maxPerGuest`, `details.alreadyReserved`), or a site at 2,000 guests |
+| 409 | `reservation_not_active` | cancelling a reservation that is already cancelled or delivered (`details.status`) |
+| 429 | `rate_limited` | over the per-IP limit |
+
+### Owner routes
+
+**Access** is the celebrations rule: the owner or the owner's active-couple partner, anyone else `404`, no token
+`401`. Writes share the per-user celebration write budget.
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| GET | `/celebrations/:id/registry/items` | | `200 { items: RegistryItem[] }`, hidden ones included, in order |
+| POST | `/celebrations/:id/registry/items` | `{ name, description?, imageUrl?, productUrl?, pricePaise?, quantityRequired?, status? }` | `201 { item }` (goes last; `quantityRequired` default 1, `status` default `available`) |
+| PATCH | `/celebrations/:id/registry/items/:itemId` | any of the create fields, `expectedVersion?` | `200 { item }` |
+| DELETE | `/celebrations/:id/registry/items/:itemId?force=true` | | `204` |
+| POST | `/celebrations/:id/registry/items/reorder` | `{ itemIds: string[] }` | `200 { items }` |
+| GET | `/celebrations/:id/registry/reservations?itemId=&status=&cursor=&limit=` | | `200 { items: [{ reservation: Reservation, item: { id, name }, guest: ReservationGuest\|null }], nextCursor }`, newest first, `limit` 1–200 (default 100) |
+| PATCH | `/celebrations/:id/registry/reservations/:reservationId` | `{ status: 'delivered'\|'cancelled' }` | `200 { reservation }` |
+| GET | `/celebrations/:id/registry/summary` | | `200 { items, totalRequired, totalReserved, totalDelivered, fullyReserved }` |
+
+- **Items.** At most 300 per celebration (`409 limit_reached`). `imageUrl` and `productUrl` must be `https://`
+  (`400`); blank or `null` clears them. `status` takes `available` or `hidden`; hidden items leave the public
+  list and keep their reservations.
+- **PATCH** `quantityRequired` below `quantityReserved` is `409 below_reserved` with
+  `details: { quantityReserved }` (also when a reservation lands during the edit). A stale `expectedVersion` is
+  `409 version_conflict` with `details.item`. Reservations and reorders don't change `version`.
+- **DELETE** with active reservations is `409 has_reservations` with
+  `details: { activeReservations, activeQuantity }`, unless `?force=true`: then the active reservations are
+  cancelled (`cancelledBy: 'couple'`) and, like every reservation of the gift, removed with it, in one
+  transaction. A gift with only cancelled or delivered reservations is deleted without `force`.
+- **Reorder** takes every gift id exactly once (`400` for a duplicate, unknown or missing id).
+- **Reservations list.** `status` is `active|cancelled|delivered` (anything else `400`); a bad `cursor` is `400`.
+  `guest` is `null` when the couple has deleted the guest since.
+- **PATCH reservation** works only on an `active` one (`409 reservation_not_active`, `details.status`).
+  `delivered` adds its quantity to `quantityDelivered` and leaves `quantityReserved` as it is. `cancelled`
+  (`cancelledBy: 'couple'`) frees its units. The counter moves in the same transaction.
+- **Summary:** `items` is the number of gifts (hidden ones included); the totals are sums of `quantityRequired`,
+  `quantityReserved` and `quantityDelivered`; `fullyReserved` counts gifts with nothing left.
+
+| Status | `error.code` | When |
+|---|---|---|
+| 400 | `validation_failed` | body or query rules above; malformed id |
+| 401 | `unauthorized` | no or bad token |
+| 404 | `not_found` | unknown celebration, gift or reservation, or one the caller may not manage |
+| 409 | `limit_reached` | the 301st gift |
+| 409 | `below_reserved` | `quantityRequired` below what guests reserved (`details.quantityReserved`) |
+| 409 | `has_reservations` | deleting a reserved gift without `?force=true` |
+| 409 | `reservation_not_active` | changing a reservation that isn't active (`details.status`) |
+| 409 | `version_conflict` | stale `expectedVersion` (`details.item`) |
+| 429 | `rate_limited` | over the per-user celebration write budget |
+
+### Counters, cascades and export
+
+- `quantityReserved` is always the sum over active and delivered reservations, and `quantityDelivered` the sum
+  over delivered ones: reserve, cancel, delivered, item delete and guest delete each change the counter in the
+  same transaction as the reservation.
+- Deleting a gift removes its reservations. Deleting a guest cancels their active reservations
+  (`cancelledBy: 'couple'`) and frees the units; their cancelled and delivered rows stay for the couple.
+- Deleting a celebration or the owner's account deletes its gifts and reservations (`deleteCelebrationsCascade`).
+- `GET /me/export` adds `registryItems: RegistryItem[]` (in order) and `reservations: Reservation[]` (oldest
+  first) to each `celebrations[]` entry, without manage tokens, their hashes or idempotency keys.
+- Transactions need a replica set. Atlas (M0 included) is one, and the tests run a one-member replica set. On a
+  local standalone mongod the same steps run without a transaction.

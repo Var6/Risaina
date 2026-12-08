@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb';
 import type { z } from 'zod';
 import type { AppContext } from '../../app-context.js';
+import { withTransaction } from '../../db/transactions.js';
 import type { GuestDoc } from '../../db/types.js';
 import { randomToken, sha256Hex } from '../../lib/crypto.js';
 import { errors } from '../../lib/errors.js';
@@ -18,6 +19,7 @@ import {
   type PatchGuestInput,
   type PersonalInvitationResponse,
 } from './guest-schemas.js';
+import { cancelGuestReservations } from './registry-service.js';
 import { CelebrationRepo } from './repo.js';
 import { RsvpRepo } from './rsvp-repo.js';
 import { RsvpService } from './rsvp-service.js';
@@ -124,9 +126,13 @@ export class GuestService {
 
   async delete(userId: string, id: ObjectId, guestId: ObjectId): Promise<void> {
     const { celebration } = await this.access.require(userId, id);
-    if (!(await this.repo.delete(guestId, celebration._id))) throw errors.notFound('Guest');
-    // Their answers go with them (stage 5).
-    await new RsvpRepo(this.ctx.db).deleteForGuest(guestId, celebration._id);
+    await withTransaction(this.ctx.mongoDb.client, async (session) => {
+      if (!(await this.repo.delete(guestId, celebration._id, session))) throw errors.notFound('Guest');
+      // Their answers go with them (stage 5).
+      await new RsvpRepo(this.ctx.db).deleteForGuest(guestId, celebration._id, session);
+      // Their active gift reservations are cancelled and the units freed (stage 6).
+      await cancelGuestReservations(this.ctx, guestId, celebration._id, session);
+    });
   }
 
   /**

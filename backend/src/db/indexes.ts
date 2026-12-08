@@ -188,6 +188,27 @@ export const INDEXES: Record<string, IndexDescription[]> = {
     // a guest's answers (personal page, deleting a guest)
     { key: { guestId: 1 }, name: 'guestId' },
   ],
+  [COLLECTION_NAMES.registryItems]: [
+    // the registry in order (public list, owner list), the 300-per-celebration count, cascade deletes
+    { key: { celebrationId: 1, order: 1 }, name: 'celebrationId_order' },
+  ],
+  [COLLECTION_NAMES.reservations]: [
+    // an item's active reservations (item delete, the 5-per-guest check), the owner's filter by item
+    { key: { itemId: 1, status: 1 }, name: 'itemId_status' },
+    // the owner's list (newest first), celebration cascade deletes, export
+    { key: { celebrationId: 1, createdAt: 1 }, name: 'celebrationId_createdAt' },
+    // a guest's reservations (GET /public/registry/mine, deleting a guest)
+    { key: { guestId: 1 }, name: 'guestId' },
+    // POST /public/registry/cancel and GET …/mine look a reservation up by its manage token's hash
+    { key: { manageTokenHash: 1 }, unique: true, name: 'manageTokenHash_unique' },
+    // a repeated reserve (same idempotencyKey) returns the first reservation instead of holding twice
+    {
+      key: { celebrationId: 1, idempotencyKey: 1 },
+      unique: true,
+      name: 'celebrationId_idempotencyKey_unique',
+      partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+    },
+  ],
   [COLLECTION_NAMES.webHandoffs]: [
     // POST /auth/web-handoff/exchange looks the code up by its hash; one document per code
     { key: { codeHash: 1 }, unique: true, name: 'codeHash_unique' },

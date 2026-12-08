@@ -161,8 +161,8 @@ export class CelebrationRepo {
 
 /**
  * Deletes celebrations and everything that hangs off them. Used by DELETE /celebrations/:id and by
- * account deletion (DELETE /me). Covers events, guests (with their personal links) and RSVPs; later
- * stages add theirs here (registry items, reservations, goals, contributions, celebration media), so
+ * account deletion (DELETE /me). Covers events, guests (with their personal links), RSVPs, registry
+ * items and reservations; later stages add theirs here (goals, contributions, celebration media), so
  * one place removes a site's data.
  * The celebrations go first, so their public pages disappear before the rest is cleaned up.
  */
@@ -172,6 +172,8 @@ export async function deleteCelebrationsCascade(db: Collections, celebrationIds:
   await db.celebrationEvents.deleteMany({ celebrationId: { $in: celebrationIds } });
   await db.guests.deleteMany({ celebrationId: { $in: celebrationIds } });
   await db.rsvps.deleteMany({ celebrationId: { $in: celebrationIds } });
+  await db.registryItems.deleteMany({ celebrationId: { $in: celebrationIds } });
+  await db.reservations.deleteMany({ celebrationId: { $in: celebrationIds } });
 }
 
 /** Account deletion: the user's OWN celebrations go with the account (they hold guest data later). */

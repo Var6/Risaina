@@ -1,5 +1,6 @@
 import { type Filter, ObjectId } from 'mongodb';
 import type { Collections } from '../../db/collections.js';
+import type { TxSession } from '../../db/transactions.js';
 import type { GiftIntent, RsvpDoc, RsvpStatus, RsvpVia } from '../../db/types.js';
 import { errors } from '../../lib/errors.js';
 import { isDuplicateKey } from '../auth/service.js';
@@ -86,8 +87,8 @@ export class RsvpRepo {
     return res.deletedCount === 1;
   }
 
-  async deleteForGuest(guestId: ObjectId, celebrationId: ObjectId): Promise<void> {
-    await this.db.rsvps.deleteMany({ celebrationId, guestId });
+  async deleteForGuest(guestId: ObjectId, celebrationId: ObjectId, session?: TxSession): Promise<void> {
+    await this.db.rsvps.deleteMany({ celebrationId, guestId }, { session });
   }
 
   /** Answers of several celebrations (export), grouped by celebration id, oldest first. */
