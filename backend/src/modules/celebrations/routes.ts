@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb';
 import type { AppContext } from '../../app-context.js';
 import { errors } from '../../lib/errors.js';
 import { ErrorEnvelope, NoContent } from '../shared/schemas.js';
+import { registerGiftRoutes } from './gift-routes.js';
 import { registerGuestRoutes } from './guest-routes.js';
 import { registerRegistryRoutes } from './registry-routes.js';
 import { registerRsvpRoutes } from './rsvp-routes.js';
@@ -64,6 +65,8 @@ export const celebrationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx
   registerRsvpRoutes(app, ctx, { read, write });
   // The gift registry (stage 6): same access rule, same per-user write budget.
   registerRegistryRoutes(app, ctx, { read, write });
+  // Money gifts by UPI (stages 7–8): same access rule, same per-user write budget.
+  registerGiftRoutes(app, ctx, { read, write });
 
   r.get(
     '/celebrations',

@@ -1,13 +1,7 @@
 import { ObjectId } from 'mongodb';
 import type { AppContext } from '../../app-context.js';
 import { type TxSession, withTransaction } from '../../db/transactions.js';
-import type {
-  CelebrationDoc,
-  GuestDoc,
-  RegistryItemDoc,
-  ReservationDoc,
-  ReservationVia,
-} from '../../db/types.js';
+import type { CelebrationDoc, RegistryItemDoc, ReservationDoc } from '../../db/types.js';
 import { randomToken, sha256Hex } from '../../lib/crypto.js';
 import { AppError, errors } from '../../lib/errors.js';
 import { newId } from '../../lib/ids.js';
@@ -20,15 +14,13 @@ import {
   toRegistryItemDto,
   toReservationDto,
 } from './dto.js';
-import { indexGuests } from './guest-match.js';
 import { GuestRepo } from './guest-repo.js';
-import { MAX_GUESTS_PER_CELEBRATION } from './guest-schemas.js';
 import {
   blankToNull,
-  buildPublicGuest,
   findPersonalGuest,
   findResponseTokenGuest,
   honeypotFilled,
+  identifyPublicGuest,
 } from './public-guest.js';
 import { encodeReservationCursor, RegistryRepo } from './registry-repo.js';
 import {
@@ -129,7 +121,7 @@ export class RegistryService {
     const repeat = await this.repo.findByIdempotencyKey(celebration._id, input.idempotencyKey);
     if (repeat) return this.repeatOf(repeat);
 
-    const identity = await this.identify(celebration, input, now);
+    const identity = await identifyPublicGuest(this.guests, this.celebrations, celebration, input, now);
     const manageToken = randomToken(MANAGE_TOKEN_BYTES);
     const reservation: ReservationDoc = {
       _id: newId(),
@@ -489,46 +481,6 @@ export class RegistryService {
     const celebration = isValidSlug(slug) ? await this.celebrations.findBySlug(slug) : null;
     if (!isRegistryOpen(celebration)) throw errors.notFound('Registry');
     return celebration;
-  }
-
-  /**
-   * Who is reserving: the personal link's guest (it must be a guest of this site), the response
-   * token's guest, or a new public guest (name and phone or email required; flagged when it looks like
-   * an existing guest; not inserted yet, so a failed reservation leaves no guest behind).
-   */
-  private async identify(
-    celebration: CelebrationDoc,
-    input: ReserveInput,
-    now: Date,
-  ): Promise<{ guest: GuestDoc; isNew: boolean; via: ReservationVia; responseToken: string | null }> {
-    if (input.token !== undefined) {
-      const personal = await findPersonalGuest(this.guests, this.celebrations, input.token);
-      if (!personal.celebration._id.equals(celebration._id)) throw errors.notFound('Invitation');
-      return { guest: personal.guest, isNew: false, via: 'personal', responseToken: null };
-    }
-    const known = await findResponseTokenGuest(this.guests, celebration._id, input.responseToken);
-    if (known && input.responseToken) {
-      return { guest: known, isNew: false, via: 'public', responseToken: input.responseToken };
-    }
-    const name = blankToNull(input.name);
-    const phone = blankToNull(input.phone);
-    const email = blankToNull(input.email);
-    const issues: { path: string; message: string }[] = [];
-    if (!name) issues.push({ path: '/name', message: 'your name is required' });
-    if (!phone && !email) issues.push({ path: '/phone', message: 'phone or email is required' });
-    if (!name || issues.length > 0) throw errors.validation('Tell the couple who you are', issues);
-    const existing = await this.guests.summaries(celebration._id);
-    if (existing.length >= MAX_GUESTS_PER_CELEBRATION) {
-      throw errors.limitReached('This registry cannot take more guests');
-    }
-    const duplicateOf = indexGuests(existing).find({ name, phone, email });
-    const { guest, token } = buildPublicGuest(
-      celebration._id,
-      { name, phone, email },
-      // Not an RSVP: no events answered. [] means "all events", as for any guest the couple adds.
-      { eventIds: [], partySizeMax: 1, duplicateOf, now },
-    );
-    return { guest, isNew: true, via: 'public', responseToken: token };
   }
 
   private async repeatOf(r: ReservationDoc): Promise<ReserveResult> {

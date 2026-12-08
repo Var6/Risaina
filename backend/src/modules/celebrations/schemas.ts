@@ -137,6 +137,39 @@ const EventKind = z
     example: 'haldi',
   });
 
+/** Stage 7: the couple's own UPI ID (where money gifts go). Exactly the contract's pattern. */
+export const UPI_ID_PATTERN = /^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,64}$/;
+export const MAX_PAYEE_NAME = 80;
+
+const UpiInput = z
+  .object({
+    upiId: z
+      .string()
+      .trim()
+      .max(330)
+      .refine((s) => s === '' || UPI_ID_PATTERN.test(s), 'must be a UPI ID like name@bank')
+      .nullable()
+      .optional()
+      .meta({
+        description:
+          'The couple’s own UPI ID, ^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,64}$; blank or null clears it',
+        example: 'mira.arjun@okaxis',
+      }),
+    payeeName: z
+      .string()
+      .trim()
+      .max(MAX_PAYEE_NAME)
+      .nullable()
+      .optional()
+      .meta({ description: `The name UPI apps show, ≤ ${MAX_PAYEE_NAME}; blank or null clears it` }),
+  })
+  .strict()
+  .meta({
+    description:
+      'Fields left out keep their value. The QR is set only through POST …/upi-qr/complete and removed ' +
+      'through DELETE …/upi-qr. Clearing the UPI ID while money gifts are on and there is no QR: 409 upi_missing',
+  });
+
 // --- request bodies -------------------------------------------------------------------------------
 
 export const CreateCelebrationBody = z
@@ -171,7 +204,11 @@ export const PatchCelebrationBody = z
       .object({ money: z.boolean().optional(), physical: z.boolean().optional() })
       .strict()
       .optional()
-      .meta({ description: 'Fields left out keep their value' }),
+      .meta({
+        description:
+          'Fields left out keep their value. money: true needs a UPI ID or QR (after this change): 409 upi_missing',
+      }),
+    upi: UpiInput.optional(),
     timeZone: ProfileTimeZone.optional(),
     templateId: TemplateId.optional(),
     templateSettings: TemplateSettings.optional().meta({ description: 'Replaces the stored settings' }),
@@ -240,6 +277,15 @@ export type PatchEventInput = z.infer<typeof PatchEventBody>;
 const PartnerNames = z.object({ a: z.string(), b: z.string() });
 const Presence = z.object({ enabled: z.boolean(), message: z.string().nullable() });
 const Gifts = z.object({ money: z.boolean(), physical: z.boolean() });
+const Upi = z
+  .object({
+    upiId: z.string().nullable(),
+    payeeName: z.string().nullable(),
+    qrMediaId: IdString.nullable().meta({
+      description: 'The uploaded QR (GET …/upi-qr gives a signed URL to show it); null when none',
+    }),
+  })
+  .meta({ description: 'Stage 7: the couple’s own UPI, where money gifts go' });
 const Venue = z.object({
   name: z.string().nullable(),
   address: z.string().nullable(),
@@ -263,6 +309,7 @@ export const Celebration = z
     personalLinks: z.boolean(),
     presence: Presence,
     gifts: Gifts,
+    upi: Upi,
     timeZone: z.string(),
     publishedAt: IsoDateTimeNullable,
     version: z.number().int(),

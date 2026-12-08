@@ -354,8 +354,8 @@ patterns and never enums, and set no `additionalProperties`. The names avoid `ev
 Celebrations are **not** couple-scoped. They belong to `ownerUserId`. The owner's active-couple partner may
 manage them (`modules/celebrations/access.ts`). The unlink purge leaves them alone. Account deletion deletes
 the user's own celebrations through `deleteCelebrationsCascade` (`modules/celebrations/repo.ts`), which
-covers events, guests, rsvps, registry items and reservations. Later stages add their collections (goals,
-contributions, media) to that one function. Money in later stages is integer paise.
+covers events, guests, rsvps, registry items and reservations, gift goals, contributions (pledges) and
+celebration media (with their storage objects). Money is integer paise.
 
 ### `celebrations`
 `ownerUserId, slug (unique; ^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$, no '--'), title (1–120), partnerNames { a, b }
@@ -363,6 +363,12 @@ contributions, media) to that one function. Money in later stages is integer pai
 ≤10,000 chars), personalLinks, presence { enabled, message (≤500)|null }, gifts { money, physical }, timeZone
 (IANA), publishedAt|null (first publish), version (≥1, +1 per change), updatedBy, createdAt, updatedAt`. ≤ 20
 per owner. Later optional fields (`cover`, `upi`, `contributorVisibility`) must never be `required`.
+
+Stage 7 (2026-12-08) adds the optional `upi { upiId (^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,64}$, checked
+by the API)|null, payeeName (≤80)|null, qrMediaId (a ready celebrationMedia row)|null }`, absent until first set
+(read missing as all null). The live database keeps its stage 1 validator (no collMod there), which has no
+`additionalProperties`, so the field passes as it is; a fresh database gets an optional, type-only `upi` in the
+validator. `gifts.money` can be turned on only while `upiId` or `qrMediaId` is set (the API's rule).
 
 Indexes: `{slug:1}` unique (public pages, slug checks); `{ownerUserId:1, createdAt:-1}` (list, count, export,
 account deletion).
@@ -469,6 +475,67 @@ Indexes: `{itemId:1, status:1}` (an item's active reservations, the per-guest ch
 filter); `{celebrationId:1, createdAt:1}` (owner list, cascade delete, export); `{guestId:1}` (a guest's
 reservations, guest delete); `{manageTokenHash:1}` unique (cancel, mine); `{celebrationId:1,
 idempotencyKey:1}` unique, partial on `idempotencyKey` being a string (repeats).
+
+### `giftGoals` (stage 7, 2026-12-08)
+`celebrationId, title (1–120), description (≤1000)|null, imageUrl (https://, ≤2000; an external link, never
+downloaded)|null, targetPaise (integer ≥100)|null, confirmedPaise (≥0), status ('active'|'closed'|'hidden'; code
+pattern), progressDisplay ('amount'|'percent'|'none'; code pattern), order (0-based), version (≥1, +1 per couple
+edit), updatedBy, lastPledgeAt?, createdAt, updatedAt`. ≤ 50 per celebration. Created at boot with a pattern-only
+validator (no enums, no `additionalProperties`).
+
+- **Counter.** `confirmedPaise` = the sum of `amountPaise` over the goal's `received` contributions. It changes
+  only inside the transaction of the couple's PATCH that moves a contribution into (`+amount`) or out of
+  (`−amount`) `received`, behind a compare-and-set on the contribution's status and version.
+- `lastPledgeAt` is written by each new pledge on the goal inside the pledge's transaction (`status: 'active'`
+  filter). It makes a pledge conflict with a concurrent close or delete of the goal.
+- A goal with any contribution is never deleted (`409 has_pledges`); it can be closed or hidden.
+- Deleted with the celebration and the owner's account (`deleteCelebrationsCascade`). Included in
+  `GET /me/export` (`celebrations[].giftGoals`).
+
+Indexes: `{celebrationId:1, order:1}` (public and owner lists in order, the 50 cap, cascade delete).
+
+### `contributions` (pledges; stage 7, 2026-12-08)
+`celebrationId, goalId|null (null = General gift), guestId|null (null once the couple deleted the guest),
+amountPaise (integer, 100 to 10,00,00,000), message (≤500)|null, guestReference (≤40)|null, method ('upi_direct';
+later 'gateway'; code pattern), status ('pending'|'received'|'rejected'|'withdrawn'; code pattern),
+decidedBy|null, decidedAt|null, idempotencyKey (the client's uuid), manageTokenHash (sha256 hex of the
+32-character manage token; unique), via ('personal'|'public'), version (≥1, +1 per status change), createdAt,
+updatedAt`. Created at boot with a pattern-only validator. ≤ 5,000 per celebration.
+
+- **A record, not money.** Risaina never processes or holds money; a pledge records what a guest says they sent to
+  the couple's own UPI.
+- **Status machine.** Created `pending`, always. Only the couple's PATCH moves it between `pending`, `received`
+  and `rejected`; no other code path sets `received`. The guest may withdraw (manage token) only while `pending`;
+  `withdrawn` is final. Every move is an atomic `findOneAndUpdate` on `{_id, status, version}`.
+- **Idempotency.** `{celebrationId, idempotencyKey}` is unique: a repeat returns the first pledge; a racing
+  duplicate fails the insert, its transaction (and any new guest) rolls back, and it returns the first one too.
+- The plain manage token exists only in the guest's browser. Owner responses and the export never carry
+  `manageTokenHash` or `idempotencyKey`.
+- **Cascades.** A guest delete sets `guestId: null` on their contributions (amount, message, reference and status
+  stay for the couple). The celebration and the owner's account go through `deleteCelebrationsCascade`. Included
+  in `GET /me/export` (`celebrations[].pledges`).
+
+Indexes: `{celebrationId:1, createdAt:1}` (owner list, summary, CSV, cascade delete, export); `{goalId:1,
+status:1}` (a goal's pledges, the delete check, the owner's filter); `{guestId:1}` (a guest's pledges, guest
+delete); `{manageTokenHash:1}` unique (withdraw, mine); `{celebrationId:1, idempotencyKey:1}` unique, partial on
+`idempotencyKey` being a string (repeats).
+
+### `celebrationMedia` (stage 7, 2026-12-08)
+`celebrationId, kind ('upload'; later 'external'), type ('image'; later 'pdf'), album ('upi_qr'; later cover,
+invitation, gallery, …), r2Key (celebrations/{celebrationId}/{album}/{_id}.{ext}), mimeType, sizeBytes,
+status ('pending'|'ready'|'deleted'), uploadedBy, objectDeleted, createdAt, readyAt|null, deletedAt|null`. Created
+at boot with a pattern-only validator.
+
+- Not the chat `media` collection: `media` is couple-scoped (`coupleId` required, partner events, view-once
+  rules), while a celebration belongs to one account and must keep working unpaired and after an unlink.
+- Stage 7 uses it only for the UPI QR: PNG, JPEG or WebP, ≤ 2 MB, checked on complete (size, type, magic
+  bytes). At most one `ready` QR per celebration (`celebrations.upi.qrMediaId`); completing a new one deletes the
+  previous row's object and marks it `deleted`; starting an upload discards abandoned `pending` ones.
+- Public pages get a 7-day signed GET URL, generated per request. The storage key never leaves the server except
+  inside that signed URL.
+- Deleted (objects first, best effort) with the celebration and the owner's account.
+
+Indexes: `{celebrationId:1, album:1}` (the current and pending QR, cascade delete).
 
 ## Web handoff codes (events and registry module, stage 2, 2026-12-05)
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DisplayName } from '../auth/schemas.js';
-import { CelebrationExportFull } from '../celebrations/registry-schemas.js';
+import { CelebrationExportWithGifts } from '../celebrations/gift-schemas.js';
 import {
   Alarm,
   Birthday,
@@ -88,10 +88,10 @@ export const ExportResponse = z.object({
   }),
   calendar: z.array(CalendarEntry).meta({ description: 'Shared calendar entries, by date' }),
   alarms: z.array(Alarm).meta({ description: 'Wake-together alarms, oldest first' }),
-  celebrations: z.array(CelebrationExportFull).meta({
+  celebrations: z.array(CelebrationExportWithGifts).meta({
     description:
-      'Celebrations I own (newest first), each with its events, guest list, answers and gift registry; ' +
-      'not ones my partner owns',
+      'Celebrations I own (newest first), each with its events, guest list, answers, gift registry and ' +
+      'money gift goals and pledges; not ones my partner owns',
   }),
   truncated: z.boolean(),
 });

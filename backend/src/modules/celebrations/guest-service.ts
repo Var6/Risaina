@@ -9,6 +9,7 @@ import { newId } from '../../lib/ids.js';
 import { isDuplicateKey } from '../auth/service.js';
 import { CelebrationAccess } from './access.js';
 import { toGuestDto, toPublicCelebrationDto, toPublicEventDto, toPublicGuestDto } from './dto.js';
+import { detachGuestPledges } from './gift-service.js';
 import { encodeGuestCursor, GuestRepo } from './guest-repo.js';
 import {
   type CreateGuestInput,
@@ -132,6 +133,8 @@ export class GuestService {
       await new RsvpRepo(this.ctx.db).deleteForGuest(guestId, celebration._id, session);
       // Their active gift reservations are cancelled and the units freed (stage 6).
       await cancelGuestReservations(this.ctx, guestId, celebration._id, session);
+      // Their money pledges stay for the couple's history, without the guest (stage 7).
+      await detachGuestPledges(this.ctx, guestId, celebration._id, session);
     });
   }
 

@@ -153,6 +153,23 @@ export class CelebrationService {
           physical: patch.gifts.physical ?? current.gifts.physical,
         };
       }
+      if (patch.upi !== undefined) {
+        set.upi = {
+          upiId: patch.upi.upiId === undefined ? (current.upi?.upiId ?? null) : blankToNull(patch.upi.upiId),
+          payeeName:
+            patch.upi.payeeName === undefined
+              ? (current.upi?.payeeName ?? null)
+              : blankToNull(patch.upi.payeeName),
+          qrMediaId: current.upi?.qrMediaId ?? null,
+        };
+      }
+      // Money gifts go straight to the couple's own UPI, so they need a UPI ID or QR. Checked when this
+      // change turns money on or touches the UPI (a site that turned money on before stage 7 keeps
+      // working for every other edit). Inside the compare-and-set, so a racing QR removal is caught too.
+      if (patch.gifts?.money === true || patch.upi !== undefined) {
+        const moneyOn = set.gifts?.money ?? current.gifts.money;
+        if (moneyOn && !hasUpiDestination(set.upi ?? current.upi)) throw errors.upiMissing();
+      }
       if (patch.timeZone !== undefined) set.timeZone = canonicalTimeZone(patch.timeZone);
       if (patch.templateId !== undefined) set.templateId = patch.templateId;
       if (patch.templateSettings !== undefined) set.templateSettings = patch.templateSettings;
@@ -167,6 +184,29 @@ export class CelebrationService {
       }
       return set;
     });
+  }
+
+  /**
+   * Stage 7: sets (a ready QR's media id) or clears (null) celebration.upi.qrMediaId with the same
+   * compare-and-set as PATCH, bumping version. Clearing it while money gifts are on and no UPI ID is
+   * set is 409 upi_missing: the money switch is never turned off behind the couple's back.
+   */
+  async setUpiQr(
+    managed: ManagedCelebration,
+    qrMediaId: ObjectId | null,
+  ): Promise<{ celebration: CelebrationDto; previousQrMediaId: ObjectId | null }> {
+    let previous: ObjectId | null = null;
+    const result = await this.applyAtVersion(managed, undefined, async (current) => {
+      previous = current.upi?.qrMediaId ?? null;
+      const upi = {
+        upiId: current.upi?.upiId ?? null,
+        payeeName: current.upi?.payeeName ?? null,
+        qrMediaId,
+      };
+      if (current.gifts.money && !hasUpiDestination(upi)) throw errors.upiMissing();
+      return { upi };
+    });
+    return { celebration: result.celebration, previousQrMediaId: previous };
   }
 
   /** Needs at least one event (422 no_events). `publishedAt` is set by the first publish only. */
@@ -194,7 +234,7 @@ export class CelebrationService {
   /** Owner only (the partner gets 403); deletes the events too. */
   async delete(userId: string, id: ObjectId): Promise<void> {
     const { celebration } = await this.access.requireOwner(userId, id);
-    await deleteCelebrationsCascade(this.ctx.db, [celebration._id]);
+    await deleteCelebrationsCascade(this.ctx.db, [celebration._id], this.ctx.storage);
   }
 
   // --- events ----------------------------------------------------------------------------------
@@ -430,6 +470,11 @@ export class CelebrationService {
   private async suggestEventSlug(celebrationId: ObjectId, base: string): Promise<string> {
     return firstFree(base, await this.repo.takenEventSlugs(celebrationId, base), isReservedEventSlug);
   }
+}
+
+/** Whether money gifts have somewhere to go: the couple's UPI ID or an uploaded QR. */
+export function hasUpiDestination(upi: CelebrationDoc['upi']): boolean {
+  return Boolean(upi?.upiId) || Boolean(upi?.qrMediaId);
 }
 
 function blankToNull(value: string | null | undefined): string | null {
