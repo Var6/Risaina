@@ -1,5 +1,6 @@
 import { type Filter, ObjectId } from 'mongodb';
 import type { Collections } from '../../db/collections.js';
+import type { TxSession } from '../../db/transactions.js';
 import type { GuestDoc } from '../../db/types.js';
 import { errors } from '../../lib/errors.js';
 
@@ -129,8 +130,8 @@ export class GuestRepo {
     );
   }
 
-  async delete(id: ObjectId, celebrationId: ObjectId): Promise<boolean> {
-    const res = await this.db.guests.deleteOne({ _id: id, celebrationId });
+  async delete(id: ObjectId, celebrationId: ObjectId, session?: TxSession): Promise<boolean> {
+    const res = await this.db.guests.deleteOne({ _id: id, celebrationId }, { session });
     return res.deletedCount === 1;
   }
 

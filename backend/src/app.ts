@@ -32,6 +32,7 @@ import { authRoutes } from './modules/auth/routes.js';
 import { TokenService } from './modules/auth/tokens.js';
 import { calendarRoutes } from './modules/calendar/routes.js';
 import { publicCelebrationRoutes } from './modules/celebrations/public-routes.js';
+import { publicRegistryRoutes } from './modules/celebrations/registry-public-routes.js';
 import { celebrationRoutes } from './modules/celebrations/routes.js';
 import { coupleRoutes } from './modules/couples/routes.js';
 import { deviceRoutes } from './modules/devices/routes.js';
@@ -269,6 +270,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<BuiltApp> {
       await api.register(locationRoutes, ctx);
       await api.register(celebrationRoutes, ctx);
       await api.register(publicCelebrationRoutes, ctx);
+      await api.register(publicRegistryRoutes, ctx);
       await api.register(websocketRoutes, ctx);
       if (opts.storage instanceof LocalStorageDriver) {
         const maxObjectBytes =
