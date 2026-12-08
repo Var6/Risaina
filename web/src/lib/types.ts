@@ -239,6 +239,7 @@ export interface RsvpGuest {
   source: string;
   /** A guestId when a public reply looked like an existing guest (flagged, never merged). */
   possibleDuplicateOf: string | null;
+  possibleDuplicateOfName: string | null;
 }
 
 export interface RsvpListItem {
@@ -276,8 +277,11 @@ export interface GuestImportRow {
   notes?: string;
 }
 
+/** `row` is the 0-based index into the rows sent; `reason` is plain English from the API. */
 export interface GuestImportResult {
+  dryRun?: boolean;
   created: number;
   skipped: Array<{ row: number; reason: string }>;
-  duplicates: Array<{ row: number; guestId: string }>;
+  /** A match with an existing guest (`guestId`) or with an earlier row of the same batch (`duplicateOfRow`). */
+  duplicates: Array<{ row: number; guestId: string | null; duplicateOfRow?: number | null }>;
 }

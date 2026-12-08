@@ -1,7 +1,17 @@
 import 'server-only';
 import { cache } from 'react';
 import { GUEST_PAGE_SIZE } from '../guests';
-import type { ApiResult, Celebration, CelebrationEvent, CurrentInvitation, GuestPage, MeResponse } from '../types';
+import { type DirectoryGuest, normalizeStats, RSVP_PAGE_SIZE, toDirectoryGuest } from '../rsvp-admin';
+import type {
+  ApiResult,
+  Celebration,
+  CelebrationEvent,
+  CurrentInvitation,
+  GuestPage,
+  MeResponse,
+  RsvpEventStats,
+  RsvpPage,
+} from '../types';
 import { apiFetch } from './api';
 
 /** Reads for the signed-in dashboard (server components), deduplicated within one request. */
@@ -29,6 +39,41 @@ export const getGuestsFirstPage = cache((id: string): Promise<ApiResult<GuestPag
     return Promise.resolve({ ok: false, status: 404, error: { code: 'not_found', message: 'Celebration not found' } });
   }
   return apiFetch<GuestPage>(`/celebrations/${id}/guests?limit=${GUEST_PAGE_SIZE}`);
+});
+
+const notFound = <T>(): Promise<ApiResult<T>> =>
+  Promise.resolve({ ok: false, status: 404, error: { code: 'not_found', message: 'Celebration not found' } });
+
+/** RSVP counts per event (stage 5). */
+export const getRsvpStats = cache((id: string): Promise<ApiResult<RsvpEventStats[]>> => {
+  if (!OBJECT_ID.test(id)) return notFound();
+  return apiFetch<unknown>(`/celebrations/${id}/rsvps/stats`).then((res) => (res.ok ? { ...res, data: normalizeStats(res.data) } : res));
+});
+
+/** The first page of replies, newest first (stage 5). */
+export const getRsvpsFirstPage = cache((id: string): Promise<ApiResult<RsvpPage>> => {
+  if (!OBJECT_ID.test(id)) return notFound();
+  return apiFetch<RsvpPage>(`/celebrations/${id}/rsvps?limit=${RSVP_PAGE_SIZE}`);
+});
+
+/**
+ * Every guest, slimmed down, for the RSVPs page: names for "Possible duplicate of…", the "No reply yet" list and
+ * recording an answer. At most 2,000 guests, so at most 10 pages of 200.
+ */
+export const getGuestDirectory = cache(async (id: string): Promise<ApiResult<DirectoryGuest[]>> => {
+  if (!OBJECT_ID.test(id)) return notFound();
+  const guests: DirectoryGuest[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < 12; page++) {
+    const params = new URLSearchParams({ limit: '200' });
+    if (cursor) params.set('cursor', cursor);
+    const res: ApiResult<GuestPage> = await apiFetch<GuestPage>(`/celebrations/${id}/guests?${params.toString()}`);
+    if (!res.ok) return res;
+    guests.push(...res.data.items.map(toDirectoryGuest));
+    cursor = res.data.nextCursor;
+    if (!cursor) break;
+  }
+  return { ok: true, status: 200, data: guests };
 });
 
 /** The open partner invite, without its code (the API shows a code only once, when it is made). */
