@@ -3477,6 +3477,10 @@
             ],
             "description": "Stage 7: the couple’s own UPI, where money gifts go"
           },
+          "contributorVisibility": {
+            "type": "string",
+            "description": "Stage 9: always 'anonymous' (decision D6; tolerate unknown values). Older sites without it read as 'anonymous'"
+          },
           "timeZone": {
             "type": "string"
           },
@@ -3523,6 +3527,7 @@
           "presence",
           "gifts",
           "upi",
+          "contributorVisibility",
           "timeZone",
           "publishedAt",
           "version",
@@ -4912,6 +4917,280 @@
           "amountPaise",
           "status",
           "createdAt"
+        ]
+      },
+      "CelebrationOverviewInput": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "description": "'draft' | 'published' | 'archived' (tolerate unknown values)"
+              },
+              "publishedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO-8601 UTC timestamp",
+                    "example": "2026-10-25T12:00:00.000Z"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "slug": {
+                "type": "string"
+              },
+              "eventsCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "nextEvent": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "startsAt": {
+                        "type": "string",
+                        "description": "ISO-8601 UTC timestamp",
+                        "example": "2026-10-25T12:00:00.000Z"
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "startsAt"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The earliest event that has not ended yet (endsAt, or startsAt when there is no endsAt, is now or later); null when every event is over or there are none"
+              }
+            },
+            "required": [
+              "status",
+              "publishedAt",
+              "slug",
+              "eventsCount",
+              "nextEvent"
+            ]
+          },
+          "guests": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "people": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Sum of partySizeMax over every guest"
+              },
+              "withLink": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Guests with a personal link"
+              },
+              "opened": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Guests who opened their personal link at least once"
+              }
+            },
+            "required": [
+              "total",
+              "people",
+              "withLink",
+              "opened"
+            ]
+          },
+          "rsvp": {
+            "type": "object",
+            "properties": {
+              "responded": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Answers, summed over the events"
+              },
+              "attendingPeople": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Sum of partySize over attending answers, summed over the events"
+              },
+              "declined": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "maybe": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "noReply": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Invited guests with no answer, summed over the events"
+              }
+            },
+            "required": [
+              "responded",
+              "attendingPeople",
+              "declined",
+              "maybe",
+              "noReply"
+            ],
+            "description": "Across events: a guest is counted once per event (GET …/rsvps/stats summed over its events)"
+          },
+          "registry": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "gifts.physical"
+                  },
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "totalRequired": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "totalReserved": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "totalDelivered": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "items",
+                  "totalRequired",
+                  "totalReserved",
+                  "totalDelivered"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when the physical registry is off and has no gifts"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "gifts.money"
+                  },
+                  "upiReady": {
+                    "type": "boolean",
+                    "description": "The couple has a UPI ID or an uploaded QR"
+                  },
+                  "confirmedPaise": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Sum of received pledges"
+                  },
+                  "pendingCount": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Pledges waiting for the couple to confirm (\"3 gifts waiting for you to confirm\")"
+                  },
+                  "pendingPaise": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "upiReady",
+                  "confirmedPaise",
+                  "pendingCount",
+                  "pendingPaise"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when money gifts are off and there are no pledges"
+          },
+          "recent": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "'rsvp' | 'reservation' | 'pledge' (tolerate unknown values)"
+                },
+                "at": {
+                  "type": "string",
+                  "description": "rsvp: the latest change to the answer; reservation and pledge: when it was made",
+                  "example": "2026-10-25T12:00:00.000Z"
+                },
+                "guestName": {
+                  "description": "null when the guest has been deleted",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "summary": {
+                  "type": "string",
+                  "description": "One line for the couple, e.g. \"The wedding: attending (2 people)\", \"Reserved 2 × Toaster\", \"₹1,100 to Honeymoon (waiting for you to confirm)\""
+                }
+              },
+              "required": [
+                "type",
+                "at",
+                "guestName",
+                "summary"
+              ]
+            },
+            "description": "The newest 10, couple-only (never on a public route)"
+          }
+        },
+        "required": [
+          "site",
+          "guests",
+          "rsvp",
+          "registry",
+          "money",
+          "recent"
         ]
       },
       "DeviceHealthInput": {
@@ -8657,6 +8936,10 @@
             "additionalProperties": false,
             "description": "Stage 7: the couple’s own UPI, where money gifts go"
           },
+          "contributorVisibility": {
+            "type": "string",
+            "description": "Stage 9: always 'anonymous' (decision D6; tolerate unknown values). Older sites without it read as 'anonymous'"
+          },
           "timeZone": {
             "type": "string"
           },
@@ -8703,6 +8986,7 @@
           "presence",
           "gifts",
           "upi",
+          "contributorVisibility",
           "timeZone",
           "publishedAt",
           "version",
@@ -10120,6 +10404,288 @@
           "amountPaise",
           "status",
           "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "CelebrationOverview": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "description": "'draft' | 'published' | 'archived' (tolerate unknown values)"
+              },
+              "publishedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO-8601 UTC timestamp",
+                    "example": "2026-10-25T12:00:00.000Z"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "slug": {
+                "type": "string"
+              },
+              "eventsCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "nextEvent": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "startsAt": {
+                        "type": "string",
+                        "description": "ISO-8601 UTC timestamp",
+                        "example": "2026-10-25T12:00:00.000Z"
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "startsAt"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The earliest event that has not ended yet (endsAt, or startsAt when there is no endsAt, is now or later); null when every event is over or there are none"
+              }
+            },
+            "required": [
+              "status",
+              "publishedAt",
+              "slug",
+              "eventsCount",
+              "nextEvent"
+            ],
+            "additionalProperties": false
+          },
+          "guests": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "people": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Sum of partySizeMax over every guest"
+              },
+              "withLink": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Guests with a personal link"
+              },
+              "opened": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Guests who opened their personal link at least once"
+              }
+            },
+            "required": [
+              "total",
+              "people",
+              "withLink",
+              "opened"
+            ],
+            "additionalProperties": false
+          },
+          "rsvp": {
+            "type": "object",
+            "properties": {
+              "responded": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Answers, summed over the events"
+              },
+              "attendingPeople": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Sum of partySize over attending answers, summed over the events"
+              },
+              "declined": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "maybe": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "noReply": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Invited guests with no answer, summed over the events"
+              }
+            },
+            "required": [
+              "responded",
+              "attendingPeople",
+              "declined",
+              "maybe",
+              "noReply"
+            ],
+            "additionalProperties": false,
+            "description": "Across events: a guest is counted once per event (GET …/rsvps/stats summed over its events)"
+          },
+          "registry": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "gifts.physical"
+                  },
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "totalRequired": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "totalReserved": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "totalDelivered": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "items",
+                  "totalRequired",
+                  "totalReserved",
+                  "totalDelivered"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when the physical registry is off and has no gifts"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "gifts.money"
+                  },
+                  "upiReady": {
+                    "type": "boolean",
+                    "description": "The couple has a UPI ID or an uploaded QR"
+                  },
+                  "confirmedPaise": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Sum of received pledges"
+                  },
+                  "pendingCount": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Pledges waiting for the couple to confirm (\"3 gifts waiting for you to confirm\")"
+                  },
+                  "pendingPaise": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "upiReady",
+                  "confirmedPaise",
+                  "pendingCount",
+                  "pendingPaise"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when money gifts are off and there are no pledges"
+          },
+          "recent": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "'rsvp' | 'reservation' | 'pledge' (tolerate unknown values)"
+                },
+                "at": {
+                  "type": "string",
+                  "description": "rsvp: the latest change to the answer; reservation and pledge: when it was made",
+                  "example": "2026-10-25T12:00:00.000Z"
+                },
+                "guestName": {
+                  "description": "null when the guest has been deleted",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "summary": {
+                  "type": "string",
+                  "description": "One line for the couple, e.g. \"The wedding: attending (2 people)\", \"Reserved 2 × Toaster\", \"₹1,100 to Honeymoon (waiting for you to confirm)\""
+                }
+              },
+              "required": [
+                "type",
+                "at",
+                "guestName",
+                "summary"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The newest 10, couple-only (never on a public route)"
+          }
+        },
+        "required": [
+          "site",
+          "guests",
+          "rsvp",
+          "registry",
+          "money",
+          "recent"
         ],
         "additionalProperties": false
       },
@@ -25127,6 +25693,74 @@
         }
       }
     },
+    "/api/v1/celebrations/{id}/overview": {
+      "get": {
+        "summary": "The couple's totals for a site: guests, replies, registry, money gifts and recent activity",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Owner or partner. One answer for the dashboard and the app: site status and the next event; guests (people = sum of partySizeMax, withLink, opened); RSVP counts across events (a guest counted once per event); registry and money totals (null when the section is off and unused); money.pendingCount is \"N gifts waiting for you to confirm\". recent: the newest 10 RSVPs, reservations and pledges with the guest's name, couple-only. Cache-Control: private, no-store.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CelebrationOverview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/celebrations": {
       "get": {
         "summary": "My celebrations and my active partner's, newest first",
@@ -25633,6 +26267,13 @@
                     },
                     "additionalProperties": false,
                     "description": "Fields left out keep their value. The QR is set only through POST …/upi-qr/complete and removed through DELETE …/upi-qr. Clearing the UPI ID while money gifts are on and there is no QR: 409 upi_missing"
+                  },
+                  "contributorVisibility": {
+                    "description": "Only 'anonymous' (decision D6: other guests never see who gave or how much). Any other value: 400 validation_failed",
+                    "type": "string",
+                    "enum": [
+                      "anonymous"
+                    ]
                   },
                   "timeZone": {
                     "type": "string",
