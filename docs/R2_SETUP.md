@@ -15,20 +15,10 @@ served by the API). Production uses a private R2 bucket.
    R2_BUCKET=risaina-media
    R2_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
    ```
-4. CORS: the Android app's uploads need none (not a browser). The website's UPI QR upload
-   (money gifts, stage 7) is a browser PUT straight to the bucket, so add a CORS rule
-   (R2 → bucket → Settings → CORS policy):
-   ```json
-   [
-     {
-       "AllowedOrigins": ["https://risaina.app", "https://www.risaina.app"],
-       "AllowedMethods": ["PUT"],
-       "AllowedHeaders": ["Content-Type", "Content-Length"],
-       "MaxAgeSeconds": 3600
-     }
-   ]
-   ```
-   Showing the QR needs no CORS (a plain `<img>` with a 7-day signed GET URL).
+4. CORS: none needed. The Android app isn't a browser, and the website's UPI QR upload (money
+   gifts, stage 7) goes through the website's own server (a Next route handler PUTs to the signed
+   URL), never from a guest's or couple's browser. Showing the QR needs no CORS either (a plain
+   `<img>` with a 7-day signed GET URL).
 5. Lifecycle: the backend deletes objects when messages/memories/couples are deleted and cleans
    abandoned `pending` uploads after 24 h. Optionally add an R2 lifecycle rule to abort incomplete
    multipart uploads after 1 day.

@@ -1974,8 +1974,8 @@ working, but its public gifts routes are `404` until it has a UPI ID or QR.
 | DELETE | `/celebrations/:id/upi-qr` | | `200 { celebration, qr: null }` |
 
 - **Upload.** Another `contentType` is `415 unsupported_media`; `size` over 2 MB (2,097,152 bytes) is
-  `413 payload_too_large`. The browser PUTs the file to `uploadUrl` with exactly `headers` (R2 needs CORS for the
-  website's origin: `docs/R2_SETUP.md`). Starting an upload discards an earlier one that was never completed.
+  `413 payload_too_large`. The client PUTs the file to `uploadUrl` with exactly `headers`. The website does
+  this from its own server, so R2 needs no CORS rule (`docs/R2_SETUP.md`). Starting an upload discards an earlier one that was never completed.
 - **Complete** checks that the object exists (`409 media_not_ready` when not yet uploaded), is at most 2 MB
   (`413`), is the declared size (`400`) and really is an image of the declared type (magic bytes, `415`). A failed
   check discards the upload. Then `upi.qrMediaId` points at it (celebration `version` + 1) and the previous QR is
