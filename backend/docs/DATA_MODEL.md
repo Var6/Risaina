@@ -266,8 +266,10 @@ ex-member who has not paired again can still read that one event through `GET /e
 
 ## Write ordering and consistency
 
-No multi-document transactions are used (a standalone MongoDB is supported). Every mutation
-writes the domain document first, then allocates `seq` and inserts the event. If the process
+The app's sync flows use no multi-document transactions (a standalone MongoDB is supported). The only
+exception is the gift registry (stage 6, `registryItems` and `reservations` below), whose counters move in
+the same transaction as the reservation that causes the change (`src/db/transactions.ts`; on a standalone
+server those steps run without one). Every other mutation writes the domain document first, then allocates `seq` and inserts the event. If the process
 dies between the two writes the domain change exists without an event; clients still converge on
 the next full fetch, and this window is accepted for a two-user app (see COUNCIL_DECISIONS D-04).
 Idempotency keys and conditional `findOneAndUpdate` filters make every multi-step flow
@@ -352,7 +354,7 @@ patterns and never enums, and set no `additionalProperties`. The names avoid `ev
 Celebrations are **not** couple-scoped. They belong to `ownerUserId`. The owner's active-couple partner may
 manage them (`modules/celebrations/access.ts`). The unlink purge leaves them alone. Account deletion deletes
 the user's own celebrations through `deleteCelebrationsCascade` (`modules/celebrations/repo.ts`), which
-covers events, guests and rsvps. Later stages add their collections (registry items, reservations, goals,
+covers events, guests, rsvps, registry items and reservations. Later stages add their collections (goals,
 contributions, media) to that one function. Money in later stages is integer paise.
 
 ### `celebrations`
@@ -420,6 +422,53 @@ Created at boot with a pattern-only validator (no enums, no `additionalPropertie
 
 Indexes: `{eventId:1, guestId:1}` unique (the upsert key); `{celebrationId:1, eventId:1}` (owner list, stats,
 cascade delete, export); `{guestId:1}` (a guest's answers, deleting a guest).
+
+### `registryItems` (stage 6, 2026-12-08)
+`celebrationId, name (1–120), description (≤1000)|null, imageUrl (https://, ≤2000; an external link, never
+downloaded)|null, productUrl (https://, ≤2000)|null, pricePaise (integer, 0 to 10,00,00,000)|null,
+quantityRequired (1–100), quantityReserved (≥0), quantityDelivered (≥0), status ('available'|'hidden'; code
+pattern), order (0-based), version (≥1, +1 per couple edit), updatedBy, createdAt, updatedAt`. ≤ 300 per
+celebration. Created at boot with a pattern-only validator (no enums, no `additionalProperties`).
+
+- **Counters.** `quantityReserved` = the sum of `quantity` over the item's `active` and `delivered`
+  reservations; `quantityDelivered` = the sum over `delivered` ones. They change only inside the transaction
+  that changes the reservation: reserve `+q` reserved; cancel (guest, couple, guest delete) `−q` reserved;
+  delivered `+q` delivered (reserved stays). `quantityRequired` never goes below `quantityReserved` (the PATCH
+  compare-and-set requires it).
+- **"Fully reserved" is derived** (`quantityReserved ≥ quantityRequired`), never stored, so it can't drift.
+  Responses carry `remaining` and the public status `available|fully_reserved`.
+- Reservations and reorders don't change `version`; only couple edits do.
+- Deleted with the celebration and the owner's account (`deleteCelebrationsCascade`), with its reservations.
+  Included in `GET /me/export` (`celebrations[].registryItems`).
+
+Indexes: `{celebrationId:1, order:1}` (public and owner lists in order, the 300 cap, cascade delete).
+
+### `reservations` (stage 6, 2026-12-08)
+`celebrationId, itemId, guestId, quantity (≥1), status ('active'|'cancelled'|'delivered'; code pattern),
+manageTokenHash (sha256 hex of the 32-character manage token; unique), via ('personal'|'public'),
+note (≤300)|null, idempotencyKey (the client's uuid), cancelledBy? ('guest'|'couple', when cancelled),
+createdAt, updatedAt`. Created at boot with a pattern-only validator.
+
+- **Locking.** A reserve is one transaction: (new public guest inserted), the 5-per-guest check over the
+  guest's active reservations of the item, then `findOneAndUpdate({_id, celebrationId, status: 'available',
+  $expr: {$lte: [{$add: ['$quantityReserved', q]}, '$quantityRequired']}}, {$inc: {quantityReserved: q}})`,
+  then the insert. No match: `409 not_enough_left`. Two transactions on the same item conflict; the driver
+  retries the loser, which then sees too few left.
+- **Idempotency.** `{celebrationId, idempotencyKey}` is unique: a repeat returns the first reservation without
+  a new hold; a racing duplicate fails the insert, its transaction (and hold) rolls back, and it returns the
+  first one too.
+- Only `active` reservations move (to `cancelled` or `delivered`), with an atomic `status: 'active'` filter.
+- The plain manage token exists only in the guest's browser. Owner responses and the export never carry
+  `manageTokenHash` or `idempotencyKey`.
+- **Cascades.** An item delete removes its reservations (active ones need `?force=true`); a guest delete
+  cancels the guest's active reservations (`cancelledBy: 'couple'`) and frees the units, keeping cancelled and
+  delivered rows; the celebration and the owner's account go through `deleteCelebrationsCascade`. Included in
+  `GET /me/export` (`celebrations[].reservations`).
+
+Indexes: `{itemId:1, status:1}` (an item's active reservations, the per-guest check, the owner's item
+filter); `{celebrationId:1, createdAt:1}` (owner list, cascade delete, export); `{guestId:1}` (a guest's
+reservations, guest delete); `{manageTokenHash:1}` unique (cancel, mine); `{celebrationId:1,
+idempotencyKey:1}` unique, partial on `idempotencyKey` being a string (repeats).
 
 ## Web handoff codes (events and registry module, stage 2, 2026-12-05)
 
