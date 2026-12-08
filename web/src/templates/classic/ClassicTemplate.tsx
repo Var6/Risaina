@@ -1,17 +1,34 @@
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 import { Countdown } from '@/components/public/Countdown';
 import { ShareBar } from '@/components/public/ShareBar';
-import styles from '@/components/public/public.module.css';
-import type { InvitationEventView, InvitationView } from '@/lib/invitation';
+import type { InvitationEventView } from '@/lib/invitation';
+import { resolveSettings } from '../registry';
+import type { TemplateProps } from '../types';
+import styles from './classic.module.css';
+import type { ClassicSettings } from './manifest';
+import { CLASSIC_PALETTES, paletteStyle } from './palettes';
 
 /**
- * The placeholder ("classic") invitation template. Deliberately simple: the owner's reference design replaces
- * it in stage 4. It renders only what is in the InvitationView, so swapping it changes no data or logic (D3).
+ * The placeholder ("classic") invitation template (decision D3). It renders only what is in the
+ * InvitationView, so the owner's reference design can replace it with no data or logic change. No server-only
+ * imports: Dashboard → Design renders it in the browser as a live preview.
  */
-export function ClassicTemplate({ view }: { view: InvitationView }) {
+export function ClassicTemplate({ view, embedded = false }: TemplateProps) {
+  // Resolved already by buildInvitationView; resolving again keeps a hand-made view safe too.
+  const settings = resolveSettings('classic', view.settings) as ClassicSettings;
+  const palette = CLASSIC_PALETTES[settings.accent];
   const compact = view.mode === 'event';
+  const showCountdown = settings.showCountdown && view.countdown !== null;
+  const Main = embedded ? 'div' : 'main';
+
   return (
-    <div className={styles.page}>
+    <div
+      className={`${styles.page} ${embedded ? styles.embedded : ''}`}
+      data-heading={settings.headingStyle}
+      data-accent={settings.accent}
+      style={paletteStyle(palette) as CSSProperties}
+    >
       <header className={`${styles.hero} ${compact ? styles.heroCompact : ''}`}>
         <p className={styles.over}>
           {compact ? <Link href={view.homePath}>All celebrations</Link> : view.guest ? view.guest.greeting : 'You’re invited'}
@@ -21,14 +38,18 @@ export function ClassicTemplate({ view }: { view: InvitationView }) {
           {view.names.a} <span className={styles.amp}>&amp;</span> {view.names.b}
         </p>
         {view.title ? <p className={styles.title}>{view.title}</p> : null}
-        {view.countdown && !compact ? <Countdown target={view.countdown.target} label={view.countdown.label} /> : null}
+        {showCountdown && view.countdown && !compact ? (
+          <div className={styles.countdownSlot}>
+            <Countdown target={view.countdown.target} label={view.countdown.label} />
+          </div>
+        ) : null}
       </header>
 
-      <main className={styles.main} id="main">
+      <Main className={styles.main} id={embedded ? undefined : 'main'}>
         {view.guest ? (
           <section className={styles.guestNote} aria-label="Your invitation">
             {view.guest.partyNote ? <p className={styles.party}>{view.guest.partyNote}</p> : null}
-            <p className={styles.rsvpSoon}>{view.guest.rsvpNote}</p>
+            <p className={styles.muted}>{view.guest.rsvpNote}</p>
           </section>
         ) : null}
 
@@ -41,14 +62,18 @@ export function ClassicTemplate({ view }: { view: InvitationView }) {
 
         {compact && view.events[0] ? (
           <>
-            <EventCard event={view.events[0]} headingLevel={1} />
-            {view.countdown ? <Countdown target={view.countdown.target} label="until it begins" /> : null}
+            <EventCard event={view.events[0]} headingLevel={1} showSchedule={settings.showSchedule} />
+            {showCountdown && view.countdown ? (
+              <div className={styles.countdownSlot}>
+                <Countdown target={view.countdown.target} label="until it begins" />
+              </div>
+            ) : null}
           </>
         ) : view.events.length > 0 ? (
           <ol className={styles.events} aria-label="Celebrations">
             {view.events.map((event) => (
               <li key={event.slug}>
-                <EventCard event={event} headingLevel={2} />
+                <EventCard event={event} headingLevel={2} showSchedule={settings.showSchedule} />
               </li>
             ))}
           </ol>
@@ -63,10 +88,14 @@ export function ClassicTemplate({ view }: { view: InvitationView }) {
           </section>
         ) : null}
 
-        {view.share ? <ShareBar share={view.share} /> : null}
+        {view.share ? (
+          <div className={styles.shareSlot}>
+            <ShareBar share={view.share} />
+          </div>
+        ) : null}
 
         {compact ? (
-          <p className={styles.center}>
+          <p className={`${styles.center} ${styles.noPrint}`}>
             <Link className="btn btn-secondary" href={view.homePath}>
               See every celebration
             </Link>
@@ -74,7 +103,7 @@ export function ClassicTemplate({ view }: { view: InvitationView }) {
         ) : null}
 
         <p className={styles.tz}>All times are in {view.timeZoneLabel}.</p>
-      </main>
+      </Main>
       <footer className={styles.footer}>
         <p>
           Made with <Link href="/">Risaina</Link> · A full invitation design is on its way.
@@ -84,7 +113,15 @@ export function ClassicTemplate({ view }: { view: InvitationView }) {
   );
 }
 
-function EventCard({ event, headingLevel }: { event: InvitationEventView; headingLevel: 1 | 2 }) {
+function EventCard({
+  event,
+  headingLevel,
+  showSchedule,
+}: {
+  event: InvitationEventView;
+  headingLevel: 1 | 2;
+  showSchedule: boolean;
+}) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2';
   const SubHeading = headingLevel === 1 ? 'h2' : 'h3';
   return (
@@ -112,7 +149,7 @@ function EventCard({ event, headingLevel }: { event: InvitationEventView; headin
             Open in maps<span className="visually-hidden"> (opens in a new tab)</span> ↗
           </a>
         ) : null}
-        <a className={styles.pill} href={event.calendar.icsPath} download>
+        <a className={styles.pill} href={event.calendar.icsPath} download={`${event.slug}.ics`}>
           Add to calendar<span className="visually-hidden">: {event.title} (downloads a calendar file)</span>
         </a>
         <a className={styles.pill} href={event.calendar.googleUrl} target="_blank" rel="noopener noreferrer">
@@ -122,7 +159,7 @@ function EventCard({ event, headingLevel }: { event: InvitationEventView; headin
 
       {event.description ? <p className={styles.description}>{event.description}</p> : null}
 
-      {event.schedule.length > 0 ? (
+      {showSchedule && event.schedule.length > 0 ? (
         <div className={styles.schedule}>
           <SubHeading className={styles.scheduleTitle}>Schedule</SubHeading>
           <ol>
