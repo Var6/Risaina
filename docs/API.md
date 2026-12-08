@@ -2196,3 +2196,176 @@ Wedding website screen.
 - It runs after the pledge is stored, in the background: a push failure never fails the pledge. Tokens FCM reports
   as gone are removed, and accepted ones get `lastPushSentAt` (delivery health), as for outbox pushes.
 - No push for RSVPs or reservations in this stage; their totals are on the overview.
+
+## Photos, invitations and link checks (stage 10, 2026-12-10)
+
+Additive. Binding contract: `docs/specs/2026-12-10-stage10-contract.md`. Free tier only: uploads live in the private
+R2 bucket (no CORS; the website's server PUTs every file), external links are stored and never downloaded or
+re-hosted, and thumbnails are made in the browser. **Photos on a published site are public to anyone with the link.**
+
+Existing shapes that change:
+- `Celebration` gains `cover: { mediaId } | null` (`null`: the template's own artwork; older sites read as `null`).
+  `PATCH /celebrations/:id` accepts `cover: null` (back to the template; the cover item is deleted). Any other
+  value is `400`: a cover is set only by completing or adding a cover item.
+- `CelebrationEvent` gains `invitation: { mode: 'template'|'media', mediaIds: string[] }` (older events read as
+  `{ mode: 'template', mediaIds: [] }`). `PATCH …/events/:eventId` accepts `invitation: { mode }`; `mode: 'media'`
+  with no ready invitation item is `409 invitation_empty`. `mediaIds` is not a PATCH field: it follows the ready
+  invitation items in album order (adding, reordering and deleting items keep it in sync without changing the
+  event's `version`).
+- `RegistryItem` and `GiftGoal` gain `imageMediaId: string|null`, an uploaded picture. A picture is an upload or
+  the external `imageUrl`, never both: completing a picture upload clears `imageUrl`, and a PATCH that sets a
+  non-blank `imageUrl` deletes the uploaded picture. Both bump the item's or goal's `version`. Previews of uploaded
+  pictures come from `GET …/media?album=registry` (or `goal`), matched by `ownerRef`.
+- Public pages gain `cover`, `gallery`, `albumLinks` and each event's `invitation` (below). The public registry and
+  gifts pages set `imageUrl` from an uploaded picture (a 7-day signed URL) when there is one.
+- Deleting an event deletes its invitation items; deleting a gift or goal deletes its picture; deleting a
+  celebration or the owner's account deletes every item, object and thumb, and the site's link checks.
+
+### Shapes
+
+```ts
+CelebrationMediaItem {                  // the couple's view ("owner media DTO")
+  id, album: string,                    // 'cover'|'gallery'|'invitation'|'album_link'|'registry'|'goal'
+  kind: string,                         // 'upload' | 'external'
+  type: string,                         // 'image' | 'pdf' (invitations only) | 'link' (a page to open)
+  url: string,                          // uploads: a 7-day signed GET URL; external: the link itself
+  thumbUrl: string|null,                // a signed GET URL of the thumbnail; null without one (and for external)
+  caption: string|null,                 // ≤ 300
+  width: number|null, height: number|null,   // from the browser, for layout
+  eventId: string|null,                 // invitation items
+  ownerRef: string|null,                // the registry item or gift goal
+  order: number,                        // position in its album (per event for invitations)
+  sizeBytes: number|null,               // uploads: the object plus its thumb; external: null
+  linkCheck: { status: string, httpStatus: number|null, checkedAt: string|null } | null,   // external only
+  createdAt }
+
+LinkCheckItem {
+  url, where: string,                   // 'cover'|'gallery'|'invitation'|'album_link'|'registry'|'goal'|'venue'
+  field: string,                        // 'image'|'link'|'product'|'map': what the URL is used as
+  label: string,                        // a caption, gift name, goal or event title ("Cover photo", "Photo 3", …)
+  status: string, httpStatus: number|null, checkedAt: string|null,
+  mediaId: string|null,                 // for media items
+  eventId: string|null,                 // for invitations and venues
+  ownerRef: string|null }               // for gifts and goals
+
+PublicCover       { url, thumbUrl: string|null, width: number|null, height: number|null }
+PublicGalleryItem { id, url, thumbUrl: string|null, caption: string|null, width: number|null, height: number|null }
+PublicAlbumLink   { title: string|null, url }          // title is the caption
+PublicInvitation  { mode: 'template'|'media',
+                    items: { type: 'image'|'pdf'|'link', url, thumbUrl: string|null, caption: string|null,
+                             width: number|null, height: number|null }[] }   // 'template': items: []
+```
+
+`linkCheck.status` and `LinkCheckItem.status`: `ok`; `broken` (4xx, 5xx, DNS failure or timeout); `not_image` (an
+image item whose `content-type` isn't `image/*`, for example a Google Photos page added as a picture); `blocked`
+(failed the address rules); `unchecked`. Tolerate unknown values.
+
+### Limits
+
+| Limit | Value | Error |
+|---|---|---|
+| Gallery items | ≤ 60 per site, uploads and external images together | `409 media_limit` (`details.album`, `details.max`) |
+| Album links | ≤ 10 per site | `409 media_limit` |
+| Invitation items | ≤ 6 per event | `409 media_limit` |
+| Cover | 1: a new cover replaces the old one, whose object is deleted | – |
+| Gift and goal pictures | 1 each, replaced the same way | – |
+| Uploaded bytes | ≤ 150 MiB (157,286,400) per celebration: ready uploads plus thumbs, and pending uploads while pending | `409 storage_full` (`details.usedBytes`, `details.limitBytes`) |
+| Images | `image/jpeg`, `image/png` or `image/webp`, ≤ 3 MiB (3,145,728 bytes) | `415 unsupported_media` / `413 payload_too_large` |
+| Thumbnails | the same image types, ≤ 300 KiB (307,200 bytes) | `415` / `413` |
+| PDFs | `application/pdf`, ≤ 4 MiB (4,194,304 bytes), invitation album only (elsewhere `415`) | `415` / `413` |
+
+A pending upload stops counting toward the album and byte limits once its upload URL has been expired for 10
+minutes; the cleanup worker discards pending uploads (every album) after 24 h, objects included.
+
+### Owner routes (owner or partner; anyone else `404`)
+
+Every write shares the celebrations per-user write budget and bumps `celebration.version` only where it changes a
+celebration field (the cover). Answers carrying signed URLs are `Cache-Control: private, no-store`.
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| POST | `/celebrations/:id/media/uploads` | `{ album, contentType, size, width?, height?, eventId?, ownerRef?, caption?, thumb?: { contentType, size } }` | `201 { mediaId, uploadUrl, headers, thumbUploadUrl?, thumbHeaders?, expiresAt }` |
+| POST | `/celebrations/:id/media/:mediaId/complete` | | `200 CelebrationMediaItem` |
+| POST | `/celebrations/:id/media/external` | `{ album, url, type, caption?, eventId?, width?, height? }` | `201 CelebrationMediaItem` |
+| GET | `/celebrations/:id/media?album=&eventId=` | | `200 { items: CelebrationMediaItem[], storage: { usedBytes, limitBytes } }` |
+| PATCH | `/celebrations/:id/media/:mediaId` | `{ caption? }` | `200 CelebrationMediaItem` |
+| PUT | `/celebrations/:id/media/order` | `{ album, eventId?, ids }` | `200 { items: CelebrationMediaItem[] }` |
+| DELETE | `/celebrations/:id/media/:mediaId` | | `204` |
+| POST | `/celebrations/:id/media/:mediaId/check` | | `200 CelebrationMediaItem` |
+| GET | `/celebrations/:id/link-checks` | | `200 { items: LinkCheckItem[] }` |
+
+- **Upload.** `album` is `cover`, `gallery`, `invitation`, `registry` or `goal` (`album_link` and `upi_qr` are
+  `400`; the UPI QR keeps its own routes). `invitation` needs `eventId` (an unknown event is `404`); `registry` and
+  `goal` need `ownerRef`, the item or goal (`404` when unknown); elsewhere either is `400`. Types and sizes as in
+  the table. The row is `pending`. PUT the file to `uploadUrl` and the thumb to `thumbUploadUrl`, each with exactly
+  its headers, from the website's server (the bucket has no CORS). Starting a cover, gift or goal upload discards
+  an earlier one for the same target that was never completed. Keys: `celebrations/{id}/{album}/{mediaId}.{ext}`
+  and `…/{mediaId}.thumb.{ext}`.
+- **Complete** checks each object (the file, and the thumb when one was declared): missing is `409 media_not_ready`
+  (nothing is discarded; PUT and try again); a size other than declared is `422 upload_mismatch`
+  (`details.declared`, `details.actual`); a Content-Type or magic bytes other than declared is `415`. Both failures
+  discard the upload, objects included. Then, in one transaction, the item is `ready`, goes last in its album, and
+  is attached:
+  - `cover`: `celebration.cover = { mediaId }` (`version` + 1); the previous cover item is deleted;
+  - `registry` / `goal`: the item's or goal's `imageMediaId`, with `imageUrl` cleared (`version` + 1); its previous
+    picture is deleted. When the item or goal was deleted meanwhile: `404`, and the upload is discarded;
+  - `invitation`: the event's `invitation.mediaIds`.
+  Completing a ready item again answers it again.
+- **External.** `url` is `https://` on port 443 with no user name or password, ≤ 2000 (else `400`). `cover` and
+  `gallery` take `type: 'image'`; `invitation` takes `image` or `link` (with `eventId`); `album_link` takes `link`.
+  Gift and goal pictures by URL stay the item's own `imageUrl` (`album: 'registry'|'goal'` is `400`). The item is
+  ready and attached at once (a cover replaces the previous one), `linkCheck.status` starts `unchecked`, and a check
+  runs after the answer.
+- **List.** Ready items only, by album then order (invitation items by event, then order). `storage` covers the
+  whole site.
+- **Order.** `album` is `gallery`, `album_link` or `invitation` (which needs `eventId`; elsewhere `eventId` is
+  `400`). `ids` must be exactly that album's ready items (that event's), each once: otherwise `400
+  validation_failed`. An invitation's `mediaIds` follow.
+- **Delete** detaches the item everywhere (a cover goes back to the template with `version` + 1; a gift or goal
+  loses its `imageMediaId` with `version` + 1; an invitation's `mediaIds` lose it), then deletes its object and
+  thumb. Deleting the last invitation item leaves `mode` as it was; the public event then shows the template.
+- **Check** re-checks an external item now (up to 5 s) and answers it with the fresh `linkCheck`. Uploads are `400`.
+  At most one per item per minute: `429 rate_limited` with `Retry-After`.
+- **Link checks** lists every external link the site uses, for the couple's "Links to fix": media links (cover,
+  gallery, invitation, album links, in that order), then gift pictures and product links, goal pictures and venue
+  map links. A URL not checked yet is `unchecked` and is checked in the background.
+
+### Link checks (`backend/src/lib/link-check.ts`)
+
+- Only `https:` on port 443, with no credentials. The name is resolved first and **every** answer must be a public
+  address: loopback, private, link-local (cloud metadata), CGNAT, multicast, unspecified and other reserved IPv4
+  ranges; IPv6 ULA, link-local, site-local and multicast; and IPv4-mapped, NAT64 and 6to4 forms of blocked IPv4
+  addresses are refused (`blocked`). The connection goes to the vetted address (a custom `lookup` on
+  `https.request`, so a second DNS answer can't swap it), with SNI and Host the original name.
+- At most 3 redirects, each re-checked by the same rules; a 5 s deadline for the whole check. A `HEAD`; a `405` or
+  `501` is retried once as `GET` with `Range: bytes=0-0`. The socket is destroyed as soon as the headers arrive,
+  so the body is never read. User-Agent `RisainaLinkCheck/1.0`; no cookies or referrer. URLs are never logged.
+- **When:** after an external item is added, and after a gift, goal or event URL changes (in the background, never
+  blocking the answer); again by the cleanup worker, each link at most once per 24 h, at most 25 per tick, 4 at a
+  time. The worker also refreshes each site's list of links once a day and removes rows for URLs no longer used.
+- **Where:** media items keep `linkCheck` on the row. Gift `imageUrl` and `productUrl`, goal `imageUrl` and venue
+  `mapUrl` results live in the `linkChecks` collection, unique `{celebrationId, urlHash}`.
+- **Public effect:** an external *picture* (cover, gallery, invitation image, gift or goal `imageUrl`) whose status is
+  `broken`, `not_image` or `blocked` is left out of public answers; a cover falls back to the template (`null`).
+  Links (album links, invitation pages, product links, maps) always show; only the couple sees the warning.
+
+### Public pages
+
+`GET /public/c/:slug`, `GET /public/c/:slug/:eventSlug` and `GET /public/i/:token` gain, next to `celebration`:
+
+```ts
+cover: PublicCover | null,              // null: the template's own artwork
+gallery: PublicGalleryItem[],           // in the couple's order
+albumLinks: PublicAlbumLink[],          // in the couple's order
+```
+
+and each `PublicEvent` gains `invitation: PublicInvitation`: the couple's items in album order when the event's
+mode is `media` and at least one item shows, otherwise `{ mode: 'template', items: [] }`. Uploads carry 7-day
+signed GET URLs (made per answer, inside the cached page data); `thumbUrl` is `null` without a thumbnail (show
+`url`). Nothing private is in them: no storage keys, uploader, sizes or link-check results (the stage 9 audit now
+covers every album). `Cache-Control` is unchanged: `public, max-age=60, s-maxage=300` on the site and event pages,
+`private, no-store` on the personal page.
+
+### New error codes
+
+`media_limit` (409), `storage_full` (409), `upload_mismatch` (422), `invitation_empty` (409).

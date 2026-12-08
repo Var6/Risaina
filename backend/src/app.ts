@@ -24,6 +24,7 @@ import { getCollections } from './db/collections.js';
 import { AttemptLimiter } from './lib/attempt-limiter.js';
 import { BackgroundTasks } from './lib/background.js';
 import { clientIp } from './lib/client-ip.js';
+import { createLinkChecker, type LinkChecker } from './lib/link-check.js';
 import { createLogger } from './lib/logger.js';
 import { type Clock, systemClock } from './lib/time.js';
 import { alarmRoutes } from './modules/alarms/routes.js';
@@ -79,6 +80,8 @@ export interface BuildAppOptions {
   google?: GoogleTokenVerifier | null;
   /** Trivia question source override (tests). Omitted: built from env (TRIVIA_PROVIDER). */
   trivia?: TriviaSource;
+  /** Link checker override (tests: an injected resolver and requester, no network). Omitted: the real one. */
+  linkChecker?: LinkChecker;
   now?: Clock;
   logger?: Logger;
   version?: string;
@@ -149,6 +152,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<BuiltApp> {
     ),
     background: new BackgroundTasks(logger),
     trivia: opts.trivia ?? createTriviaSource(env, logger, now),
+    linkChecker: opts.linkChecker ?? createLinkChecker(),
     now,
     logger,
     version: opts.version ?? readPackageVersion(),

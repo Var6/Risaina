@@ -6,6 +6,7 @@ import { errors } from '../../lib/errors.js';
 import { ErrorEnvelope, NoContent } from '../shared/schemas.js';
 import { registerGiftRoutes } from './gift-routes.js';
 import { registerGuestRoutes } from './guest-routes.js';
+import { registerMediaRoutes } from './media-routes.js';
 import { registerOverviewRoutes } from './overview-routes.js';
 import { registerRegistryRoutes } from './registry-routes.js';
 import { registerRsvpRoutes } from './rsvp-routes.js';
@@ -70,6 +71,8 @@ export const celebrationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx
   registerGiftRoutes(app, ctx, { read, write });
   // The couple's dashboard totals (stage 9): same access rule.
   registerOverviewRoutes(app, ctx, { read, write });
+  // Photos, invitations and link checks (stage 10): same access rule, same per-user write budget.
+  registerMediaRoutes(app, ctx, { read, write });
 
   r.get(
     '/celebrations',

@@ -12,6 +12,7 @@ import {
   register,
   type Session,
   type TestApp,
+  TINY_PNG,
 } from './helpers/app.js';
 
 /**
@@ -294,12 +295,77 @@ async function seed(): Promise<void> {
   tokens.manageC = own.C.filter((v) => /^[A-Za-z0-9_-]{32}$/.test(v) && v !== tokens.responseC);
   tokens.manageD = own.D.filter((v) => /^[A-Za-z0-9_-]{32}$/.test(v) && v !== tokens.responseD);
 
+  // Stage 10: media of every album (cover, gallery, invitation, album links, registry, goal, UPI QR),
+  // uploads with thumbs and external links, so the audit sees the public media shapes filled in.
+  const events = (await req(owner, 'GET', `/celebrations/${cid}`)).json().events as {
+    id: string;
+    slug: string;
+  }[];
+  const wedding = events.find((e) => e.slug === 'wedding')!.id;
+  const thumb = { contentType: 'image/png', size: TINY_PNG.byteLength };
+  await uploadMedia({ album: 'cover', width: 1600, height: 900, thumb });
+  await uploadMedia({ album: 'gallery', caption: 'Mehendi', thumb });
+  await req(owner, 'POST', `/celebrations/${cid}/media/external`, {
+    album: 'gallery',
+    type: 'image',
+    url: 'https://photos.example/haldi.jpg',
+    caption: 'Haldi',
+  });
+  await req(owner, 'POST', `/celebrations/${cid}/media/external`, {
+    album: 'album_link',
+    type: 'link',
+    url: 'https://photos.example/album',
+    caption: 'Full album',
+  });
+  await uploadMedia({ album: 'invitation', eventId: wedding });
+  await req(owner, 'POST', `/celebrations/${cid}/media/external`, {
+    album: 'invitation',
+    eventId: wedding,
+    type: 'link',
+    url: 'https://www.canva.com/design/x/view',
+  });
+  await req(owner, 'PATCH', `/celebrations/${cid}/events/${wedding}`, { invitation: { mode: 'media' } });
+  await uploadMedia({ album: 'registry', ownerRef: toaster, thumb });
+  await uploadMedia({ album: 'goal', ownerRef: goal });
+  const qr = (
+    await req(owner, 'POST', `/celebrations/${cid}/upi-qr/upload`, {
+      contentType: 'image/png',
+      size: TINY_PNG.byteLength,
+    })
+  ).json();
+  await putPng(qr.uploadUrl);
+  await req(owner, 'POST', `/celebrations/${cid}/upi-qr/complete`, { mediaId: qr.mediaId });
+
   // An open invitation code, for the website's join page preview.
   const inviter = await register(t.app, 'AuditInviter');
   tokens.inviteCode = (await req(inviter, 'POST', '/invitations', {})).json().invitation.code;
   neverLogged.push(tokens.inviteCode);
 
   await t.ctx.background.drain();
+}
+
+const putPng = async (url: string) => {
+  const res = await t.app.inject({
+    method: 'PUT',
+    url,
+    headers: { 'content-type': 'image/png' },
+    payload: TINY_PNG,
+  });
+  if (res.statusCode !== 204) throw new Error(`PUT ${res.statusCode} ${res.body}`);
+};
+
+/** A stage 10 upload through the real journey (the thumb, when declared, is the same tiny PNG). */
+async function uploadMedia(body: Json & { thumb?: Json }): Promise<void> {
+  const start = (
+    await req(owner, 'POST', `/celebrations/${cid}/media/uploads`, {
+      contentType: 'image/png',
+      size: TINY_PNG.byteLength,
+      ...body,
+    })
+  ).json();
+  await putPng(start.uploadUrl);
+  if (start.thumbUploadUrl) await putPng(start.thumbUploadUrl);
+  await req(owner, 'POST', `/celebrations/${cid}/media/${start.mediaId}/complete`);
 }
 
 // --- fixtures: every public route ---------------------------------------------------------------------
@@ -595,6 +661,41 @@ describe('the public surface (decision D6, enforced in the server)', () => {
         ...(Object.keys(own) as GuestKey[]).filter((k) => k !== c.visitor).flatMap((k) => own[k]),
       ];
       for (const s of forbidden) expect(appears(c.res.body, s), `${c.label} leaks ${s}`).toBe(false);
+    }
+  });
+
+  it('stage 10: the site page shows media of every album, and no public answer carries storage or check fields', () => {
+    const site = JSON.parse(calls.find((c) => c.label.endsWith('(site)'))!.res.body);
+    expect(site.cover).toMatchObject({ url: expect.any(String), thumbUrl: expect.any(String), width: 1600 });
+    expect(site.gallery.map((g: Json) => g.caption)).toEqual(['Mehendi', 'Haldi']);
+    expect(site.albumLinks).toEqual([{ title: 'Full album', url: 'https://photos.example/album' }]);
+    const weddingEvent = site.events.find((e: Json) => e.slug === 'wedding');
+    expect(weddingEvent.invitation.mode).toBe('media');
+    expect(weddingEvent.invitation.items.map((i: Json) => i.type)).toEqual(['image', 'link']);
+    const registry = JSON.parse(calls.find((c) => c.label.endsWith('(registry)'))!.res.body);
+    expect(registry.items.find((i: Json) => i.name === 'Toaster').imageUrl).toContain('_local-storage');
+    const gifts = JSON.parse(calls.find((c) => c.label.endsWith('(gifts page)'))!.res.body);
+    expect(gifts.goals[0].imageUrl).toContain('_local-storage');
+    expect(gifts.upi.qrUrl).toContain('_local-storage');
+    const storageKeys = [
+      'r2Key',
+      'thumbR2Key',
+      'uploadedBy',
+      'sizeBytes',
+      'thumbSizeBytes',
+      'linkCheck',
+      'lastManualCheckAt',
+      'mimeType',
+      'objectDeleted',
+      'ownerRef',
+      'imageMediaId',
+      'mediaIds',
+      'mediaSeq',
+      'linksSyncedAt',
+    ];
+    for (const c of calls) {
+      const keys = keysOf(c.res.json());
+      for (const k of storageKeys) expect(keys.has(k), `${c.label} has key ${k}`).toBe(false);
     }
   });
 

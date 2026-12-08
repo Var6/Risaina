@@ -338,7 +338,16 @@ describe('personal links', () => {
     expect(res.headers['cache-control']).toBe('private, no-store');
     const body = res.json();
     // stage 5 adds the guest's own answers
-    expect(Object.keys(body).sort()).toEqual(['celebration', 'events', 'guest', 'responses']);
+    // stage 10 adds the cover, gallery and album links
+    expect(Object.keys(body).sort()).toEqual([
+      'albumLinks',
+      'celebration',
+      'cover',
+      'events',
+      'gallery',
+      'guest',
+      'responses',
+    ]);
     expect(body.responses).toEqual([]);
     expect(body.guest).toEqual({ name: 'Kavya', household: 'The Iyer family', partySizeMax: 3 });
     expect(body.celebration).toMatchObject({ slug: c.slug, title: 'Mira & Arjun' });
@@ -506,6 +515,32 @@ describe('reserved event slugs', () => {
     expect(e.slug).toBe('gifts-2');
     const renamed = await req(owner, 'PATCH', `/celebrations/${c.id}/events/${e.id}`, { slug: 'rsvp' });
     expect(renamed.statusCode).toBe(400);
+  });
+
+  it('stage 10: photos and embed (the website’s /{slug}/photos and /{slug}/embed) are never event slugs', async () => {
+    const owner = await register(t.app, 'ReservedWeb');
+    const c = await createCelebration(owner);
+    // derived from the kind: numbered instead
+    const photos = await addEvent(owner, c.id, { kind: 'photos', title: 'Photo walk' });
+    const embed = await addEvent(owner, c.id, { kind: 'embed', title: 'Embed' });
+    expect([photos.slug, embed.slug]).toEqual(['photos-2', 'embed-2']);
+    for (const slug of ['photos', 'embed']) {
+      // explicit on create and on PATCH: the reserved-address error
+      const created = await req(owner, 'POST', `/celebrations/${c.id}/events`, {
+        kind: 'custom',
+        title: 'X',
+        startsAt: '2026-12-20T10:00:00Z',
+        slug,
+      });
+      const renamed = await req(owner, 'PATCH', `/celebrations/${c.id}/events/${photos.id}`, { slug });
+      for (const res of [created, renamed]) {
+        expect(res.statusCode, slug).toBe(400);
+        expect(res.json().error).toMatchObject({
+          code: 'validation_failed',
+          details: [{ path: '/slug', message: 'reserved address' }],
+        });
+      }
+    }
   });
 });
 

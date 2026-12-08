@@ -235,6 +235,24 @@ export const INDEXES: Record<string, IndexDescription[]> = {
   [COLLECTION_NAMES.celebrationMedia]: [
     // a celebration's uploads by album (the current and pending UPI QR), cascade deletes
     { key: { celebrationId: 1, album: 1 }, name: 'celebrationId_album' },
+    // Stage 10: an album in order (gallery, album links, the public page), the album-size limits
+    { key: { celebrationId: 1, album: 1, order: 1 }, name: 'celebrationId_album_order' },
+    // Stage 10: an event's invitation items (event delete, the 6-per-event limit)
+    { key: { celebrationId: 1, eventId: 1 }, name: 'celebrationId_eventId' },
+    // Stage 10: the cleanup worker's abandoned uploads and deferred object deletes
+    { key: { status: 1, createdAt: 1 }, name: 'status_createdAt' },
+    // Stage 10: external links due for a check (the cleanup worker)
+    {
+      key: { 'linkCheck.nextCheckAt': 1 },
+      name: 'linkCheck_nextCheckAt',
+      partialFilterExpression: { kind: 'external' },
+    },
+  ],
+  [COLLECTION_NAMES.linkChecks]: [
+    // one row per URL a site uses; GET /celebrations/:id/link-checks, cascade deletes
+    { key: { celebrationId: 1, urlHash: 1 }, unique: true, name: 'celebrationId_urlHash_unique' },
+    // rows due for a check (the cleanup worker)
+    { key: { nextCheckAt: 1 }, name: 'nextCheckAt' },
   ],
   [COLLECTION_NAMES.webHandoffs]: [
     // POST /auth/web-handoff/exchange looks the code up by its hash; one document per code

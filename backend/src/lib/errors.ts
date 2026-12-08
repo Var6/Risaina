@@ -45,6 +45,10 @@ export type ErrorCode =
   | 'has_pledges'
   | 'pledge_not_pending'
   | 'pledge_withdrawn'
+  | 'media_limit'
+  | 'storage_full'
+  | 'upload_mismatch'
+  | 'invitation_empty'
   | 'internal';
 
 export class AppError extends Error {
@@ -177,5 +181,24 @@ export const errors = {
     new AppError(409, 'pledge_withdrawn', 'The guest withdrew this pledge', {
       details: { status: 'withdrawn' },
     }),
+  /** Stage 10: an album is full (gallery 60, album links 10, invitation items 6 per event). */
+  mediaLimit: (album: string, max: number) =>
+    new AppError(409, 'media_limit', `This album holds at most ${max} items`, { details: { album, max } }),
+  /** Stage 10: the celebration's uploads would pass their storage allowance. */
+  storageFull: (usedBytes: number, limitBytes: number) =>
+    new AppError(
+      409,
+      'storage_full',
+      'There is no room left for more uploads on this site; delete some first',
+      {
+        details: { usedBytes, limitBytes },
+      },
+    ),
+  /** Stage 10: the stored object is not what the upload declared (size, thumb); it was discarded. */
+  uploadMismatch: (message = 'The uploaded file is not what was declared', details?: unknown) =>
+    new AppError(422, 'upload_mismatch', message, { details }),
+  /** Stage 10: an event's own invitation needs at least one ready item. */
+  invitationEmpty: (message = 'Add an image, PDF or link to the invitation first') =>
+    new AppError(409, 'invitation_empty', message),
   internal: (message = 'Internal server error') => new AppError(500, 'internal', message),
 };

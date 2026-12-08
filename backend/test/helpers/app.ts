@@ -11,6 +11,7 @@ import { buildApp } from '../../src/app.js';
 import type { AppContext } from '../../src/app-context.js';
 import { type Env, loadEnv } from '../../src/config/env.js';
 import { type Collections, getCollections, prepareDatabase } from '../../src/db/index.js';
+import type { LinkChecker } from '../../src/lib/link-check.js';
 import { createGoogleVerifier } from '../../src/modules/auth/google.js';
 import {
   type EmailVerificationMail,
@@ -122,7 +123,12 @@ export interface TestAppOptions {
   logger?: Logger;
   /** Sees every route as Fastify registers it (the privacy audit's list of public routes). */
   onRoute?: (route: RouteOptions) => void;
+  /** Stage 10 link checks; defaults to one that answers ok without touching the network. */
+  linkChecker?: LinkChecker;
 }
+
+/** The default test link checker: every link is fine, and nothing leaves the machine. */
+export const OK_LINK_CHECKER: LinkChecker = { check: async () => ({ status: 'ok', httpStatus: 200 }) };
 
 export async function createTestApp(options: TestAppOptions = {}): Promise<TestApp> {
   const mongoUri = inject('mongoUri');
@@ -182,6 +188,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
         : null,
     ...(options.trivia ? { trivia: options.trivia } : {}),
     ...(options.onRoute ? { onRoute: options.onRoute } : {}),
+    linkChecker: options.linkChecker ?? OK_LINK_CHECKER,
     now: clock.now,
     logger,
     version: 'test',

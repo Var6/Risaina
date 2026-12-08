@@ -787,6 +787,10 @@ export const VALIDATORS: Record<string, Document> = {
         // Stage 9, optional (never required); pass the live stage 1 validator as they are.
         contributorVisibility: code,
         lastGiftPushAt: nullableDate,
+        // Stage 10, optional (never required); pass the live stage 1 validator as they are.
+        cover: { bsonType: ['object', 'null'], properties: { mediaId: objectId } },
+        mediaSeq: { bsonType: ['int', 'long', 'double'], minimum: 0 },
+        linksSyncedAt: nullableDate,
       },
     },
   },
@@ -844,6 +848,11 @@ export const VALIDATORS: Record<string, Document> = {
         updatedBy: objectId,
         createdAt: date,
         updatedAt: date,
+        // Stage 10, optional: the event's invitation (mode is a pattern, never an enum).
+        invitation: {
+          bsonType: 'object',
+          properties: { mode: code, mediaIds: { bsonType: 'array', maxItems: 20, items: objectId } },
+        },
       },
     },
   },
@@ -945,6 +954,7 @@ export const VALIDATORS: Record<string, Document> = {
         name: { bsonType: 'string', minLength: 1, maxLength: 120 },
         description: { bsonType: ['string', 'null'], maxLength: 1000 },
         imageUrl: { bsonType: ['string', 'null'], pattern: '^https://', maxLength: 2000 },
+        imageMediaId: nullableObjectId, // stage 10, optional
         productUrl: { bsonType: ['string', 'null'], pattern: '^https://', maxLength: 2000 },
         pricePaise: { bsonType: ['int', 'long', 'double', 'null'], minimum: 0, maximum: 100000000 },
         quantityRequired: { bsonType: ['int', 'long', 'double'], minimum: 1, maximum: 100 },
@@ -1011,6 +1021,7 @@ export const VALIDATORS: Record<string, Document> = {
         title: { bsonType: 'string', minLength: 1, maxLength: 120 },
         description: { bsonType: ['string', 'null'], maxLength: 1000 },
         imageUrl: { bsonType: ['string', 'null'], pattern: '^https://', maxLength: 2000 },
+        imageMediaId: nullableObjectId, // stage 10, optional
         targetPaise: { bsonType: ['int', 'long', 'double', 'null'], minimum: 100 },
         confirmedPaise: { bsonType: ['int', 'long', 'double'], minimum: 0 },
         status: code,
@@ -1062,7 +1073,10 @@ export const VALIDATORS: Record<string, Document> = {
       },
     },
   },
-  // Celebration uploads (stage 7: the UPI QR): a new collection, created at boot with this validator.
+  // Celebration uploads and links (stage 7: the UPI QR; stage 10: cover, gallery, invitations, album
+  // links, registry and goal pictures): created at boot with this validator. The stage 10 fields are all
+  // optional (never required), so production's stored stage 7 validator, which has no
+  // additionalProperties and leaves r2Key optional, accepts external rows and the new fields as they are.
   [COLLECTION_NAMES.celebrationMedia]: {
     $jsonSchema: {
       bsonType: 'object',
@@ -1084,6 +1098,51 @@ export const VALIDATORS: Record<string, Document> = {
         createdAt: date,
         readyAt: nullableDate,
         deletedAt: nullableDate,
+        // stage 10 (optional)
+        url: { bsonType: 'string', pattern: '^https://', maxLength: 2000 },
+        eventId: objectId,
+        ownerRef: objectId,
+        caption: { bsonType: ['string', 'null'], maxLength: 300 },
+        order: { bsonType: ['int', 'long', 'double'], minimum: 0 },
+        width: nullableInt,
+        height: nullableInt,
+        thumbR2Key: {
+          bsonType: 'string',
+          pattern: '^celebrations/[a-f0-9]{24}/[a-z][a-z0-9_]{0,31}/[a-f0-9]{24}\\.thumb\\.[a-z0-9]{1,8}$',
+        },
+        thumbMimeType: { bsonType: 'string', pattern: '^[a-z]+/[a-z0-9.+-]+$' },
+        thumbSizeBytes: { bsonType: ['int', 'long', 'double'], minimum: 0 },
+        linkCheck: {
+          bsonType: 'object',
+          required: ['status', 'nextCheckAt'],
+          properties: {
+            status: code,
+            httpStatus: nullableInt,
+            checkedAt: nullableDate,
+            nextCheckAt: date,
+          },
+        },
+        lastManualCheckAt: date,
+        updatedAt: date,
+      },
+    },
+  },
+  // Link checks of the external URLs a site uses outside celebrationMedia (stage 10): a new collection,
+  // created at boot with this validator. Patterns only, no enums and no additionalProperties.
+  [COLLECTION_NAMES.linkChecks]: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: ['celebrationId', 'urlHash', 'url', 'status', 'nextCheckAt', 'createdAt'],
+      properties: {
+        celebrationId: objectId,
+        urlHash: { bsonType: 'string', pattern: '^[a-f0-9]{64}$' },
+        url: { bsonType: 'string', pattern: '^https://', maxLength: 2000 },
+        image: bool,
+        status: code,
+        httpStatus: nullableInt,
+        checkedAt: nullableDate,
+        nextCheckAt: date,
+        createdAt: date,
       },
     },
   },

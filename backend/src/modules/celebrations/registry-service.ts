@@ -15,6 +15,8 @@ import {
   toReservationDto,
 } from './dto.js';
 import { GuestRepo } from './guest-repo.js';
+import { siteLinksOf } from './media-service.js';
+import { deleteMediaObjects, discardMedia, markDeleted } from './media-store.js';
 import {
   blankToNull,
   findPersonalGuest,
@@ -22,6 +24,7 @@ import {
   honeypotFilled,
   identifyPublicGuest,
 } from './public-guest.js';
+import { publicPictureUrls } from './public-media.js';
 import { encodeReservationCursor, RegistryRepo } from './registry-repo.js';
 import {
   type CreateItemInput,
@@ -102,7 +105,14 @@ export class RegistryService {
   async publicList(slug: string): Promise<{ items: PublicRegistryItemDto[] }> {
     const celebration = await this.site(slug);
     const items = await this.repo.listVisibleItems(celebration._id);
-    return { items: items.map(toPublicRegistryItemDto) };
+    // Stage 10: an uploaded picture as a signed URL; an external one left out when its link is bad.
+    const pictures = await publicPictureUrls(this.ctx, celebration._id, 'registry', items);
+    return {
+      items: items.map((i) => ({
+        ...toPublicRegistryItemDto(i),
+        imageUrl: pictures.get(i._id.toHexString()) ?? null,
+      })),
+    };
   }
 
   /**
@@ -263,6 +273,7 @@ export class RegistryService {
       updatedAt: now,
     };
     await this.repo.insertItem(doc);
+    if (doc.imageUrl || doc.productUrl) siteLinksOf(this.ctx).syncSoon(celebration._id);
     return { item: toRegistryItemDto(doc) };
   }
 
@@ -290,6 +301,8 @@ export class RegistryService {
       if (patch.name !== undefined) set.name = patch.name;
       if (patch.description !== undefined) set.description = blankToNull(patch.description);
       if (patch.imageUrl !== undefined) set.imageUrl = blankToNull(patch.imageUrl);
+      // Stage 10: a picture is an upload or a URL, never both; a new URL replaces the upload.
+      if (set.imageUrl) set.imageMediaId = null;
       if (patch.productUrl !== undefined) set.productUrl = blankToNull(patch.productUrl);
       if (patch.pricePaise !== undefined) set.pricePaise = patch.pricePaise;
       if (patch.quantityRequired !== undefined) set.quantityRequired = patch.quantityRequired;
@@ -301,7 +314,10 @@ export class RegistryService {
         set,
         patch.quantityRequired,
       );
-      if (updated) return { item: toRegistryItemDto(updated) };
+      if (updated) {
+        await this.afterPictureChange(celebration._id, updated._id, set.imageUrl, patch);
+        return { item: toRegistryItemDto(updated) };
+      }
       // Changed meanwhile (an edit, a reservation, a delete): the checks above run again on fresh state.
     }
     throw errors.conflict('The gift is being changed at the same time; try again');
@@ -313,7 +329,7 @@ export class RegistryService {
    */
   async deleteItem(userId: string, id: ObjectId, itemId: ObjectId, force: boolean): Promise<void> {
     const { celebration } = await this.access.require(userId, id);
-    await this.transaction(async (session) => {
+    const pictures = await this.transaction(async (session) => {
       const item = await this.repo.findItem(itemId, celebration._id, session);
       if (!item) throw errors.notFound('Gift');
       const active = await this.repo.activeForItem(item._id, session);
@@ -325,7 +341,38 @@ export class RegistryService {
       }
       await this.repo.deleteForItem(item._id, celebration._id, session);
       await this.repo.deleteItem(item._id, celebration._id, session);
+      // Stage 10: its uploaded picture goes with it (the object after the commit).
+      return markDeleted(
+        this.ctx.db,
+        { celebrationId: celebration._id, album: 'registry', ownerRef: item._id },
+        this.ctx.now(),
+        session,
+      );
     });
+    await deleteMediaObjects(this.mediaStore(), pictures);
+    siteLinksOf(this.ctx).syncSoon(celebration._id);
+  }
+
+  private mediaStore() {
+    return { db: this.ctx.db, storage: this.ctx.storage, logger: this.ctx.logger, now: this.ctx.now };
+  }
+
+  /** After a PATCH: a new image URL removes the uploaded picture; changed URLs are listed and checked. */
+  private async afterPictureChange(
+    celebrationId: ObjectId,
+    itemId: ObjectId,
+    newImageUrl: string | null | undefined,
+    patch: PatchItemInput,
+  ): Promise<void> {
+    if (newImageUrl) {
+      const uploads = await this.ctx.db.celebrationMedia
+        .find({ celebrationId, album: 'registry', ownerRef: itemId, status: { $ne: 'deleted' } })
+        .toArray();
+      await discardMedia(this.mediaStore(), uploads);
+    }
+    if (patch.imageUrl !== undefined || patch.productUrl !== undefined) {
+      siteLinksOf(this.ctx).syncSoon(celebrationId);
+    }
   }
 
   /** `itemIds` must name every item exactly once (400 otherwise); each item's order becomes its index. */

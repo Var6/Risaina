@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IdString, IsoDateTime, IsoDateTimeNullable } from '../shared/schemas.js';
+import { PublicSiteMediaFields } from './media-schemas.js';
 import { PublicRsvp, Rsvp } from './rsvp-schemas.js';
 import { CelebrationExport, MAX_EVENTS_PER_CELEBRATION, PublicCelebration, PublicEvent } from './schemas.js';
 
@@ -157,4 +158,5 @@ export const PersonalInvitationResponse = z.object({
   responses: z
     .array(PublicRsvp)
     .meta({ description: "The guest's own answers for these events, in the site's order (stage 5)" }),
+  ...PublicSiteMediaFields,
 });

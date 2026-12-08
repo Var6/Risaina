@@ -756,6 +756,14 @@ export interface CelebrationDoc {
   // Stage 9: when the couple's phones were last told about a new pledge (the content-free push). Set
   // with a conditional update, so at most one push goes out per celebration per 10 minutes. Never in a DTO.
   lastGiftPushAt?: Date | null;
+  // Stage 10: the cover photo, a ready celebrationMedia row with album 'cover'. Absent or null: the
+  // template's own artwork. Set by completing or adding a cover item (version + 1).
+  cover?: { mediaId: ObjectId } | null;
+  // Stage 10: +1 inside every media write transaction, so two concurrent uploads conflict and their
+  // limit checks (album sizes, storage) run one after the other. Never in a DTO.
+  mediaSeq?: number;
+  // Stage 10: when the site's external links were last listed into linkChecks. Never in a DTO.
+  linksSyncedAt?: Date | null;
 }
 
 /**
@@ -801,6 +809,15 @@ export interface CelebrationEventDoc {
   updatedBy: ObjectId;
   createdAt: Date;
   updatedAt: Date;
+  // Stage 10: the event's invitation. Absent reads as { mode: 'template', mediaIds: [] }. mode is a
+  // PATCH field ('template' | 'media'); mediaIds follows the ready invitation items' album order and is
+  // kept in sync by the media routes (not a PATCH field, so it does not change version).
+  invitation?: CelebrationInvitation;
+}
+
+export interface CelebrationInvitation {
+  mode: string; // 'template' | 'media' (plain string in the validator)
+  mediaIds: ObjectId[]; // <= 6 celebrationMedia rows with album 'invitation' and this eventId
 }
 
 /**
@@ -882,7 +899,10 @@ export interface RegistryItemDoc {
   celebrationId: ObjectId;
   name: string; // 1–120
   description: string | null; // ≤ 1000
-  imageUrl: string | null; // https only; an external link, never downloaded (uploads: stage 10)
+  imageUrl: string | null; // https only; an external link, never downloaded
+  // Stage 10: an uploaded picture (celebrationMedia album 'registry'). Never set together with imageUrl:
+  // setting one clears the other. Absent reads as null.
+  imageMediaId?: ObjectId | null;
   productUrl: string | null; // https only
   pricePaise: number | null; // integer, 0 to 10,00,00,000
   quantityRequired: number; // 1–100, never below quantityReserved
@@ -927,25 +947,69 @@ export interface ReservationDoc {
 export type CelebrationMediaStatus = 'pending' | 'ready' | 'deleted';
 
 /**
- * A file uploaded for a celebration (stage 7: only the couple's UPI QR, album 'upi_qr'). Not the
- * couple-scoped `media` collection: a celebration belongs to one account, not to a couple. The object
- * lives in R2 at `celebrations/{celebrationId}/{album}/{_id}.{ext}`; public pages get signed GET URLs.
+ * A picture, PDF or link of a celebration. Not the couple-scoped `media` collection: a celebration
+ * belongs to one account, not to a couple.
+ * - Stage 7: the couple's UPI QR (album 'upi_qr').
+ * - Stage 10: cover, gallery, invitation, album links, registry and goal pictures. `kind: 'upload'`
+ *   rows live in R2 at `celebrations/{celebrationId}/{album}/{_id}.{ext}` (thumb: `{_id}.thumb.{ext}`)
+ *   and public pages get signed GET URLs. `kind: 'external'` rows store an https URL that is never
+ *   downloaded; a link check reads only its status and headers.
+ * Every stage 10 field is optional, so the stage 7 validator in production accepts them as they are.
  */
 export interface CelebrationMediaDoc {
   _id: ObjectId;
   celebrationId: ObjectId;
-  kind: string; // 'upload' (later 'external')
-  type: string; // 'image' (later 'pdf')
-  album: string; // 'upi_qr' (later cover, invitation, gallery, …)
-  r2Key: string;
-  mimeType: string; // image/png | image/jpeg | image/webp
-  sizeBytes: number; // declared at upload, checked on complete (≤ 2 MB)
+  kind: string; // 'upload' | 'external'
+  type: string; // 'image' | 'pdf' (invitations only) | 'link' (external pages)
+  album: string; // 'upi_qr' | 'cover' | 'gallery' | 'invitation' | 'album_link' | 'registry' | 'goal'
+  r2Key?: string; // uploads only
+  mimeType?: string; // uploads only: image/png | image/jpeg | image/webp | application/pdf
+  sizeBytes?: number; // uploads only: declared at upload, checked on complete
   status: CelebrationMediaStatus; // plain string in the validator
   uploadedBy: ObjectId;
-  objectDeleted: boolean; // false while the storage object may still exist
+  objectDeleted: boolean; // false while a storage object (or thumb) may still exist
   createdAt: Date;
   readyAt: Date | null;
   deletedAt: Date | null;
+  // --- stage 10 (all optional) ---
+  url?: string; // external only: https, <= 2000
+  eventId?: ObjectId; // invitation items only
+  ownerRef?: ObjectId; // the registry item or gift goal (albums 'registry' and 'goal')
+  caption?: string | null; // <= 300
+  order?: number; // position in its album (per event for invitations); set when it becomes ready
+  width?: number | null; // from the browser, for layout
+  height?: number | null;
+  thumbR2Key?: string; // the browser-made thumbnail (long edge <= 640 px)
+  thumbMimeType?: string;
+  thumbSizeBytes?: number;
+  linkCheck?: MediaLinkCheck; // external only
+  lastManualCheckAt?: Date; // POST .../check: at most one per item per minute
+  updatedAt?: Date;
+}
+
+export interface MediaLinkCheck {
+  status: string; // 'ok' | 'broken' | 'not_image' | 'blocked' | 'unchecked'
+  httpStatus: number | null;
+  checkedAt: Date | null;
+  nextCheckAt: Date;
+}
+
+/**
+ * Stage 10: the link check of an external URL a site uses outside celebrationMedia (registry imageUrl
+ * and productUrl, goal imageUrl, venue mapUrl). Unique per {celebrationId, urlHash}. The cleanup worker
+ * re-checks each at most once per 24 h and removes rows for URLs the site no longer uses.
+ */
+export interface LinkCheckDoc {
+  _id: ObjectId;
+  celebrationId: ObjectId;
+  urlHash: string; // SHA-256 (hex) of url
+  url: string;
+  image: boolean; // used as a picture somewhere (then a non-image content-type is 'not_image')
+  status: string; // as MediaLinkCheck.status
+  httpStatus: number | null;
+  checkedAt: Date | null;
+  nextCheckAt: Date;
+  createdAt: Date;
 }
 
 export const GIFT_GOAL_STATUSES = ['active', 'closed', 'hidden'] as const;
@@ -964,6 +1028,8 @@ export interface GiftGoalDoc {
   title: string; // 1–120
   description: string | null; // ≤ 1000
   imageUrl: string | null; // https only; an external link, never downloaded
+  // Stage 10: an uploaded picture (celebrationMedia album 'goal'); never together with imageUrl.
+  imageMediaId?: ObjectId | null;
   targetPaise: number | null; // integer ≥ 100
   confirmedPaise: number; // ≥ 0
   status: GiftGoalStatus; // plain string in the validator

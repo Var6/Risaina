@@ -131,6 +131,11 @@ export const GiftGoal = z
     title: z.string(),
     description: z.string().nullable(),
     imageUrl: z.string().nullable(),
+    imageMediaId: IdString.nullable().meta({
+      description:
+        'Stage 10: an uploaded picture (GET media?album=goal, ownerRef = this goal). Never set together with ' +
+        'imageUrl: setting one clears the other',
+    }),
     targetPaise: z.number().int().nullable(),
     confirmedPaise: z
       .number()

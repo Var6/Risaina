@@ -6,6 +6,7 @@ import { errors } from '../../lib/errors.js';
 import { newId } from '../../lib/ids.js';
 import { CelebrationAccess } from './access.js';
 import { UPI_QR_CONTENT_TYPES, UPI_QR_MAX_BYTES, UPI_QR_URL_TTL_SECONDS } from './gift-schemas.js';
+import { discardMedia } from './media-store.js';
 import type { CelebrationDto } from './schemas.js';
 import { CelebrationService } from './service.js';
 
@@ -58,13 +59,14 @@ export class UpiQrService {
     for (const m of pending) await this.discard(m);
 
     const mediaId = newId();
+    const r2Key = `celebrations/${celebration._id.toHexString()}/${ALBUM}/${mediaId.toHexString()}.${EXT[contentType]}`;
     const doc: CelebrationMediaDoc = {
       _id: mediaId,
       celebrationId: celebration._id,
       kind: 'upload',
       type: 'image',
       album: ALBUM,
-      r2Key: `celebrations/${celebration._id.toHexString()}/${ALBUM}/${mediaId.toHexString()}.${EXT[contentType]}`,
+      r2Key,
       mimeType: contentType,
       sizeBytes: input.size,
       status: 'pending',
@@ -76,9 +78,9 @@ export class UpiQrService {
     };
     await this.ctx.db.celebrationMedia.insertOne(doc);
     const presigned = await this.ctx.storage.presignUpload(
-      doc.r2Key,
-      doc.mimeType,
-      doc.sizeBytes,
+      r2Key,
+      contentType,
+      input.size,
       this.ctx.env.media.uploadUrlTtlSeconds,
     );
     return {
@@ -116,6 +118,7 @@ export class UpiQrService {
       throw errors.notFound('QR upload');
     }
 
+    if (!media.r2Key) throw errors.notFound('QR upload');
     const head = await this.ctx.storage.head(media.r2Key);
     if (!head) throw errors.mediaNotReady('The QR image has not been uploaded yet');
     if (head.sizeBytes > UPI_QR_MAX_BYTES) {
@@ -200,30 +203,21 @@ export class UpiQrService {
     return this.ctx.db.celebrationMedia.findOne({
       _id: qrId,
       celebrationId: celebration._id,
+      album: ALBUM,
       status: 'ready',
     });
   }
 
   private async signed(media: CelebrationMediaDoc): Promise<UpiQrDto> {
-    const s = await this.ctx.storage.presignDownload(media.r2Key, UPI_QR_URL_TTL_SECONDS);
+    const s = await this.ctx.storage.presignDownload(media.r2Key!, UPI_QR_URL_TTL_SECONDS);
     return { mediaId: media._id.toHexString(), url: s.url, expiresAt: s.expiresAt.toISOString() };
   }
 
-  /** Marks the row deleted and removes the object (a failed delete is logged; the row says so). */
+  /** Marks the row deleted and removes the object (a failed delete is logged; the cleanup worker retries). */
   private async discard(media: CelebrationMediaDoc): Promise<void> {
-    let objectDeleted = false;
-    try {
-      await this.ctx.storage.delete(media.r2Key);
-      objectDeleted = true;
-    } catch (err) {
-      this.ctx.logger.warn(
-        { mediaId: media._id.toHexString(), err: (err as Error).message },
-        'celebration media: storage delete failed',
-      );
-    }
-    await this.ctx.db.celebrationMedia.updateOne(
-      { _id: media._id },
-      { $set: { status: 'deleted', deletedAt: this.ctx.now(), objectDeleted } },
+    await discardMedia(
+      { db: this.ctx.db, storage: this.ctx.storage, logger: this.ctx.logger, now: this.ctx.now },
+      [media],
     );
   }
 }

@@ -12,6 +12,7 @@ import { isoOrNull } from '../../lib/time.js';
 import type { CelebrationRole } from './access.js';
 import type { GiftGoalDto, PledgeDto, PublicGiftGoalDto, PublicPledgeDto } from './gift-schemas.js';
 import type { GuestDto } from './guest-schemas.js';
+import type { PublicInvitationDto } from './media-schemas.js';
 import type {
   PublicRegistryItemDto,
   PublicReservationDto,
@@ -48,6 +49,7 @@ export function toCelebrationDto(c: CelebrationDoc, role: CelebrationRole): Cele
       qrMediaId: c.upi?.qrMediaId?.toHexString() ?? null,
     },
     contributorVisibility: c.contributorVisibility ?? CONTRIBUTOR_VISIBILITY,
+    cover: c.cover?.mediaId ? { mediaId: c.cover.mediaId.toHexString() } : null,
     timeZone: c.timeZone,
     publishedAt: isoOrNull(c.publishedAt),
     version: c.version,
@@ -61,6 +63,10 @@ export function toCelebrationEventDto(e: CelebrationEventDoc): CelebrationEventD
     id: e._id.toHexString(),
     celebrationId: e.celebrationId.toHexString(),
     ...publicEventFields(e),
+    invitation: {
+      mode: e.invitation?.mode ?? 'template',
+      mediaIds: (e.invitation?.mediaIds ?? []).map((m) => m.toHexString()),
+    },
     order: e.order,
     version: e.version,
     createdAt: e.createdAt.toISOString(),
@@ -118,11 +124,12 @@ export function toPublicGuestDto(g: GuestDoc): {
   return { name: g.name, household: g.household ?? null, partySizeMax: g.partySizeMax };
 }
 
-export function toPublicEventDto(e: CelebrationEventDoc): PublicEventDto {
-  return publicEventFields(e);
+/** A public event with its invitation (stage 10: loadPublicSiteMedia builds it, signed URLs included). */
+export function toPublicEventDto(e: CelebrationEventDoc, invitation: PublicInvitationDto): PublicEventDto {
+  return { ...publicEventFields(e), invitation };
 }
 
-function publicEventFields(e: CelebrationEventDoc): PublicEventDto {
+function publicEventFields(e: CelebrationEventDoc): Omit<PublicEventDto, 'invitation'> {
   return {
     slug: e.slug,
     kind: e.kind,
@@ -190,6 +197,7 @@ export function toRegistryItemDto(i: RegistryItemDoc): RegistryItemDto {
     name: i.name,
     description: i.description ?? null,
     imageUrl: i.imageUrl ?? null,
+    imageMediaId: i.imageMediaId?.toHexString() ?? null,
     productUrl: i.productUrl ?? null,
     pricePaise: i.pricePaise ?? null,
     quantityRequired: i.quantityRequired,
@@ -258,6 +266,7 @@ export function toGiftGoalDto(g: GiftGoalDoc): GiftGoalDto {
     title: g.title,
     description: g.description ?? null,
     imageUrl: g.imageUrl ?? null,
+    imageMediaId: g.imageMediaId?.toHexString() ?? null,
     targetPaise: g.targetPaise ?? null,
     confirmedPaise: g.confirmedPaise,
     status: g.status,

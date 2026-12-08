@@ -2,6 +2,8 @@ import type { ObjectId } from 'mongodb';
 import type { Logger } from 'pino';
 import type { Collections } from '../db/collections.js';
 import type { Clock } from '../lib/time.js';
+import type { LinkRunReport } from '../modules/celebrations/link-check-service.js';
+import { deleteMediaObjects, discardMedia } from '../modules/celebrations/media-store.js';
 import { CouplePurger, UNLINKED_EVENT_RETENTION_MS } from '../modules/couples/purge.js';
 import type { StorageService } from '../services/storage/types.js';
 
@@ -12,6 +14,8 @@ export interface CleanupOptions {
   viewOnceUrlTtlSeconds?: number;
   /** Unopened view-once photos are purged this many days after they were sent (default 7). */
   viewOnceUnopenedDays?: number;
+  /** Stage 10: the site link checks (SiteLinkService.runDue); omitted, no links are checked. */
+  linkChecks?: { runDue(): Promise<LinkRunReport> };
 }
 
 /** Grace after the open URL's expiry before its object is deleted (clock skew, slow downloads). */
@@ -35,6 +39,14 @@ export interface CleanupReport {
   passwordResetsPurged: number;
   /** Device rows of an old install that no longer acks pushes while the user's other phone does. */
   deadDevicesPruned: number;
+  /** Stage 10: celebration uploads (every album) left pending for N hours, discarded with their objects. */
+  celebrationUploadsAbandoned: number;
+  /** Stage 10: deferred deletes of celebration objects (and thumbs) that failed before. */
+  celebrationObjectsDeleted: number;
+  /** Stage 10: sites whose external links were listed again (rows of unused URLs removed). */
+  linkSitesSynced: number;
+  /** Stage 10: external links checked (at most 25 per tick, 4 at a time). */
+  linksChecked: number;
 }
 
 /**
@@ -99,6 +111,10 @@ export class CleanupWorker {
       sessionsPurged: 0,
       passwordResetsPurged: 0,
       deadDevicesPruned: 0,
+      celebrationUploadsAbandoned: 0,
+      celebrationObjectsDeleted: 0,
+      linkSitesSynced: 0,
+      linksChecked: 0,
     };
 
     // 1. abandoned pending uploads → deleted (object removed if it was partially uploaded)
@@ -215,6 +231,28 @@ export class CleanupWorker {
 
     // 5. device rows of an old install (reinstall / cleared data made a new deviceId)
     report.deadDevicesPruned = await this.pruneDeadDuplicateDevices(now);
+
+    // 6. celebration media (stage 10, every album): uploads pending for N hours are discarded with their
+    // objects, and earlier object deletes that failed are tried again.
+    const store = { db: this.db, storage: this.storage, logger: this.logger, now: this.now };
+    const abandonedCelebration = await this.db.celebrationMedia
+      .find({ status: 'pending', createdAt: { $lt: cutoff } })
+      .limit(200)
+      .toArray();
+    await discardMedia(store, abandonedCelebration);
+    report.celebrationUploadsAbandoned = abandonedCelebration.length;
+    const celebrationDeletes = await this.db.celebrationMedia
+      .find({ status: 'deleted', objectDeleted: false })
+      .limit(200)
+      .toArray();
+    report.celebrationObjectsDeleted = await deleteMediaObjects(store, celebrationDeletes);
+
+    // 7. site link checks (stage 10): each external link at most once per 24 h, 25 per tick, 4 at a time.
+    if (this.opts.linkChecks) {
+      const links = await this.opts.linkChecks.runDue();
+      report.linkSitesSynced = links.linkSitesSynced;
+      report.linksChecked = links.linksChecked;
+    }
 
     return report;
   }
