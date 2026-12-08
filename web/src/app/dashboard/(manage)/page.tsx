@@ -4,7 +4,7 @@ import { StatusBadge } from '@/components/dashboard/StatusBadge';
 import { friendlyError } from '@/lib/errors';
 import { getMe, listCelebrations } from '@/lib/server/data';
 import { siteHost } from '@/lib/site';
-import styles from './dashboard.module.css';
+import styles from '@/app/dashboard/dashboard.module.css';
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [res, me, params] = await Promise.all([listCelebrations(), getMe(), searchParams]);
