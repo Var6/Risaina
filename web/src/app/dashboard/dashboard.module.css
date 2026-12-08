@@ -824,6 +824,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* The name on its own line, the API's summary under it. */
+.activityWho {
+  display: block;
+  font-weight: 600;
+}
 .activityTime {
   font-size: 0.85rem;
   color: var(--text-muted);

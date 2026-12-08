@@ -66,7 +66,9 @@ export interface Overview {
   site: OverviewSite;
   guests: OverviewGuests;
   rsvp: OverviewRsvp;
+  /** null when the registry is off and has no gifts. */
   registry: OverviewRegistry | null;
+  /** null when money gifts are off and no guest ever recorded one. */
   money: OverviewMoney | null;
   recent: RecentItem[];
 }
@@ -84,9 +86,11 @@ const isoOrNull = (v: unknown): string | null => (typeof v === 'string' && !Numb
 
 function normalizeSite(raw: unknown): OverviewSite | null {
   if (!isObj(raw)) return null;
-  const status = raw.status === 'published' || raw.status === 'draft' || raw.status === 'archived' ? raw.status : null;
+  if (typeof raw.status !== 'string') return null;
+  // A status a newer server adds is read as "not published", so nothing claims the site is live.
+  const status: CelebrationStatus = raw.status === 'published' || raw.status === 'archived' ? raw.status : 'draft';
   const eventsCount = count(raw.eventsCount);
-  if (!status || eventsCount === null) return null;
+  if (eventsCount === null) return null;
   const next = isObj(raw.nextEvent) ? raw.nextEvent : null;
   const nextTitle = next ? text(next.title, 120) : null;
   const nextAt = next ? isoOrNull(next.startsAt) : null;
@@ -467,19 +471,26 @@ export const RECENT_KINDS: Record<RecentType, string> = {
 };
 
 const FALLBACK_SUMMARY: Record<RecentType, string> = {
-  rsvp: 'replied',
-  reservation: 'reserved a gift',
-  pledge: 'recorded a money gift',
+  rsvp: 'Replied',
+  reservation: 'Reserved a gift',
+  pledge: 'Recorded a money gift',
 };
 
 /**
- * One line of recent activity: who did what, from the API's own summary ("replied: attending the Sangeet").
- * A guest without a name reads "A guest".
+ * One item of recent activity: who, and what from the API's own one-line summary ("The wedding: attending
+ * (2 people)", "Reserved 2 × Toaster", "₹1,100 to Honeymoon (waiting for you to confirm)"). A guest without a
+ * name (deleted since) reads "A guest".
  */
-export function recentLabel(item: Pick<RecentItem, 'type' | 'guestName' | 'summary'>): { icon: string; kind: string; text: string } {
-  const who = item.guestName?.trim() || 'A guest';
-  const summary = item.summary.trim() || FALLBACK_SUMMARY[item.type];
-  // A summary that already starts with the name ("Asha replied") is used as it is.
-  const text = summary.toLowerCase().startsWith(who.toLowerCase()) ? summary : `${who} ${summary}`;
-  return { icon: RECENT_ICONS[item.type], kind: RECENT_KINDS[item.type], text };
+export function recentLabel(item: Pick<RecentItem, 'type' | 'guestName' | 'summary'>): {
+  icon: string;
+  kind: string;
+  who: string;
+  text: string;
+} {
+  return {
+    icon: RECENT_ICONS[item.type],
+    kind: RECENT_KINDS[item.type],
+    who: item.guestName?.trim() || 'A guest',
+    text: item.summary.trim() || FALLBACK_SUMMARY[item.type],
+  };
 }

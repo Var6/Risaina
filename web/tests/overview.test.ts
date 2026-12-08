@@ -51,9 +51,9 @@ const wire = {
   registry: { enabled: true, items: 14, totalRequired: 20, totalReserved: 12, totalDelivered: 4 },
   money: { enabled: true, upiReady: true, confirmedPaise: 12_500_000, pendingCount: 3, pendingPaise: 1_500_000 },
   recent: [
-    { type: 'rsvp', at: '2026-12-08T09:00:00.000Z', guestName: 'Asha Mehta', summary: 'replied: attending the Sangeet' },
-    { type: 'pledge', at: '2026-12-08T10:00:00.000Z', guestName: 'Ravi', summary: 'recorded ₹5,001 for Honeymoon' },
-    { type: 'reservation', at: '2026-12-07T18:00:00.000Z', guestName: null, summary: 'reserved Dinner set' },
+    { type: 'rsvp', at: '2026-12-08T09:00:00.000Z', guestName: 'Asha Mehta', summary: 'Sangeet: attending (4 people)' },
+    { type: 'pledge', at: '2026-12-08T10:00:00.000Z', guestName: 'Ravi', summary: '₹5,001 to Honeymoon (waiting for you to confirm)' },
+    { type: 'reservation', at: '2026-12-07T18:00:00.000Z', guestName: null, summary: 'Reserved 1 × Dinner set' },
   ],
 };
 
@@ -101,7 +101,12 @@ describe('normalizeOverview', () => {
     expect(o.recent).toEqual([{ type: 'rsvp', at: '2026-12-08T09:00:00.000Z', guestName: null, summary: '' }]);
   });
 
-  it('keeps registry and money null when the API sends null', () => {
+  it('reads a status a newer server adds as not published, so nothing claims the site is live', () => {
+    expect(normalizeOverview({ ...wire, site: { ...wire.site, status: 'scheduled' } })?.site.status).toBe('draft');
+    expect(normalizeOverview({ ...wire, site: { ...wire.site, status: 'archived' } })?.site.status).toBe('archived');
+  });
+
+  it('keeps registry and money null when the API sends null (off and never used)', () => {
     const o = normalizeOverview({ ...wire, registry: null, money: null })!;
     expect(o.registry).toBeNull();
     expect(o.money).toBeNull();
@@ -124,7 +129,7 @@ describe('normalizeOverview', () => {
     expect(normalizeOverview('nope')).toBeNull();
     expect(normalizeOverview([])).toBeNull();
     expect(normalizeOverview({})).toBeNull();
-    expect(normalizeOverview({ ...wire, site: { ...wire.site, status: 'live' } })).toBeNull();
+    expect(normalizeOverview({ ...wire, site: { ...wire.site, status: 7 } })).toBeNull();
     expect(normalizeOverview({ ...wire, guests: null })).toBeNull();
     expect(normalizeOverview({ ...wire, rsvp: { responded: 'many' } })).toBeNull();
   });
@@ -451,36 +456,39 @@ describe('nextSteps', () => {
 // --- recent activity -----------------------------------------------------------------------------------
 
 describe('recentLabel', () => {
-  it('gives each kind its own icon and a word for screen readers', () => {
-    expect(recentLabel({ type: 'rsvp', guestName: 'Asha', summary: 'replied: attending the Sangeet' })).toEqual({
+  it('gives each kind its own icon, a word for screen readers, the guest and the API’s summary', () => {
+    expect(recentLabel({ type: 'rsvp', guestName: 'Asha', summary: 'The wedding: attending (2 people)' })).toEqual({
       icon: RECENT_ICONS.rsvp,
       kind: 'Reply',
-      text: 'Asha replied: attending the Sangeet',
+      who: 'Asha',
+      text: 'The wedding: attending (2 people)',
     });
-    expect(recentLabel({ type: 'reservation', guestName: 'Ravi', summary: 'reserved Dinner set' })).toEqual({
+    expect(recentLabel({ type: 'reservation', guestName: 'Ravi', summary: 'Reserved 2 × Toaster' })).toEqual({
       icon: '🎁',
       kind: 'Registry',
-      text: 'Ravi reserved Dinner set',
+      who: 'Ravi',
+      text: 'Reserved 2 × Toaster',
     });
-    expect(recentLabel({ type: 'pledge', guestName: 'Meera', summary: 'recorded a money gift of ₹5,001' })).toEqual({
+    expect(recentLabel({ type: 'pledge', guestName: 'Meera', summary: '₹1,100 to Honeymoon (waiting for you to confirm)' })).toEqual({
       icon: '💝',
       kind: 'Money gift',
-      text: 'Meera recorded a money gift of ₹5,001',
+      who: 'Meera',
+      text: '₹1,100 to Honeymoon (waiting for you to confirm)',
     });
   });
 
-  it('says "A guest" when there is no name', () => {
-    expect(recentLabel({ type: 'rsvp', guestName: null, summary: 'replied' }).text).toBe('A guest replied');
-    expect(recentLabel({ type: 'rsvp', guestName: '   ', summary: 'replied' }).text).toBe('A guest replied');
+  it('says "A guest" when there is no name (the guest was deleted)', () => {
+    expect(recentLabel({ type: 'rsvp', guestName: null, summary: 'Haldi: not coming' }).who).toBe('A guest');
+    expect(recentLabel({ type: 'rsvp', guestName: '   ', summary: 'Haldi: maybe' }).who).toBe('A guest');
   });
 
-  it('does not repeat a name the summary already starts with', () => {
-    expect(recentLabel({ type: 'rsvp', guestName: 'Asha', summary: 'Asha replied: not coming' }).text).toBe('Asha replied: not coming');
+  it('trims names and summaries', () => {
+    expect(recentLabel({ type: 'rsvp', guestName: '  Asha ', summary: ' Haldi: maybe ' })).toMatchObject({ who: 'Asha', text: 'Haldi: maybe' });
   });
 
   it('has words of its own when the summary is empty', () => {
-    expect(recentLabel({ type: 'rsvp', guestName: 'Asha', summary: '' }).text).toBe('Asha replied');
-    expect(recentLabel({ type: 'reservation', guestName: 'Asha', summary: '' }).text).toBe('Asha reserved a gift');
-    expect(recentLabel({ type: 'pledge', guestName: 'Asha', summary: '' }).text).toBe('Asha recorded a money gift');
+    expect(recentLabel({ type: 'rsvp', guestName: 'Asha', summary: '' }).text).toBe('Replied');
+    expect(recentLabel({ type: 'reservation', guestName: 'Asha', summary: '' }).text).toBe('Reserved a gift');
+    expect(recentLabel({ type: 'pledge', guestName: 'Asha', summary: '' }).text).toBe('Recorded a money gift');
   });
 });

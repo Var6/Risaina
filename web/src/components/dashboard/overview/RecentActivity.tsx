@@ -30,7 +30,11 @@ export function RecentActivity({ items }: { items: RecentItem[] }) {
                 <span className={styles.activityIcon} role="img" aria-label={label.kind}>
                   {label.icon}
                 </span>
-                <span className={styles.activityText}>{label.text}</span>
+                <span className={styles.activityText}>
+                  <strong className={styles.activityWho}>{label.who}</strong>
+                  <span className="visually-hidden">, </span>
+                  {label.text}
+                </span>
                 <time dateTime={item.at} className={styles.activityTime}>
                   {now === null ? '' : timeAgo(item.at, now)}
                 </time>
