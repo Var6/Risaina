@@ -15,14 +15,24 @@ interface Props {
   celebrationSlug: string;
   timeZone: string;
   event?: CelebrationEvent;
+  /**
+   * The event's version after a change made beside this form (stage 10: the invitation section saves on its own).
+   * Only that one field changed, so the form's own edits stay valid and its next Save uses this version.
+   */
+  latestVersion?: number;
 }
 
-export function EventForm({ celebrationId, celebrationSlug, timeZone, event }: Props) {
+export function EventForm({ celebrationId, celebrationSlug, timeZone, event, latestVersion }: Props) {
   const id = useId();
   const router = useRouter();
   const editing = Boolean(event);
   const [values, setValues] = useState<EventFormValues>(() => (event ? valuesFromEvent(event, timeZone) : emptyValues()));
   const [version, setVersion] = useState(event?.version);
+  const [seenLatest, setSeenLatest] = useState(latestVersion);
+  if (latestVersion !== seenLatest) {
+    setSeenLatest(latestVersion);
+    if (latestVersion !== undefined) setVersion(latestVersion);
+  }
   const [problem, setProblem] = useState<{ field: string; message: string } | null>(null);
   const [error, setError] = useState<{ code: string; message: string; latest?: CelebrationEvent } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);

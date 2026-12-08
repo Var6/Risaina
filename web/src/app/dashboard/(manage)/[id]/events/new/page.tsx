@@ -30,6 +30,7 @@ export default async function NewEventPage({ params }: { params: Promise<{ id: s
         <h1 style={{ fontSize: 'clamp(2rem, 5vw, 2.6rem)' }}>
           Add an <em>event</em>
         </h1>
+        <p className="hint">Have your own invitation card? Once the event is saved, open it again to add pictures, a PDF or a link.</p>
       </div>
       {events.length >= LIMITS.eventsPerCelebration ? (
         <div className="alert alert-warning" role="status">

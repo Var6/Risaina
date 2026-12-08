@@ -65,7 +65,8 @@ export function useUploadQueue({
     }
     running.current = false;
     if (added > 0) {
-      latest.current.onStatus?.(added === 1 ? 'Your photo is added.' : `${added} photos are added.`);
+      const noun = latest.current.target.album === 'invitation' ? 'item' : 'photo';
+      latest.current.onStatus?.(added === 1 ? `Your ${noun} is added.` : `${added} ${noun}s are added.`);
       // The "Added ✓" rows step aside after a moment; error rows stay.
       setTimeout(() => dispatch({ type: 'clearDone' }), 2500);
     }

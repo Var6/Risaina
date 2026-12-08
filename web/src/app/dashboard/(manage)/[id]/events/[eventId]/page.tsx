@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { EventForm } from '@/components/dashboard/EventForm';
+import { EventEditor } from '@/components/dashboard/EventEditor';
 import { friendlyError } from '@/lib/errors';
-import { getCelebration } from '@/lib/server/data';
+import { mediaReadFrom } from '@/lib/media-admin';
+import { getCelebration, getMedia, OBJECT_ID } from '@/lib/server/data';
 import { siteUrl } from '@/lib/site';
 import styles from '@/app/dashboard/dashboard.module.css';
 
@@ -18,7 +19,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function EditEventPage({ params }: Props) {
   const { id, eventId } = await params;
-  const res = await getCelebration(id);
+  // Stage 10: the event's own invitation items, read alongside (an older server answers 404: the section says so).
+  const [res, invitationRes] = await Promise.all([
+    getCelebration(id),
+    OBJECT_ID.test(eventId) ? getMedia(id, 'invitation', eventId) : null,
+  ]);
   if (!res.ok) {
     if (res.status === 404 || res.status === 400) notFound();
     return (
@@ -50,12 +55,13 @@ export default async function EditEventPage({ params }: Props) {
           </p>
         ) : null}
       </div>
-      <EventForm
+      <EventEditor
         key={event.version}
         celebrationId={celebration.id}
         celebrationSlug={celebration.slug}
         timeZone={celebration.timeZone}
         event={event}
+        invitation={invitationRes ? mediaReadFrom(invitationRes) : { kind: 'unsupported' }}
       />
     </div>
   );

@@ -5,7 +5,8 @@ import { CelebrationTabs } from '@/components/dashboard/CelebrationTabs';
 import { RegistryManager } from '@/components/dashboard/registry/RegistryManager';
 import { friendlyError } from '@/lib/errors';
 import { normalizeSummary, registryAdminErrorMessage } from '@/lib/registry-admin';
-import { getCelebration, getRegistryItems, getRegistrySummary } from '@/lib/server/data';
+import { mediaReadFrom } from '@/lib/media-admin';
+import { getCelebration, getMedia, getRegistryItems, getRegistrySummary } from '@/lib/server/data';
 import { siteUrl } from '@/lib/site';
 import styles from '@/app/dashboard/dashboard.module.css';
 
@@ -20,7 +21,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Dashboard → Registry (stage 6): the gift registry switch, totals, gifts and their reservations. */
 export default async function RegistryTabPage({ params }: Props) {
   const { id } = await params;
-  const [res, items, summary] = await Promise.all([getCelebration(id), getRegistryItems(id), getRegistrySummary(id)]);
+  const [res, items, summary, pictures] = await Promise.all([
+    getCelebration(id),
+    getRegistryItems(id),
+    getRegistrySummary(id),
+    // Stage 10: the gifts' uploaded pictures (an older server answers 404: no upload button).
+    getMedia(id, 'registry'),
+  ]);
+  const picturesRead = mediaReadFrom(pictures);
   if (!res.ok) {
     if (res.status === 404 || res.status === 400) notFound();
     return (
@@ -63,6 +71,7 @@ export default async function RegistryTabPage({ params }: Props) {
           // The totals are worked out from the items too; the API's answer is used when it is there.
           initialSummary={summary.ok ? normalizeSummary(summary.data) : null}
           siteUrl={siteUrl()}
+          initialPictures={picturesRead.kind === 'ok' ? picturesRead.items : null}
         />
       )}
     </div>

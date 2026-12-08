@@ -5,7 +5,8 @@ import { CelebrationTabs } from '@/components/dashboard/CelebrationTabs';
 import { MoneyGiftsManager } from '@/components/dashboard/gifts/MoneyGiftsManager';
 import { friendlyError } from '@/lib/errors';
 import { giftsAdminErrorMessage, goalsFrom, normalizeGiftSummary, normalizePledgePage, qrUrlFrom } from '@/lib/gifts-admin';
-import { getCelebration, getGiftGoals, getGiftSummary, getPledgesFirstPage, getUpiQr } from '@/lib/server/data';
+import { mediaReadFrom } from '@/lib/media-admin';
+import { getCelebration, getGiftGoals, getGiftSummary, getMedia, getPledgesFirstPage, getUpiQr } from '@/lib/server/data';
 import { siteUrl } from '@/lib/site';
 import styles from '@/app/dashboard/dashboard.module.css';
 
@@ -29,13 +30,16 @@ const EXPORT_PROBLEMS: Record<string, string> = {
 /** Dashboard → Money gifts (stages 7–8): the switch, the couple's UPI, totals, goals and the gifts guests recorded. */
 export default async function MoneyGiftsPage({ params, searchParams }: Props) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [res, goals, summary, pledges, qr] = await Promise.all([
+  const [res, goals, summary, pledges, qr, pictures] = await Promise.all([
     getCelebration(id),
     getGiftGoals(id),
     getGiftSummary(id),
     getPledgesFirstPage(id),
     getUpiQr(id),
+    // Stage 10: the goals' uploaded pictures (an older server answers 404: no upload button).
+    getMedia(id, 'goal'),
   ]);
+  const picturesRead = mediaReadFrom(pictures);
   if (!res.ok) {
     if (res.status === 404 || res.status === 400) notFound();
     return (
@@ -88,6 +92,7 @@ export default async function MoneyGiftsPage({ params, searchParams }: Props) {
           initialPledges={pledges.ok ? normalizePledgePage(pledges.data) : { items: [], nextCursor: null }}
           pledgesError={pledges.ok ? null : giftsAdminErrorMessage(pledges.error, pledges.status, 'pledges')}
           siteUrl={siteUrl()}
+          initialPictures={picturesRead.kind === 'ok' ? picturesRead.items : null}
         />
       )}
     </div>

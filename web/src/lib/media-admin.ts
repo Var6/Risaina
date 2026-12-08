@@ -502,6 +502,39 @@ function limitText(details: unknown): string {
   return `Your gallery can hold up to ${MEDIA_LIMITS.gallery} photos. Delete a few to add more.`;
 }
 
+// --- registry items and goals -------------------------------------------------------------------------------
+
+/** The uploaded pictures of registry items or goals, by the item or goal's id (`ownerRef`). The newest wins. */
+export function picturesByOwner(items: OwnerMedia[]): Record<string, OwnerMedia> {
+  const out: Record<string, OwnerMedia> = {};
+  for (const item of items) if (item.ownerRef && item.type === 'image') out[item.ownerRef] = item;
+  return out;
+}
+
+/**
+ * The item or goal patch, without `imageUrl: null` when the picture is an upload: uploading already cleared the
+ * link on the server, and sending the clear again must never be read as "remove the picture".
+ */
+export function dropImageClear<T extends { imageUrl?: string | null }>(patch: T, hasUpload: boolean): T {
+  if (!hasUpload || patch.imageUrl !== null) return patch;
+  const next = { ...patch };
+  delete next.imageUrl;
+  return next;
+}
+
+/**
+ * Whether two sets of form values say the same, apart from the picture link. An item or goal form keeps what's being
+ * typed when only the link changed around it (an upload clears the link on the server, and the form already did).
+ */
+export function sameApartFromImage<T extends { imageUrl: string }>(a: T, b: T): boolean {
+  return JSON.stringify({ ...a, imageUrl: '' }) === JSON.stringify({ ...b, imageUrl: '' });
+}
+
+/** What to show as an item's or goal's picture in a list: its link, else its upload's thumbnail. */
+export function pictureSrc(imageUrl: string | null | undefined, upload: OwnerMedia | null | undefined): string | null {
+  return imageUrl || upload?.thumbUrl || upload?.url || null;
+}
+
 // --- events -------------------------------------------------------------------------------------------
 
 /** An event's invitation as the owner routes send it (`event.invitation`); absent reads as the template. */

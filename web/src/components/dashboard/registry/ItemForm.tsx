@@ -11,6 +11,8 @@ import {
   type ItemFormValues,
   previewImageUrl,
 } from '@/lib/registry-admin';
+import { sameApartFromImage } from '@/lib/media-admin';
+import { PictureUpload, type PictureSlot } from '../photos/PictureUpload';
 import styles from '@/app/dashboard/dashboard.module.css';
 
 /** Add or edit one gift. Checks the fields like the API does before sending; the price is typed in rupees. */
@@ -22,6 +24,7 @@ export function ItemForm({
   error,
   onSubmit,
   onCancel,
+  picture,
 }: {
   initial: ItemFormValues;
   /** Units guests hold already: the quantity can't go below it. */
@@ -31,6 +34,8 @@ export function ItemForm({
   error: string | null;
   onSubmit: (body: ItemBody) => void;
   onCancel: () => void;
+  /** Stage 10: "Upload a picture" (absent on a server without photo uploads). */
+  picture?: PictureSlot;
 }) {
   const id = useId();
   const [values, setValues] = useState<ItemFormValues>(initial);
@@ -39,8 +44,9 @@ export function ItemForm({
   const [imageFailed, setImageFailed] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
 
-  // Newer details from the server (after a version conflict): show them.
-  if (initial !== seenInitial) {
+  // Newer details from the server (after a version conflict): show them. Compared by content, so the list
+  // re-rendering around the form (an uploaded picture, a status line) never wipes what's being typed.
+  if (initial !== seenInitial && !sameApartFromImage(initial, seenInitial)) {
     setSeenInitial(initial);
     setValues(initial);
   }
@@ -185,6 +191,18 @@ export function ItemForm({
         </div>
         {fieldError('imageUrl')}
       </div>
+
+      {picture ? (
+        <PictureUpload
+          slot={picture}
+          name={values.name.trim() || 'this gift'}
+          onUploaded={() => {
+            // The API keeps the upload or the link, never both: the link is cleared to match.
+            setValues((v) => ({ ...v, imageUrl: '' }));
+            setImageFailed(null);
+          }}
+        />
+      ) : null}
 
       <div className="field">
         <label className="label" htmlFor={`${id}-productUrl`}>
