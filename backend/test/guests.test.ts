@@ -338,7 +338,16 @@ describe('personal links', () => {
     expect(res.headers['cache-control']).toBe('private, no-store');
     const body = res.json();
     // stage 5 adds the guest's own answers
-    expect(Object.keys(body).sort()).toEqual(['celebration', 'events', 'guest', 'responses']);
+    // stage 10 adds the cover, gallery and album links
+    expect(Object.keys(body).sort()).toEqual([
+      'albumLinks',
+      'celebration',
+      'cover',
+      'events',
+      'gallery',
+      'guest',
+      'responses',
+    ]);
     expect(body.responses).toEqual([]);
     expect(body.guest).toEqual({ name: 'Kavya', household: 'The Iyer family', partySizeMax: 3 });
     expect(body.celebration).toMatchObject({ slug: c.slug, title: 'Mira & Arjun' });

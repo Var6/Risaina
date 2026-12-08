@@ -27,6 +27,8 @@ import {
   type PublicPledgeDto,
 } from './gift-schemas.js';
 import { GuestRepo } from './guest-repo.js';
+import { siteLinksOf } from './media-service.js';
+import { deleteMediaObjects, discardMedia, markDeleted } from './media-store.js';
 import {
   blankToNull,
   findPersonalGuest,
@@ -34,6 +36,7 @@ import {
   honeypotFilled,
   identifyPublicGuest,
 } from './public-guest.js';
+import { publicPictureUrls } from './public-media.js';
 import { CelebrationRepo } from './repo.js';
 import { RESPONSE_TOKEN_BYTES } from './rsvp-schemas.js';
 import { dateTimeFormatter } from './rsvp-service.js';
@@ -112,13 +115,18 @@ export class GiftService {
       this.repo.listPublicGoals(celebration._id),
       this.qr.publicQrUrl(celebration),
     ]);
+    // Stage 10: an uploaded picture as a signed URL; an external one left out when its link is bad.
+    const pictures = await publicPictureUrls(this.ctx, celebration._id, 'goal', goals);
     return {
       upi: {
         upiId: celebration.upi?.upiId ?? null,
         payeeName: celebration.upi?.payeeName ?? null,
         qrUrl: qr,
       },
-      goals: goals.map(toPublicGiftGoalDto),
+      goals: goals.map((g) => ({
+        ...toPublicGiftGoalDto(g),
+        imageUrl: pictures.get(g._id.toHexString()) ?? null,
+      })),
     };
   }
 
@@ -295,6 +303,7 @@ export class GiftService {
       updatedAt: now,
     };
     await this.repo.insertGoal(doc);
+    if (doc.imageUrl) siteLinksOf(this.ctx).syncSoon(celebration._id);
     return { goal: toGiftGoalDto(doc) };
   }
 
@@ -315,11 +324,27 @@ export class GiftService {
       if (patch.title !== undefined) set.title = patch.title;
       if (patch.description !== undefined) set.description = blankToNull(patch.description);
       if (patch.imageUrl !== undefined) set.imageUrl = blankToNull(patch.imageUrl);
+      // Stage 10: a picture is an upload or a URL, never both; a new URL replaces the upload.
+      if (set.imageUrl) set.imageMediaId = null;
       if (patch.targetPaise !== undefined) set.targetPaise = patch.targetPaise;
       if (patch.status !== undefined) set.status = patch.status;
       if (patch.progressDisplay !== undefined) set.progressDisplay = patch.progressDisplay;
       const updated = await this.repo.patchGoalAtVersion(goalId, celebration._id, current.version, set);
-      if (updated) return { goal: toGiftGoalDto(updated) };
+      if (updated) {
+        if (set.imageUrl) {
+          const uploads = await this.ctx.db.celebrationMedia
+            .find({
+              celebrationId: celebration._id,
+              album: 'goal',
+              ownerRef: goalId,
+              status: { $ne: 'deleted' },
+            })
+            .toArray();
+          await discardMedia(this.mediaStore(), uploads);
+        }
+        if (patch.imageUrl !== undefined) siteLinksOf(this.ctx).syncSoon(celebration._id);
+        return { goal: toGiftGoalDto(updated) };
+      }
     }
     throw errors.conflict('The goal is being changed at the same time; try again');
   }
@@ -331,13 +356,26 @@ export class GiftService {
    */
   async deleteGoal(userId: string, id: ObjectId, goalId: ObjectId): Promise<void> {
     const { celebration } = await this.access.require(userId, id);
-    await this.transaction(async (session) => {
+    const pictures = await this.transaction(async (session) => {
       const goal = await this.repo.findGoal(goalId, celebration._id, session);
       if (!goal) throw errors.notFound('Gift goal');
       const pledges = await this.repo.countForGoal(goal._id, session);
       if (pledges > 0) throw errors.hasPledges(pledges);
       await this.repo.deleteGoal(goal._id, celebration._id, session);
+      // Stage 10: its uploaded picture goes with it (the object after the commit).
+      return markDeleted(
+        this.ctx.db,
+        { celebrationId: celebration._id, album: 'goal', ownerRef: goal._id },
+        this.ctx.now(),
+        session,
+      );
     });
+    await deleteMediaObjects(this.mediaStore(), pictures);
+    siteLinksOf(this.ctx).syncSoon(celebration._id);
+  }
+
+  private mediaStore() {
+    return { db: this.ctx.db, storage: this.ctx.storage, logger: this.ctx.logger, now: this.ctx.now };
   }
 
   async reorderGoals(userId: string, id: ObjectId, goalIds: string[]): Promise<{ goals: GiftGoalDto[] }> {

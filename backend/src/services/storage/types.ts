@@ -19,8 +19,9 @@ export type StorageDriverName = 'local' | 'r2';
 
 /**
  * Object storage abstraction. Keys are always generated server-side
- * (`couples/{coupleId}/{category}/{mediaId}.{ext}`, and for celebration uploads such as the UPI QR
- * `celebrations/{celebrationId}/{album}/{mediaId}.{ext}`) and never accepted from clients.
+ * (`couples/{coupleId}/{category}/{mediaId}.{ext}`, and for celebration uploads (the UPI QR, stage 10
+ * photos and PDFs) `celebrations/{celebrationId}/{album}/{mediaId}.{ext}` with browser-made thumbnails at
+ * `celebrations/{celebrationId}/{album}/{mediaId}.thumb.{ext}`) and never accepted from clients.
  */
 export interface StorageService {
   readonly driver: StorageDriverName;
@@ -41,7 +42,7 @@ export interface StorageService {
 }
 
 export const STORAGE_KEY_REGEX =
-  /^(couples\/[a-f0-9]{24}\/(photo|voice|avatar|wallpaper)|celebrations\/[a-f0-9]{24}\/upi_qr)\/[a-f0-9]{24}\.[a-z0-9]{1,8}$/;
+  /^(couples\/[a-f0-9]{24}\/(photo|voice|avatar|wallpaper)\/[a-f0-9]{24}|celebrations\/[a-f0-9]{24}\/(upi_qr|cover|gallery|invitation|registry|goal)\/[a-f0-9]{24}(\.thumb)?)\.[a-z0-9]{1,8}$/;
 
 export function isSafeStorageKey(key: string): boolean {
   return STORAGE_KEY_REGEX.test(key) && !key.includes('..');

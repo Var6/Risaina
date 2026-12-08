@@ -20,6 +20,7 @@ import {
   type PatchGuestInput,
   type PersonalInvitationResponse,
 } from './guest-schemas.js';
+import { loadPublicSiteMedia } from './public-media.js';
 import { cancelGuestReservations } from './registry-service.js';
 import { CelebrationRepo } from './repo.js';
 import { RsvpRepo } from './rsvp-repo.js';
@@ -188,11 +189,15 @@ export class GuestService {
     const events = await this.celebrations.listEvents(celebration._id);
     const invited = new Set((opened.eventIds ?? []).map((e) => e.toHexString()));
     const visible = invited.size === 0 ? events : events.filter((e) => invited.has(e._id.toHexString()));
+    const media = await loadPublicSiteMedia(this.ctx, celebration);
     return {
       celebration: toPublicCelebrationDto(celebration),
-      events: visible.map(toPublicEventDto),
+      events: visible.map((e) => toPublicEventDto(e, media.invitationFor(e))),
       guest: toPublicGuestDto(opened),
       responses: await new RsvpService(this.ctx).publicResponses(opened._id, visible),
+      cover: media.cover,
+      gallery: media.gallery,
+      albumLinks: media.albumLinks,
     };
   }
 

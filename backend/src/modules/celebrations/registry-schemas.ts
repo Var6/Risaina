@@ -130,6 +130,11 @@ export const RegistryItem = z
     name: z.string(),
     description: z.string().nullable(),
     imageUrl: z.string().nullable(),
+    imageMediaId: IdString.nullable().meta({
+      description:
+        'Stage 10: an uploaded picture (GET media?album=registry, ownerRef = this item). Never set together ' +
+        'with imageUrl: setting one clears the other',
+    }),
     productUrl: z.string().nullable(),
     pricePaise: z.number().int().nullable(),
     quantityRequired: z.number().int(),

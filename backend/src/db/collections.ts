@@ -14,6 +14,7 @@ import type {
   GiftGoalDoc,
   GuestDoc,
   InvitationDoc,
+  LinkCheckDoc,
   ListDoc,
   LiveLocationDoc,
   MediaDoc,
@@ -70,6 +71,8 @@ export const COLLECTION_NAMES = {
   giftGoals: 'giftGoals',
   contributions: 'contributions',
   celebrationMedia: 'celebrationMedia',
+  // Link checks of the external URLs a site uses outside celebrationMedia (stage 10).
+  linkChecks: 'linkChecks',
 } as const;
 
 export interface Collections {
@@ -103,6 +106,7 @@ export interface Collections {
   giftGoals: Collection<GiftGoalDoc>;
   contributions: Collection<ContributionDoc>;
   celebrationMedia: Collection<CelebrationMediaDoc>;
+  linkChecks: Collection<LinkCheckDoc>;
 }
 
 export function getCollections(db: Db): Collections {
@@ -137,5 +141,6 @@ export function getCollections(db: Db): Collections {
     giftGoals: db.collection<GiftGoalDoc>(COLLECTION_NAMES.giftGoals),
     contributions: db.collection<ContributionDoc>(COLLECTION_NAMES.contributions),
     celebrationMedia: db.collection<CelebrationMediaDoc>(COLLECTION_NAMES.celebrationMedia),
+    linkChecks: db.collection<LinkCheckDoc>(COLLECTION_NAMES.linkChecks),
   };
 }

@@ -158,6 +158,7 @@ describe('owner: registry items', () => {
       name: 'Dinner set',
       description: 'Twelve plates',
       imageUrl: 'https://shop.example/plate.jpg',
+      imageMediaId: null,
       productUrl: 'https://shop.example/plates',
       pricePaise: 349_900,
       quantityRequired: 2,

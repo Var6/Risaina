@@ -4,6 +4,7 @@ import type { Env } from './config/env.js';
 import type { Collections } from './db/collections.js';
 import type { AttemptLimiter } from './lib/attempt-limiter.js';
 import type { BackgroundTasks } from './lib/background.js';
+import type { LinkChecker } from './lib/link-check.js';
 import type { Clock } from './lib/time.js';
 import type { GoogleTokenVerifier } from './modules/auth/google.js';
 import type { TokenService } from './modules/auth/tokens.js';
@@ -35,6 +36,8 @@ export interface AppContext {
   background: BackgroundTasks;
   /** Trivia duel questions (Open Trivia DB with a built-in fallback; tests inject a fake). */
   trivia: TriviaSource;
+  /** Stage 10: checks a site's external links (SSRF-safe; tests inject one that never touches the network). */
+  linkChecker: LinkChecker;
   now: Clock;
   logger: Logger;
   version: string;

@@ -433,6 +433,7 @@ describe('goals (owner)', () => {
       title: 'Honeymoon in Goa',
       description: 'Beach days',
       imageUrl: 'https://img.example/goa.jpg',
+      imageMediaId: null,
       targetPaise: 5_000_000,
       confirmedPaise: 0,
       status: 'active',

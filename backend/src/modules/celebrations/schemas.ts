@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { HHmm, IdString, IsoDateTime, IsoDateTimeNullable, ProfileTimeZone } from '../shared/schemas.js';
+import { PublicInvitation, PublicSiteMediaFields } from './media-schemas.js';
 import { isValidSlug } from './slugs.js';
 import { isSelectableTemplate, TEMPLATE_IDS } from './templates.js';
 
@@ -224,6 +225,14 @@ export const PatchCelebrationBody = z
     timeZone: ProfileTimeZone.optional(),
     templateId: TemplateId.optional(),
     templateSettings: TemplateSettings.optional().meta({ description: 'Replaces the stored settings' }),
+    cover: z
+      .null()
+      .optional()
+      .meta({
+        description:
+          "Stage 10: null goes back to the template's own artwork and deletes the cover item. A cover is set by " +
+          'completing or adding a cover item (the media routes), never here',
+      }),
     expectedVersion: ExpectedVersion.optional(),
   })
   .strict();
@@ -257,6 +266,19 @@ export const PatchEventBody = z
     slug: Slug.optional(),
     rsvpOpen: z.boolean().optional(),
     rsvpDeadline: DateTimeInput.nullable().optional(),
+    invitation: z
+      .object({
+        mode: z.enum(['template', 'media']).meta({
+          description:
+            "template: the design's own invitation; media: the couple's uploads and links (needs at least one " +
+            'ready item: 409 invitation_empty)',
+        }),
+      })
+      .strict()
+      .optional()
+      .meta({
+        description: 'Stage 10. Items are added through the media routes (album invitation, this eventId)',
+      }),
     expectedVersion: ExpectedVersion.optional(),
   })
   .strict();
@@ -326,6 +348,9 @@ export const Celebration = z
       description:
         "Stage 9: always 'anonymous' (decision D6; tolerate unknown values). Older sites without it read as 'anonymous'",
     }),
+    cover: z.object({ mediaId: IdString }).nullable().meta({
+      description: "Stage 10: the cover item (GET media?album=cover shows it); null: the template's artwork",
+    }),
     timeZone: z.string(),
     publishedAt: IsoDateTimeNullable,
     version: z.number().int(),
@@ -349,6 +374,12 @@ export const CelebrationEvent = z
     dressCode: z.string().nullable(),
     rsvpOpen: z.boolean(),
     rsvpDeadline: IsoDateTimeNullable,
+    invitation: z
+      .object({
+        mode: z.string().meta({ description: "'template' | 'media' (tolerate unknown values)" }),
+        mediaIds: z.array(IdString).meta({ description: 'The ready invitation items, in album order' }),
+      })
+      .meta({ description: "Stage 10. Older events read as { mode: 'template', mediaIds: [] }" }),
     order: z.number().int(),
     version: z.number().int(),
     createdAt: IsoDateTime,
@@ -385,6 +416,7 @@ export const PublicEvent = z
     dressCode: z.string().nullable(),
     rsvpOpen: z.boolean(),
     rsvpDeadline: IsoDateTimeNullable,
+    invitation: PublicInvitation,
   })
   .meta({ id: 'PublicEvent' });
 
@@ -410,8 +442,13 @@ export const SlugAvailableResponse = z.object({
 export const PublicCelebrationResponse = z.object({
   celebration: PublicCelebration,
   events: z.array(PublicEvent),
+  ...PublicSiteMediaFields,
 });
-export const PublicEventResponse = z.object({ celebration: PublicCelebration, event: PublicEvent });
+export const PublicEventResponse = z.object({
+  celebration: PublicCelebration,
+  event: PublicEvent,
+  ...PublicSiteMediaFields,
+});
 export const TemplateListResponse = z
   .object({
     items: z.array(

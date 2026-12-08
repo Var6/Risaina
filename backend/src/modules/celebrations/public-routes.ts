@@ -7,6 +7,7 @@ import { ErrorEnvelope } from '../shared/schemas.js';
 import { toPublicCelebrationDto, toPublicEventDto } from './dto.js';
 import { PersonalInvitationResponse, PersonalLinkParams } from './guest-schemas.js';
 import { GuestService } from './guest-service.js';
+import { loadPublicSiteMedia } from './public-media.js';
 import { CelebrationRepo } from './repo.js';
 import {
   MyRsvpQuery,
@@ -66,15 +67,28 @@ export const publicCelebrationRoutes: FastifyPluginAsync<AppContext> = async (ap
       schema: {
         tags: [TAG],
         summary: 'A published celebration and its events (guest-safe fields only)',
+        description:
+          'Stage 10: cover, gallery and albumLinks, and each event’s invitation. Uploads carry 7-day signed ' +
+          'URLs; an external picture whose link check is broken, not_image or blocked is left out (the cover ' +
+          'falls back to the template). Cache-Control: public, max-age=60, s-maxage=300.',
         params: PublicCelebrationParams,
         response: { 200: PublicCelebrationResponse, 404: ErrorEnvelope, 429: ErrorEnvelope },
       },
     },
     async (req, reply) => {
       const celebration = await published(req.params.slug);
-      const events = await repo.listEvents(celebration._id);
+      const [events, media] = await Promise.all([
+        repo.listEvents(celebration._id),
+        loadPublicSiteMedia(ctx, celebration),
+      ]);
       reply.header('cache-control', PUBLIC_CACHE_CONTROL);
-      return { celebration: toPublicCelebrationDto(celebration), events: events.map(toPublicEventDto) };
+      return {
+        celebration: toPublicCelebrationDto(celebration),
+        events: events.map((e) => toPublicEventDto(e, media.invitationFor(e))),
+        cover: media.cover,
+        gallery: media.gallery,
+        albumLinks: media.albumLinks,
+      };
     },
   );
 
@@ -193,8 +207,15 @@ export const publicCelebrationRoutes: FastifyPluginAsync<AppContext> = async (ap
         ? await repo.findEventBySlug(celebration._id, req.params.eventSlug)
         : null;
       if (!event) throw errors.notFound('Event');
+      const media = await loadPublicSiteMedia(ctx, celebration);
       reply.header('cache-control', PUBLIC_CACHE_CONTROL);
-      return { celebration: toPublicCelebrationDto(celebration), event: toPublicEventDto(event) };
+      return {
+        celebration: toPublicCelebrationDto(celebration),
+        event: toPublicEventDto(event, media.invitationFor(event)),
+        cover: media.cover,
+        gallery: media.gallery,
+        albumLinks: media.albumLinks,
+      };
     },
   );
 };

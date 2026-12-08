@@ -7,6 +7,8 @@ import { canonicalTimeZone } from '../../lib/time.js';
 import { isDuplicateKey } from '../auth/service.js';
 import { CelebrationAccess, type CelebrationRole, type ManagedCelebration } from './access.js';
 import { toCelebrationDto, toCelebrationEventDto } from './dto.js';
+import { siteLinksOf } from './media-service.js';
+import { discardMedia } from './media-store.js';
 import { CelebrationRepo, deleteCelebrationsCascade } from './repo.js';
 import {
   type CelebrationDto,
@@ -124,7 +126,7 @@ export class CelebrationService {
     patch: PatchCelebrationInput,
   ): Promise<{ celebration: CelebrationDto }> {
     const managed = await this.access.require(userId, id);
-    return this.applyAtVersion(managed, patch.expectedVersion, async (current) => {
+    const result = await this.applyAtVersion(managed, patch.expectedVersion, async (current) => {
       const set: Partial<CelebrationDoc> = {};
       if (patch.title !== undefined) set.title = patch.title;
       if (patch.partnerNames !== undefined) {
@@ -186,8 +188,21 @@ export class CelebrationService {
         );
         if (issues.length > 0) throw errors.validation(`${issues[0]!.path}: ${issues[0]!.message}`, issues);
       }
+      // Stage 10: back to the template's own artwork; the cover item goes once this change is stored.
+      if (patch.cover === null) set.cover = null;
       return set;
     });
+    if (patch.cover === null) {
+      const covers = await this.ctx.db.celebrationMedia
+        .find({ celebrationId: managed.celebration._id, album: 'cover', status: { $ne: 'deleted' } })
+        .toArray();
+      await discardMedia(this.mediaStore(), covers);
+    }
+    return result;
+  }
+
+  private mediaStore() {
+    return { db: this.ctx.db, storage: this.ctx.storage, logger: this.ctx.logger, now: this.ctx.now };
   }
 
   /**
@@ -286,6 +301,7 @@ export class CelebrationService {
       };
       try {
         await this.repo.insertEvent(doc);
+        if (doc.venue.mapUrl) siteLinksOf(this.ctx).syncSoon(celebration._id);
         return { event: toCelebrationEventDto(doc) };
       } catch (err) {
         if (!isDuplicateKey(err)) throw err;
@@ -335,6 +351,18 @@ export class CelebrationService {
         await this.assertEventSlugFree(celebration._id, patch.slug);
         set.slug = patch.slug;
       }
+      if (patch.invitation !== undefined) {
+        // Stage 10: mediaIds are the ready invitation items in album order; 'media' needs at least one.
+        const items = await this.ctx.db.celebrationMedia
+          .find(
+            { celebrationId: celebration._id, album: 'invitation', eventId, status: 'ready' },
+            { projection: { _id: 1 } },
+          )
+          .sort({ order: 1, _id: 1 })
+          .toArray();
+        if (patch.invitation.mode === 'media' && items.length === 0) throw errors.invitationEmpty();
+        set.invitation = { mode: patch.invitation.mode, mediaIds: items.map((m) => m._id) };
+      }
       const merged = { ...current, ...set };
       checkEndsAt(merged.startsAt, merged.endsAt);
 
@@ -355,6 +383,7 @@ export class CelebrationService {
         }
         continue;
       }
+      if (patch.venue?.mapUrl !== undefined) siteLinksOf(this.ctx).syncSoon(celebration._id);
       return { event: toCelebrationEventDto(updated) };
     }
     throw errors.conflict('The event is being edited concurrently; try again');
@@ -363,6 +392,12 @@ export class CelebrationService {
   async deleteEvent(userId: string, id: ObjectId, eventId: ObjectId): Promise<void> {
     const { celebration } = await this.access.require(userId, id);
     if (!(await this.repo.deleteEvent(eventId, celebration._id))) throw errors.notFound('Event');
+    // Stage 10: its invitation items go too, objects included.
+    const invitation = await this.ctx.db.celebrationMedia
+      .find({ celebrationId: celebration._id, eventId, status: { $ne: 'deleted' } })
+      .toArray();
+    await discardMedia(this.mediaStore(), invitation);
+    siteLinksOf(this.ctx).syncSoon(celebration._id);
   }
 
   /**

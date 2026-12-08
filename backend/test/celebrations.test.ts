@@ -128,6 +128,7 @@ describe('celebrations CRUD', () => {
       gifts: { money: false, physical: false },
       upi: { upiId: null, payeeName: null, qrMediaId: null },
       contributorVisibility: 'anonymous',
+      cover: null,
       timeZone: 'Asia/Kolkata',
       publishedAt: null,
       version: 1,
@@ -395,6 +396,7 @@ describe('events', () => {
       dressCode: null,
       rsvpOpen: false,
       rsvpDeadline: null,
+      invitation: { mode: 'template', mediaIds: [] },
       order: 0,
       version: 1,
       createdAt: expect.any(String),
@@ -748,6 +750,7 @@ describe('public pages', () => {
     'description',
     'dressCode',
     'endsAt',
+    'invitation',
     'kind',
     'rsvpDeadline',
     'rsvpOpen',
@@ -777,7 +780,10 @@ describe('public pages', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('public, max-age=60, s-maxage=300');
     const body = res.json();
-    expect(Object.keys(body).sort()).toEqual(['celebration', 'events']);
+    // stage 10 adds the cover, gallery and album links
+    expect(Object.keys(body).sort()).toEqual(['albumLinks', 'celebration', 'cover', 'events', 'gallery']);
+    expect(body).toMatchObject({ cover: null, gallery: [], albumLinks: [] });
+    for (const ev of body.events) expect(ev.invitation).toEqual({ mode: 'template', items: [] });
     expect(Object.keys(body.celebration).sort()).toEqual(publicKeys);
     expect(body.celebration).toMatchObject({
       slug: c.slug,
@@ -795,7 +801,13 @@ describe('public pages', () => {
     const one = await req(null, 'GET', `/public/c/${c.slug}/wedding`);
     expect(one.statusCode).toBe(200);
     expect(one.headers['cache-control']).toBe('public, max-age=60, s-maxage=300');
-    expect(Object.keys(one.json()).sort()).toEqual(['celebration', 'event']);
+    expect(Object.keys(one.json()).sort()).toEqual([
+      'albumLinks',
+      'celebration',
+      'cover',
+      'event',
+      'gallery',
+    ]);
     expect(one.json().event).toMatchObject({
       slug: 'wedding',
       venue: { name: 'Lawn', address: null, mapUrl: null },

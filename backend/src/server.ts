@@ -4,6 +4,7 @@ import { connectMongo } from './db/client.js';
 import { getCollections } from './db/collections.js';
 import { prepareDatabase } from './db/index.js';
 import { createLogger } from './lib/logger.js';
+import { SiteLinkService } from './modules/celebrations/link-check-service.js';
 import { createMailer } from './services/mailer/index.js';
 import { createPushService } from './services/push/index.js';
 import { createStorage } from './services/storage/index.js';
@@ -63,6 +64,7 @@ async function main(): Promise<void> {
     abandonedUploadHours: env.media.abandonedUploadHours,
     viewOnceUrlTtlSeconds: env.viewOnce.urlTtlSeconds,
     viewOnceUnopenedDays: env.viewOnce.unopenedDays,
+    linkChecks: new SiteLinkService({ db, linkChecker: ctx.linkChecker, now, logger }),
   });
   ctx.events.onEmitted(() => outbox.wake());
   const sosRepush = new SosRepushWorker(db, push, now, logger);
