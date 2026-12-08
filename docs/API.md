@@ -830,6 +830,8 @@ FCM data-only message: `{ type, eventId, coupleId, seq, pr, ref? }`. Never conte
 - `ref`: an opaque id, only for `message.created` (the message id) and `ping.created` (the ping id). The
   app uses it to post a quick, generic notification before it syncs, under the id the detailed one
   replaces in place, and to skip that quick alert when an earlier sync already brought the item.
+- Two pushes are not couple events (no stored event, `coupleId: ""`, `seq: "0"`): `test.push` (below) and, from
+  stage 9, `wedding.gift` with one extra key, `celebrationId` (see "Push to the couple on a new pledge").
 
 ### Priority per event type (`services/push/policy.ts`, `pushPolicyFor(type, payload)`)
 FCM lowers an app's high-priority pushes to normal (per phone, judged over about 7 days) when they rarely
@@ -1236,6 +1238,7 @@ Celebration {
   presence: { enabled: boolean, message: string|null },  // default { false, null }; message ≤ 500
   gifts: { money: boolean, physical: boolean },      // default { false, false }; money needs a UPI (stage 7)
   upi: { upiId, payeeName, qrMediaId },              // stage 7; all null until set (see "Money gifts by UPI")
+  contributorVisibility: string,                     // stage 9: always 'anonymous' (decision D6)
   timeZone: string,                                  // IANA, default 'Asia/Kolkata'
   publishedAt: string|null,                          // set by the first publish, never cleared
   version: number, createdAt, updatedAt }
@@ -1358,7 +1361,8 @@ pairing (decision D4): `POST /invitations`, `GET /invitations/current`, `DELETE 
 - Only an **open, unexpired** code whose inviter still exists and is **still unpaired** answers 200. Expired,
   used, revoked, unknown, malformed and missing codes are all the same `404 not_found`, so codes can't be probed.
 - The code is normalised like accept: case, dashes and spaces are ignored; O reads as 0, I and L as 1.
-- `Cache-Control: no-store`. Rate-limited per IP: 20 a minute (`429 rate_limited`).
+- `Cache-Control: private, no-store` on every answer, 404s included (stage 9; it was `no-store` on 200 only).
+  Rate-limited per IP: 20 a minute (`429 rate_limited`).
 - The query string never reaches the logs (the request serializer strips it).
 
 ### `POST /auth/web-handoff` (signed in)
@@ -2098,3 +2102,97 @@ response-token guest (`responseToken`). Unknown, malformed or other sites' token
 - Deleting a celebration or the owner's account deletes its goals, pledges and uploads, including the QR object.
 - `GET /me/export` adds `giftGoals: GiftGoal[]` (in order) and `pledges: Pledge[]` (oldest first) to each
   `celebrations[]` entry, without manage tokens, their hashes or idempotency keys.
+
+## Privacy enforcement and the couple's overview (stage 9, 2026-12-09)
+
+Additive. Binding contract: `docs/specs/2026-12-09-stage9-contract.md`. Decision D6: contributors are fully
+anonymous to other guests (no names, no amounts, no lists), progress shows only after confirmation, and the
+couple sees the full history. **This is enforced in the server.**
+
+### `contributorVisibility`
+
+- `Celebration.contributorVisibility` is `'anonymous'`: stored on create and returned on every owner answer
+  (`GET /celebrations`, `GET /celebrations/:id`, PATCH, `GET /me/export`). Older sites without the field read as
+  `'anonymous'`. It's never on a public page.
+- `PATCH /celebrations/:id` accepts `contributorVisibility: 'anonymous'` (which also writes it on an older site and
+  bumps `version`). Any other value, `null` included, is `400 validation_failed` and changes nothing.
+- It exists so a future option can't be added by accident: a new value needs a deliberate decision and a code change.
+
+### The public surface audit
+
+`backend/test/public-privacy.test.ts` seeds one published site with every feature on (events, guests with
+personal links, RSVPs, registry reservations, pledges in every status) and fills every private field with a
+sentinel. It then calls **every** route under `/public/*`, listed from the routes Fastify registered, so a new
+public route fails the test until it has fixtures. For each answer it checks:
+- no other visitor's private data (names, phones, emails, households, notes, RSVP messages and dietary needs,
+  reservation notes, pledge messages, references and single amounts, tokens) and no pending sum. A visitor's own
+  data appears only on their own personal and "mine" answers. Pages anyone can read carry no private keys at all;
+- `Cache-Control`: `public, max-age=60, s-maxage=300` on the site and event pages; `private, no-store` on everything
+  personal or a write, errors included;
+- every public route has its own rate limit in its route config (at most 120 a minute per IP);
+- with a capturing logger at `trace`, no token (personal link, response, manage, invitation code, device), phone or
+  email appears in any log line.
+
+One change came from it: `GET /public/invitations/preview` now sends `Cache-Control: private, no-store` on every
+answer (it was `no-store`, and only on `200`).
+
+### `GET /celebrations/:id/overview` (owner or partner)
+
+The couple's totals for one site, for the website's Overview tab and the app's site card. Access is the
+celebrations rule (anyone else `404`, no token `401`, a malformed id `400`). `Cache-Control: private, no-store`.
+
+```ts
+CelebrationOverview {
+  site: { status: string, publishedAt: string|null, slug: string, eventsCount: number,
+          nextEvent: { title: string, startsAt: string } | null },
+  guests: { total: number, people: number, withLink: number, opened: number },
+  rsvp: { responded: number, attendingPeople: number, declined: number, maybe: number, noReply: number },
+  registry: { enabled: boolean, items: number, totalRequired: number, totalReserved: number,
+              totalDelivered: number } | null,
+  money: { enabled: boolean, upiReady: boolean, confirmedPaise: number, pendingCount: number,
+           pendingPaise: number } | null,
+  recent: { type: 'rsvp'|'reservation'|'pledge', at: string, guestName: string|null, summary: string }[],
+}
+```
+
+- `site.nextEvent`: the earliest event that hasn't ended yet (its `endsAt`, or `startsAt` when there's no
+  `endsAt`, is now or later); `null` when every event is over or there are none.
+- `guests`: `people` is the sum of `partySizeMax`; `withLink` counts guests with a personal link; `opened` those
+  who opened it at least once.
+- `rsvp` is across events, a guest counted once per event: each field is `GET …/rsvps/stats` summed over the
+  events. `responded` counts answers; `attendingPeople` sums `partySize` over attending answers; `noReply` counts
+  invited guests (`eventIds: []` means every event) without an answer.
+- `registry` counts every gift, hidden ones included (as `GET …/registry/summary`). `money.confirmedPaise` is the sum
+  of received pledges, `pendingCount` and `pendingPaise` the pending ones: `pendingCount > 0` is what the app and
+  the website use to say "3 gifts waiting for you to confirm". `money.upiReady` says the couple has a UPI ID or QR.
+- A section is `null` when it's switched off **and** unused (no gifts, or no pledges). Switched off with data, it
+  shows with `enabled: false`.
+- `recent` is the newest 10 across RSVPs (by their latest change), reservations and pledges (by when they were
+  made), newest first. `guestName` is `null` once the guest has been deleted. `summary` is one line for the couple:
+  `The wedding: attending (2 people)`, `Haldi: not coming`, `Haldi: maybe`, `Reserved 2 × Toaster` (with
+  ` (cancelled)` or ` (delivered)`), `₹1,100 to Honeymoon (waiting for you to confirm)` (`received`,
+  `not received`, `withdrawn by the guest`; `General gift` when there's no goal). Couple-only: never on a public route.
+- Speed: after the events are read (at most 30), one aggregate per collection (guests, RSVPs, registry items,
+  pledges) and the three index-backed "newest 10" reads run in parallel, then one small name lookup. New index:
+  `rsvps {celebrationId:1, updatedAt:-1}`.
+
+### Push to the couple on a new pledge
+
+When a new pledge is stored (not a repeat of an `idempotencyKey`, not a honeypot), the couple's phones get a
+content-free push. **No amount and no name.** The app shows:
+"A money gift was recorded on your wedding website. Check your UPI app, then confirm it." and a tap opens its
+Wedding website screen.
+
+- FCM data-only, high priority, ttl 1 h, the `test.push` shape:
+  `{ type: "wedding.gift", eventId: "wedding-gift-<celebrationId>-<ms>", coupleId: "", seq: "0", pr: "h", celebrationId }`.
+  The text is not in the payload; like every push, the data carries only what the app needs to route a tap.
+  `eventId` is unique per push (the app's de-duplication key).
+- To the owner's phones and the owner's active-couple partner's (an unpaired owner gets it alone). Someone with
+  `notificationsEnabled: false` gets nothing. It is sent straight to the phones, not through the couple events
+  outbox: it is not couple sync data and both members must be told.
+- At most one per celebration per 10 minutes: a pledge claims the window with one conditional update of
+  `celebrations.lastGiftPushAt`, so a burst of concurrent pledges sends one push. Later pledges in the window add to
+  the overview's `pendingCount` only.
+- It runs after the pledge is stored, in the background: a push failure never fails the pledge. Tokens FCM reports
+  as gone are removed, and accepted ones get `lastPushSentAt` (delivery health), as for outbox pushes.
+- No push for RSVPs or reservations in this stage; their totals are on the overview.

@@ -11,6 +11,7 @@ import { CelebrationRepo, deleteCelebrationsCascade } from './repo.js';
 import {
   type CelebrationDto,
   type CelebrationEventDto,
+  CONTRIBUTOR_VISIBILITY,
   type CreateCelebrationInput,
   type CreateEventInput,
   DEFAULT_TEMPLATE_ID,
@@ -88,6 +89,7 @@ export class CelebrationService {
         personalLinks: false,
         presence: { enabled: false, message: null },
         gifts: { money: false, physical: false },
+        contributorVisibility: CONTRIBUTOR_VISIBILITY,
         timeZone: input.timeZone ? canonicalTimeZone(input.timeZone) : DEFAULT_TIME_ZONE,
         publishedAt: null,
         version: 1,
@@ -170,6 +172,8 @@ export class CelebrationService {
         const moneyOn = set.gifts?.money ?? current.gifts.money;
         if (moneyOn && !hasUpiDestination(set.upi ?? current.upi)) throw errors.upiMissing();
       }
+      // The schema accepts only 'anonymous'; writing it gives an older document the field.
+      if (patch.contributorVisibility !== undefined) set.contributorVisibility = CONTRIBUTOR_VISIBILITY;
       if (patch.timeZone !== undefined) set.timeZone = canonicalTimeZone(patch.timeZone);
       if (patch.templateId !== undefined) set.templateId = patch.templateId;
       if (patch.templateSettings !== undefined) set.templateSettings = patch.templateSettings;

@@ -187,6 +187,8 @@ export const INDEXES: Record<string, IndexDescription[]> = {
     { key: { celebrationId: 1, eventId: 1 }, name: 'celebrationId_eventId' },
     // a guest's answers (personal page, deleting a guest)
     { key: { guestId: 1 }, name: 'guestId' },
+    // Stage 9: the couple overview's recent activity (newest answers of a celebration first)
+    { key: { celebrationId: 1, updatedAt: -1 }, name: 'celebrationId_updatedAt' },
   ],
   [COLLECTION_NAMES.registryItems]: [
     // the registry in order (public list, owner list), the 300-per-celebration count, cascade deletes

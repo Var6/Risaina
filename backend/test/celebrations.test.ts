@@ -127,6 +127,7 @@ describe('celebrations CRUD', () => {
       presence: { enabled: false, message: null },
       gifts: { money: false, physical: false },
       upi: { upiId: null, payeeName: null, qrMediaId: null },
+      contributorVisibility: 'anonymous',
       timeZone: 'Asia/Kolkata',
       publishedAt: null,
       version: 1,

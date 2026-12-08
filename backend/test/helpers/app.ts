@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, RouteOptions } from 'fastify';
 import type { JWTVerifyGetKey } from 'jose';
 import { MongoClient } from 'mongodb';
-import { pino } from 'pino';
+import { type Logger, pino } from 'pino';
 import { inject } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import type { AppContext } from '../../src/app-context.js';
@@ -118,6 +118,10 @@ export interface TestAppOptions {
   googleKeys?: JWTVerifyGetKey;
   /** Trivia question source; defaults to the built-in set (TRIVIA_PROVIDER=builtin: no network). */
   trivia?: TriviaSource;
+  /** The app's logger; defaults to a silent one (the privacy audit passes a capturing one). */
+  logger?: Logger;
+  /** Sees every route as Fastify registers it (the privacy audit's list of public routes). */
+  onRoute?: (route: RouteOptions) => void;
 }
 
 export async function createTestApp(options: TestAppOptions = {}): Promise<TestApp> {
@@ -164,7 +168,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   );
   const push = options.push ?? new DisabledPushService('test');
   const mailer = new CapturingMailer();
-  const logger = pino({ level: 'silent' });
+  const logger = options.logger ?? pino({ level: 'silent' });
 
   const { app, ctx } = await buildApp({
     env,
@@ -177,6 +181,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
         ? createGoogleVerifier({ clientIds: env.google.clientIds, keys: options.googleKeys, now: clock.now })
         : null,
     ...(options.trivia ? { trivia: options.trivia } : {}),
+    ...(options.onRoute ? { onRoute: options.onRoute } : {}),
     now: clock.now,
     logger,
     version: 'test',

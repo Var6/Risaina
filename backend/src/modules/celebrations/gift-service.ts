@@ -9,6 +9,7 @@ import { isDuplicateKey } from '../auth/service.js';
 import { CelebrationAccess } from './access.js';
 import { toCsv } from './csv.js';
 import { toGiftGoalDto, toPledgeDto, toPublicGiftGoalDto, toPublicPledgeDto } from './dto.js';
+import { GiftPushNotifier } from './gift-push.js';
 import { encodePledgeCursor, GiftRepo, type PledgeTotalsRow } from './gift-repo.js';
 import {
   type CreateGoalInput,
@@ -84,6 +85,7 @@ export class GiftService {
   private readonly celebrations: CelebrationRepo;
   private readonly access: CelebrationAccess;
   private readonly qr: UpiQrService;
+  private readonly pushes: GiftPushNotifier;
 
   constructor(private readonly ctx: AppContext) {
     this.repo = new GiftRepo(ctx.db);
@@ -91,6 +93,7 @@ export class GiftService {
     this.celebrations = new CelebrationRepo(ctx.db);
     this.access = new CelebrationAccess(ctx.db);
     this.qr = new UpiQrService(ctx);
+    this.pushes = new GiftPushNotifier(ctx);
   }
 
   private transaction<T>(work: (session: TxSession) => Promise<T>): Promise<T> {
@@ -191,6 +194,9 @@ export class GiftService {
       }
       throw err;
     }
+    // Stage 9: a content-free push to the couple's phones (coalesced to one per 10 minutes). In the
+    // background, after the pledge is stored: a push failure never fails the pledge.
+    this.ctx.background.run('wedding_gift_push', () => this.pushes.pledgeRecorded(celebration));
     return {
       created: true,
       body: {

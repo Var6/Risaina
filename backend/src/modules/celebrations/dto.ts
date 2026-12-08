@@ -19,7 +19,13 @@ import type {
   ReservationDto,
 } from './registry-schemas.js';
 import type { PublicRsvpDto, RsvpDto } from './rsvp-schemas.js';
-import type { CelebrationDto, CelebrationEventDto, PublicCelebrationDto, PublicEventDto } from './schemas.js';
+import {
+  type CelebrationDto,
+  type CelebrationEventDto,
+  CONTRIBUTOR_VISIBILITY,
+  type PublicCelebrationDto,
+  type PublicEventDto,
+} from './schemas.js';
 
 export function toCelebrationDto(c: CelebrationDoc, role: CelebrationRole): CelebrationDto {
   return {
@@ -41,6 +47,7 @@ export function toCelebrationDto(c: CelebrationDoc, role: CelebrationRole): Cele
       payeeName: c.upi?.payeeName ?? null,
       qrMediaId: c.upi?.qrMediaId?.toHexString() ?? null,
     },
+    contributorVisibility: c.contributorVisibility ?? CONTRIBUTOR_VISIBILITY,
     timeZone: c.timeZone,
     publishedAt: isoOrNull(c.publishedAt),
     version: c.version,

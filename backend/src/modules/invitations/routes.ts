@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { AppContext } from '../../app-context.js';
 import { parseId } from '../../lib/ids.js';
+import { PERSONAL_CACHE_CONTROL } from '../celebrations/public-routes.js';
 import { ErrorEnvelope, IdParams, NoContent } from '../shared/schemas.js';
 import {
   AcceptBody,
@@ -102,6 +103,12 @@ export const invitationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx)
     '/public/invitations/preview',
     {
       config: { rateLimit: { max: INVITATION_PREVIEWS_PER_MIN, timeWindow: 60_000 } },
+      // It names the inviter: never stored by the website's cache, a CDN or the browser, on every
+      // answer (404s and 429s included), like every personal public answer (stage 9 audit).
+      onSend: async (_req, reply, payload) => {
+        reply.header('cache-control', PERSONAL_CACHE_CONTROL);
+        return payload;
+      },
       schema: {
         tags: [TAG, 'Public'],
         summary: "Who sent an invitation code (the inviter's display name), for the website's join page",
@@ -112,10 +119,6 @@ export const invitationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx)
         response: { 200: InvitationPreview, 404: ErrorEnvelope, 429: ErrorEnvelope },
       },
     },
-    async (req, reply) => {
-      const preview = await service.preview(req.query.code);
-      reply.header('cache-control', 'no-store');
-      return preview;
-    },
+    async (req) => service.preview(req.query.code),
   );
 };

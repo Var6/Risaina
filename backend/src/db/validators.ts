@@ -784,6 +784,9 @@ export const VALIDATORS: Record<string, Document> = {
             qrMediaId: nullableObjectId,
           },
         },
+        // Stage 9, optional (never required); pass the live stage 1 validator as they are.
+        contributorVisibility: code,
+        lastGiftPushAt: nullableDate,
       },
     },
   },
