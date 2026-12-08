@@ -659,3 +659,181 @@
 .confirmBox p {
   margin: 0;
 }
+
+/* Overview: the couple's home for their site (stage 9) */
+/* The sticky header would cover a step's target (#events, #status-title). */
+.overview :target {
+  scroll-margin-top: 96px;
+}
+.waiting {
+  display: grid;
+  gap: 6px;
+}
+.waiting p {
+  margin: 0;
+}
+.waitingTitle {
+  font: 600 0.78rem/1.2 var(--sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--warning);
+  margin: 0;
+}
+.waitingLine {
+  font: 500 1.25rem/1.3 var(--serif);
+}
+.totals {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+}
+.totals > li {
+  display: grid;
+}
+.total {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+  overflow-wrap: anywhere;
+}
+.total:hover,
+.total:focus-visible {
+  border-color: var(--border-strong);
+}
+.totalTitle {
+  font: 600 0.78rem/1.2 var(--sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.totalValue {
+  font: 600 1.6rem/1.2 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.totalUnit {
+  font: 400 0.95rem/1.2 var(--sans);
+  color: var(--text-muted);
+}
+.totalDetail {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.totalMore {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 6px 0;
+}
+.stepMark {
+  width: 28px;
+  height: 28px;
+  margin-top: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.stepDone .stepMark {
+  background: var(--success);
+  border-color: var(--success);
+  color: var(--surface);
+}
+.stepBody {
+  min-width: 0;
+}
+.stepLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 600;
+}
+.stepDone .stepLink {
+  color: var(--text-muted);
+}
+.stepOptional {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+.stepBody .hint {
+  margin-top: -6px;
+}
+.stepsDone {
+  padding-block: 12px;
+}
+.stepsSummary {
+  cursor: pointer;
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+.stepsDone[open] .stepsSummary {
+  margin-bottom: 8px;
+}
+.activity {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+}
+.activityItem {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.activityItem:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.activityIcon {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.activityText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.activityTime {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .activityItem {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .activityTime {
+    grid-column: 2;
+  }
+}
