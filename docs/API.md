@@ -1234,7 +1234,8 @@ Celebration {
   templateSettings: object,                          // free-form per template; {} by default
   personalLinks: boolean,                            // default false
   presence: { enabled: boolean, message: string|null },  // default { false, null }; message ≤ 500
-  gifts: { money: boolean, physical: boolean },      // default { false, false }
+  gifts: { money: boolean, physical: boolean },      // default { false, false }; money needs a UPI (stage 7)
+  upi: { upiId, payeeName, qrMediaId },              // stage 7; all null until set (see "Money gifts by UPI")
   timeZone: string,                                  // IANA, default 'Asia/Kolkata'
   publishedAt: string|null,                          // set by the first publish, never cleared
   version: number, createdAt, updatedAt }
@@ -1286,7 +1287,7 @@ refused. Responses give UTC (`2026-12-20T13:00:00.000Z`).
 | GET | `/celebrations/slug-available?slug=` | | `200 { available: true }` or `{ available: false, suggestion }` (taken or reserved). `400` if the pattern fails |
 | POST | `/celebrations` | `{ title, partnerNames: { a, b }, slug?, timeZone?, story? }` | `201 { celebration }` (draft, `version: 1`, caller is the owner) |
 | GET | `/celebrations/:id` | | `200 { celebration, events: CelebrationEvent[] }`. Events by `order`, then `startsAt` |
-| PATCH | `/celebrations/:id` | any of `{ title, partnerNames, slug, story, personalLinks, presence, gifts, timeZone, templateId, templateSettings }`, plus `expectedVersion?` | `200 { celebration }` (`version` + 1) |
+| PATCH | `/celebrations/:id` | any of `{ title, partnerNames, slug, story, personalLinks, presence, gifts, upi, timeZone, templateId, templateSettings }`, plus `expectedVersion?` | `200 { celebration }` (`version` + 1). `gifts.money: true` without a UPI ID or QR: `409 upi_missing` (stage 7) |
 | POST | `/celebrations/:id/publish` | | `200 { celebration }` (`status: 'published'`). Needs at least one event, else `422 no_events`. Already published: unchanged |
 | POST | `/celebrations/:id/unpublish` | | `200 { celebration }` (`status: 'draft'`; `publishedAt` kept). Already a draft: unchanged |
 | DELETE | `/celebrations/:id` | | `204`. Owner only (the partner gets `403`). Deletes its events too |
@@ -1298,7 +1299,7 @@ refused. Responses give UTC (`2026-12-20T13:00:00.000Z`).
 Rules:
 - The bodies are strict: an unknown field is `400`. POST `/celebrations` takes only the fields listed; the rest
   start at their defaults and change with PATCH.
-- PATCH merges the nested objects `partnerNames`, `presence`, `gifts` and `venue`: a field left out keeps its
+- PATCH merges the nested objects `partnerNames`, `presence`, `gifts`, `upi` and `venue`: a field left out keeps its
   value. `schedule` and `templateSettings` are replaced whole. Nullable fields take `null` to clear them.
   Blank text is stored as `null`.
 - `templateId` must be a free template of the server's registry (`classic` for now). Premium templates cannot
@@ -1880,3 +1881,220 @@ response-token guest (`responseToken`). Unknown, malformed or other sites' token
   first) to each `celebrations[]` entry, without manage tokens, their hashes or idempotency keys.
 - Transactions need a replica set. Atlas (M0 included) is one, and the tests run a one-member replica set. On a
   local standalone mongod the same steps run without a transaction.
+
+## Money gifts by UPI, pledges and the couple's confirmation (stages 7–8, 2026-12-08)
+
+Additive. The binding contract is `docs/specs/2026-12-08-stage7-8-contract.md` (owner decisions D1 and D6).
+**Risaina never processes, collects, holds or moves money, and there is no payment gateway.** A guest pays the
+couple's own UPI (their QR or UPI ID) directly, then records a **pledge**. Every pledge starts `pending`. Only the
+couple marks it `received` or `rejected` (or back to `pending`); nothing is ever marked received automatically.
+Only received pledges raise a goal's collected amount (`confirmedPaise`). Money is integer paise.
+
+Existing routes that change:
+- `Celebration` gains `upi: { upiId, payeeName, qrMediaId }` (all `null` until set), and `PATCH /celebrations/:id`
+  takes `upi`. **Turning `gifts.money` on now needs a UPI ID or QR: `409 upi_missing`.**
+- Deleting a guest keeps their pledges with `guestId: null`.
+- `DELETE /celebrations/:id` and `DELETE /me` also delete goals, pledges and the QR (row and storage object).
+- `GET /me/export` gains `celebrations[].giftGoals` and `celebrations[].pledges`.
+
+**Privacy (D6).** Public answers carry goal progress only, as the couple's `progressDisplay` allows, counting
+received pledges only. They never carry pledge counts, names, amounts, messages, references or pending sums. A
+guest sees only their own pledges. The couple (owner and partner) sees everything.
+
+### Shapes
+
+```ts
+Celebration.upi {
+  upiId: string|null,                   // ^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,64}$
+  payeeName: string|null,               // ≤ 80
+  qrMediaId: string|null }              // set only by …/upi-qr/complete; GET …/upi-qr gives a signed URL
+
+GiftGoal {                              // the couple's view
+  id, celebrationId,
+  title: string,                        // 1–120
+  description: string|null,             // ≤ 1000
+  imageUrl: string|null,                // https:// only; an external link, never downloaded
+  targetPaise: number|null,             // ≥ 100
+  confirmedPaise: number,               // sum of RECEIVED pledges; only the couple's PATCH moves it
+  status: string,                       // 'active' | 'closed' | 'hidden' (tolerate unknown values)
+  progressDisplay: string,              // 'amount' | 'percent' | 'none': what guests see
+  order, version, createdAt, updatedAt }
+
+PublicGiftGoal { id, title, description, imageUrl,
+  targetPaise: number|null,
+  closed: boolean,                      // true: shown, takes no new pledges
+  progress: { confirmedPaise, targetPaise }   // progressDisplay 'amount'
+          | { percent }                       // 'percent': integer 0–100, rounded down; null without a target
+          | null }                            // 'none'
+
+PublicUpi { upiId: string|null, payeeName: string|null,
+  qrUrl: string|null }                  // a 7-day signed GET URL of the couple's QR
+
+PublicPledge { id,
+  goalId: string|null, goalTitle: string|null,   // null = General gift
+  amountPaise: number,
+  status: string,                       // 'pending' | 'received' | 'rejected' | 'withdrawn'
+  createdAt }
+
+Pledge {                                // the couple's view; never the manage token, its hash or the idempotency key
+  id, celebrationId,
+  goalId: string|null,                  // null = General gift
+  guestId: string|null,                 // null once the couple deleted the guest
+  amountPaise: number,                  // 100 to 10,00,00,000 (₹1 to ₹10,00,000)
+  message: string|null,                 // ≤ 500
+  guestReference: string|null,          // ≤ 40, e.g. the last digits of the UPI reference
+  method: string,                       // 'upi_direct' (later 'gateway')
+  status: string, via: string,          // 'personal' | 'public'
+  decidedBy: string|null, decidedAt: string|null,  // the couple member who last changed the status
+  version: number,                      // 1, +1 per status change
+  createdAt, updatedAt }
+
+PledgeGuest { id, name, phone, email, household }
+UpiQr { mediaId, url, expiresAt }       // url: a signed GET URL
+```
+
+### UPI settings and the money switch
+
+`PATCH /celebrations/:id` takes `upi: { upiId?, payeeName? }`, merged like `gifts` (a field left out keeps its
+value; blank or `null` clears it; text is trimmed). `upiId` must match the pattern above and `payeeName` is at most
+80 (`400`). `qrMediaId` is not a PATCH field (`400`): use the QR routes.
+
+Money gifts need somewhere to go. When a PATCH turns `gifts.money` on, or changes `upi` while money is on, and the
+celebration would have neither a UPI ID nor a QR, it is `409 upi_missing` and nothing changes. Turning money off
+and clearing the UPI ID in one PATCH is fine. A site that turned money on before this stage keeps every other edit
+working, but its public gifts routes are `404` until it has a UPI ID or QR.
+
+### The UPI QR (owner or partner)
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| POST | `/celebrations/:id/upi-qr/upload` | `{ contentType: 'image/png'\|'image/jpeg'\|'image/webp', size }` | `201 { uploadUrl, mediaId, headers, expiresAt }` |
+| POST | `/celebrations/:id/upi-qr/complete` | `{ mediaId }` | `200 { celebration, qr: UpiQr }` |
+| GET | `/celebrations/:id/upi-qr` | | `200 { qr: UpiQr\|null }` (for the dashboard preview) |
+| DELETE | `/celebrations/:id/upi-qr` | | `200 { celebration, qr: null }` |
+
+- **Upload.** Another `contentType` is `415 unsupported_media`; `size` over 2 MB (2,097,152 bytes) is
+  `413 payload_too_large`. The browser PUTs the file to `uploadUrl` with exactly `headers` (R2 needs CORS for the
+  website's origin: `docs/R2_SETUP.md`). Starting an upload discards an earlier one that was never completed.
+- **Complete** checks that the object exists (`409 media_not_ready` when not yet uploaded), is at most 2 MB
+  (`413`), is the declared size (`400`) and really is an image of the declared type (magic bytes, `415`). A failed
+  check discards the upload. Then `upi.qrMediaId` points at it (celebration `version` + 1) and the previous QR is
+  deleted, row and object. Completing the current QR again gives the same answer.
+- **Delete** removes the QR, row and object, and clears `qrMediaId` (`version` + 1). With money gifts on and no
+  UPI ID it is `409 upi_missing`: the server refuses rather than turning money gifts off behind the couple's
+  back. Add a UPI ID or turn money gifts off first. Without a QR it changes nothing.
+- Storage: the `celebrationMedia` collection (album `upi_qr`), key `celebrations/{celebrationId}/upi_qr/{mediaId}.{ext}`.
+
+### Public routes (no account)
+
+Every route below sends `Cache-Control: private, no-store` on every answer (`400`, `404`, `409` and `429`
+included). They're rate-limited per visitor IP (the `X-Risaina-Client-IP` rule): 30 a minute for pledge and for
+withdraw, 120 a minute for each read. **Every one is `404 not_found` unless the site is published, `gifts.money`
+is on and the couple has a UPI ID or QR.**
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| GET | `/public/c/:slug/gifts` | | `200 { upi: PublicUpi, goals: PublicGiftGoal[] }`: active and closed goals in the couple's order, hidden ones left out |
+| POST | `/public/gifts/pledge` | `{ slug, goalId?, amountPaise, message?, guestReference?, idempotencyKey, token?, name?, phone?, email?, responseToken?, website? }` | `201 { pledge: PublicPledge, manageToken, responseToken }`; a repeat is `200` |
+| GET | `/public/gifts/mine?slug=&manageTokens=a,b&token=&responseToken=` | | `200 { pledges: PublicPledge[] }`, every status, oldest first |
+| POST | `/public/gifts/withdraw` | `{ manageToken }` | `200 { pledge: PublicPledge }` (status `withdrawn`) |
+
+**Pledge:**
+- The pledge is always created `pending`. The body has no `status` (strict: sending one is `400`).
+- `goalId` left out or `null` is a General gift (`goalTitle: null`). A closed goal is `409 goal_closed`; an unknown,
+  hidden or other site's goal is `404`.
+- `amountPaise` is a whole number from 100 to 100,000,000. `message` ≤ 500 and `guestReference` ≤ 40 are trimmed;
+  blank is stored as `null`.
+- **Who pledges:** exactly as the registry's reserve. `token` (a personal link) is that guest, `via: 'personal'`,
+  and `responseToken` comes back `null`. Otherwise a `responseToken` of this site reuses its guest (shared with
+  RSVP and the registry), and without one `name` and `phone` or `email` make a new guest (`source: 'public_rsvp'`)
+  and a new `responseToken` comes back. A failed pledge stores nothing, not even the new guest.
+- `manageToken` is 32 characters; the server keeps only its SHA-256. Keep it in `localStorage` per site to show
+  the status and withdraw.
+- **Idempotency.** A repeat of an `idempotencyKey` on the same site returns `200` with the first pledge as it is
+  now, `manageToken: null` and `responseToken: null`, and records nothing more (even when the requests race).
+- At most 5,000 pledges per site (`409 limit_reached`). Honeypot: a non-empty `website` gets a believable `201`
+  and nothing is stored.
+
+**Mine** lists the visitor's own pledges with **every** status (so "Received by the couple ✓" can show): those named
+by `manageTokens` (comma-separated, at most 50), and every pledge of the personal-link guest (`token`) and of the
+response-token guest (`responseToken`). Unknown, malformed or other sites' tokens add nothing. `400` without `slug`.
+
+**Withdraw** works only while the pledge is `pending`: otherwise `409 pledge_not_pending` with
+`details: { status }`. `withdrawn` is final. `404` for an unknown manage token.
+
+| Status | `error.code` | When |
+|---|---|---|
+| 400 | `validation_failed` | body or query rules above |
+| 404 | `not_found` | site unpublished, money gifts off or no UPI, unknown site, goal, personal link or manage token |
+| 409 | `goal_closed` | pledging to a closed goal |
+| 409 | `pledge_not_pending` | withdrawing a pledge that is no longer pending (`details.status`) |
+| 409 | `limit_reached` | 5,000 pledges, or a site at 2,000 guests |
+| 429 | `rate_limited` | over the per-IP limit |
+
+### Owner routes
+
+**Access** is the celebrations rule: the owner or the owner's active-couple partner, anyone else `404`, no token
+`401`. Writes share the per-user celebration write budget. Pledge lists, the summary and the CSV are sent with
+`Cache-Control: private, no-store`.
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| GET | `/celebrations/:id/gifts/goals` | | `200 { goals: GiftGoal[] }`, hidden ones included, in order |
+| POST | `/celebrations/:id/gifts/goals` | `{ title, description?, imageUrl?, targetPaise?, status?, progressDisplay? }` | `201 { goal }` (goes last; `status` default `active`, `progressDisplay` default `amount`) |
+| PATCH | `/celebrations/:id/gifts/goals/:goalId` | any of the create fields, `expectedVersion?` | `200 { goal }` |
+| DELETE | `/celebrations/:id/gifts/goals/:goalId` | | `204`, only without pledges |
+| POST | `/celebrations/:id/gifts/goals/reorder` | `{ goalIds: string[] }` | `200 { goals }` |
+| GET | `/celebrations/:id/gifts/pledges?status=&goalId=&cursor=&limit=` | | `200 { items: [{ pledge: Pledge, goal: { id, title }\|null, guest: PledgeGuest\|null }], nextCursor }`, newest first, `limit` 1–200 (default 100) |
+| PATCH | `/celebrations/:id/gifts/pledges/:pledgeId` | `{ status: 'received'\|'rejected'\|'pending', expectedVersion? }` | `200 { pledge }` |
+| GET | `/celebrations/:id/gifts/summary` | | `200 { confirmedPaise, pendingCount, pendingPaise, receivedCount, rejectedCount, withdrawnCount, perGoal }` |
+| GET | `/celebrations/:id/gifts/pledges/export.csv` | | `200 text/csv` |
+
+- **Goals.** At most 50 per celebration (`409 limit_reached`). `confirmedPaise` is never a body field (`400`).
+  Hidden goals leave the public page; closed ones stay with `closed: true` and refuse new pledges. A stale
+  `expectedVersion` is `409 version_conflict` with `details.goal`. Pledges and reorders don't change `version`.
+- **Goal delete** with any pledge (whatever its status, withdrawn included) is `409 has_pledges` with
+  `details: { pledges }`: money history is never deleted silently. Close or hide the goal instead.
+- **Pledge list** filters: `status` is `pending|received|rejected|withdrawn`; `goalId` is a goal id or `general`
+  (General gifts). A bad value or `cursor` is `400`. `guest` is `null` when the couple has deleted the guest since.
+- **PATCH pledge is the only way a pledge becomes received.** In one transaction it changes the status (only from
+  the status and version it read) and moves the goal's `confirmedPaise`: `+amount` into `received`, `−amount` out of
+  it, nothing between `pending` and `rejected`. Racing PATCHes never count twice. The same status again changes
+  nothing (`200`, `version` unchanged). A withdrawn pledge is final: `409 pledge_withdrawn`. `status: 'withdrawn'`
+  is `400`. A stale `expectedVersion` is `409 version_conflict` with `details.pledge`. The website should remind
+  the couple to check their UPI app or bank statement before confirming.
+- **Summary:** totals over all pledges (`confirmedPaise` = sum of received; `pendingPaise` = sum of pending).
+  `perGoal` lists every goal in order (hidden ones included), each `{ goalId, title, status, targetPaise,
+  confirmedPaise, pendingCount, pendingPaise, receivedCount, rejectedCount, withdrawnCount }`, then General gift
+  (`goalId`, `title`, `status` and `targetPaise` all `null`).
+- **CSV** uses the stage 5 rules (UTF-8 BOM, RFC 4180 quoting, CRLF, cells starting with `= + - @`, tab or CR get a
+  leading `'`). `Content-Disposition: attachment; filename="<slug>-money-gifts.csv"`. Oldest first, columns:
+  Pledged at (site time zone), Goal (`General gift` when none), Amount (₹) as plain digits with 2 decimals,
+  Status (`Waiting for you to confirm`, `Received`, `Not received`, `Withdrawn by the guest`), Guest
+  (`Removed guest` once deleted), Household, Phone, Email, UPI reference, Message, Via, Decided by, Decided at.
+
+| Status | `error.code` | When |
+|---|---|---|
+| 400 | `validation_failed` | body or query rules above; malformed id |
+| 401 | `unauthorized` | no or bad token |
+| 404 | `not_found` | unknown celebration, goal, pledge or QR upload, or one the caller may not manage |
+| 409 | `upi_missing` | money gifts on without a UPI ID or QR (PATCH, DELETE …/upi-qr) |
+| 409 | `has_pledges` | deleting a goal that has pledges (`details.pledges`) |
+| 409 | `pledge_withdrawn` | changing a withdrawn pledge |
+| 409 | `media_not_ready` | completing a QR upload before the PUT |
+| 409 | `limit_reached` | the 51st goal |
+| 409 | `version_conflict` | stale `expectedVersion` (`details.goal` or `details.pledge`) |
+| 413 | `payload_too_large` | a QR over 2 MB |
+| 415 | `unsupported_media` | a QR that is not PNG, JPEG or WebP |
+| 429 | `rate_limited` | over the per-user celebration write budget |
+
+### Counters, cascades and export
+
+- A goal's `confirmedPaise` is always the sum of its received pledges: it changes only in the couple's PATCH
+  transaction. General gifts have no stored counter; the summary sums them.
+- A pledge on a goal touches the goal inside its transaction, so a pledge can never land on a goal being closed or
+  deleted at the same moment.
+- Deleting a guest keeps their pledges (amount, message, reference, status) with `guestId: null`; the name goes.
+- Deleting a celebration or the owner's account deletes its goals, pledges and uploads, including the QR object.
+- `GET /me/export` adds `giftGoals: GiftGoal[]` (in order) and `pledges: Pledge[]` (oldest first) to each
+  `celebrations[]` entry, without manage tokens, their hashes or idempotency keys.

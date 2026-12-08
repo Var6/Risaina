@@ -3441,6 +3441,42 @@
               "physical"
             ]
           },
+          "upi": {
+            "type": "object",
+            "properties": {
+              "upiId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "payeeName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "qrMediaId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$",
+                    "example": "665f1c2e9b1d4a3f8c2e7a10"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The uploaded QR (GET …/upi-qr gives a signed URL to show it); null when none"
+              }
+            },
+            "required": [
+              "upiId",
+              "payeeName",
+              "qrMediaId"
+            ],
+            "description": "Stage 7: the couple’s own UPI, where money gifts go"
+          },
           "timeZone": {
             "type": "string"
           },
@@ -3486,6 +3522,7 @@
           "personalLinks",
           "presence",
           "gifts",
+          "upi",
           "timeZone",
           "publishedAt",
           "version",
@@ -4409,6 +4446,471 @@
           "itemName",
           "quantity",
           "status"
+        ]
+      },
+      "GiftGoalInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "celebrationId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "targetPaise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmedPaise": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Sum of the goal’s RECEIVED pledges (only the couple’s confirmation moves it)"
+          },
+          "status": {
+            "type": "string",
+            "description": "active | closed | hidden (tolerate unknown values)"
+          },
+          "progressDisplay": {
+            "type": "string",
+            "description": "amount | percent | none (tolerate unknown values)"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "celebrationId",
+          "title",
+          "description",
+          "imageUrl",
+          "targetPaise",
+          "confirmedPaise",
+          "status",
+          "progressDisplay",
+          "order",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PledgeInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "celebrationId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "goalId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = General gift"
+          },
+          "guestId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null once the couple deleted the guest"
+          },
+          "amountPaise": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "message": {
+            "description": "The guest’s message to the couple",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "guestReference": {
+            "description": "What the guest typed to help match the payment (e.g. the last UPI reference digits)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "description": "'upi_direct' (tolerate unknown values)"
+          },
+          "status": {
+            "type": "string",
+            "description": "pending | received | rejected | withdrawn (tolerate unknown values)"
+          },
+          "via": {
+            "type": "string",
+            "description": "personal | public"
+          },
+          "decidedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The couple member who last changed the status"
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "ISO-8601 UTC timestamp",
+                "example": "2026-10-25T12:00:00.000Z"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "celebrationId",
+          "goalId",
+          "guestId",
+          "amountPaise",
+          "message",
+          "guestReference",
+          "method",
+          "status",
+          "via",
+          "decidedBy",
+          "decidedAt",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PledgeGuestInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "household": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "email",
+          "household"
+        ]
+      },
+      "UpiQrInput": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "url": {
+            "type": "string",
+            "description": "A signed GET URL of the image"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "mediaId",
+          "url",
+          "expiresAt"
+        ]
+      },
+      "PublicGiftGoalInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "targetPaise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "true: the couple closed it; it takes no new pledges"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "confirmedPaise": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "targetPaise": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "confirmedPaise",
+                      "targetPaise"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "percent": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "0–100, rounded down"
+                      }
+                    },
+                    "required": [
+                      "percent"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per progressDisplay: amount → { confirmedPaise, targetPaise }; percent → { percent } (null without a target); none → null. Counts only pledges the couple marked received."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "imageUrl",
+          "targetPaise",
+          "closed",
+          "progress"
+        ]
+      },
+      "PublicUpiInput": {
+        "type": "object",
+        "properties": {
+          "upiId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payeeName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "qrUrl": {
+            "description": "A 7-day signed GET URL of the couple’s QR; null when none is uploaded",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "upiId",
+          "payeeName",
+          "qrUrl"
+        ]
+      },
+      "PublicPledgeInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "goalId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = General gift"
+          },
+          "goalTitle": {
+            "description": "null = General gift",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "amountPaise": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "description": "pending (waiting for the couple to confirm) | received | rejected | withdrawn (tolerate unknown values)"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "goalId",
+          "goalTitle",
+          "amountPaise",
+          "status",
+          "createdAt"
         ]
       },
       "DeviceHealthInput": {
@@ -8117,6 +8619,43 @@
             ],
             "additionalProperties": false
           },
+          "upi": {
+            "type": "object",
+            "properties": {
+              "upiId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "payeeName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "qrMediaId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$",
+                    "example": "665f1c2e9b1d4a3f8c2e7a10"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The uploaded QR (GET …/upi-qr gives a signed URL to show it); null when none"
+              }
+            },
+            "required": [
+              "upiId",
+              "payeeName",
+              "qrMediaId"
+            ],
+            "additionalProperties": false,
+            "description": "Stage 7: the couple’s own UPI, where money gifts go"
+          },
           "timeZone": {
             "type": "string"
           },
@@ -8162,6 +8701,7 @@
           "personalLinks",
           "presence",
           "gifts",
+          "upi",
           "timeZone",
           "publishedAt",
           "version",
@@ -9104,6 +9644,480 @@
           "itemName",
           "quantity",
           "status"
+        ],
+        "additionalProperties": false
+      },
+      "GiftGoal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "celebrationId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "targetPaise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmedPaise": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Sum of the goal’s RECEIVED pledges (only the couple’s confirmation moves it)"
+          },
+          "status": {
+            "type": "string",
+            "description": "active | closed | hidden (tolerate unknown values)"
+          },
+          "progressDisplay": {
+            "type": "string",
+            "description": "amount | percent | none (tolerate unknown values)"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "celebrationId",
+          "title",
+          "description",
+          "imageUrl",
+          "targetPaise",
+          "confirmedPaise",
+          "status",
+          "progressDisplay",
+          "order",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Pledge": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "celebrationId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "goalId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = General gift"
+          },
+          "guestId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null once the couple deleted the guest"
+          },
+          "amountPaise": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "message": {
+            "description": "The guest’s message to the couple",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "guestReference": {
+            "description": "What the guest typed to help match the payment (e.g. the last UPI reference digits)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "description": "'upi_direct' (tolerate unknown values)"
+          },
+          "status": {
+            "type": "string",
+            "description": "pending | received | rejected | withdrawn (tolerate unknown values)"
+          },
+          "via": {
+            "type": "string",
+            "description": "personal | public"
+          },
+          "decidedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The couple member who last changed the status"
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "ISO-8601 UTC timestamp",
+                "example": "2026-10-25T12:00:00.000Z"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "celebrationId",
+          "goalId",
+          "guestId",
+          "amountPaise",
+          "message",
+          "guestReference",
+          "method",
+          "status",
+          "via",
+          "decidedBy",
+          "decidedAt",
+          "version",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "PledgeGuest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "household": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "email",
+          "household"
+        ],
+        "additionalProperties": false
+      },
+      "UpiQr": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "url": {
+            "type": "string",
+            "description": "A signed GET URL of the image"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "mediaId",
+          "url",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "PublicGiftGoal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "targetPaise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "true: the couple closed it; it takes no new pledges"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "confirmedPaise": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "targetPaise": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "confirmedPaise",
+                      "targetPaise"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "percent": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "0–100, rounded down"
+                      }
+                    },
+                    "required": [
+                      "percent"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per progressDisplay: amount → { confirmedPaise, targetPaise }; percent → { percent } (null without a target); none → null. Counts only pledges the couple marked received."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "imageUrl",
+          "targetPaise",
+          "closed",
+          "progress"
+        ],
+        "additionalProperties": false
+      },
+      "PublicUpi": {
+        "type": "object",
+        "properties": {
+          "upiId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payeeName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "qrUrl": {
+            "description": "A 7-day signed GET URL of the couple’s QR; null when none is uploaded",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "upiId",
+          "payeeName",
+          "qrUrl"
+        ],
+        "additionalProperties": false
+      },
+      "PublicPledge": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "goalId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = General gift"
+          },
+          "goalTitle": {
+            "description": "null = General gift",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "amountPaise": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "description": "pending (waiting for the couple to confirm) | received | rejected | withdrawn (tolerate unknown values)"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "goalId",
+          "goalTitle",
+          "amountPaise",
+          "status",
+          "createdAt"
         ],
         "additionalProperties": false
       },
@@ -10977,6 +11991,20 @@
                               "$ref": "#/components/schemas/Reservation"
                             },
                             "description": "Every reservation (stage 6), oldest first; no manage tokens or hashes"
+                          },
+                          "giftGoals": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/GiftGoal"
+                            },
+                            "description": "Money gift goals (stage 7), in order"
+                          },
+                          "pledges": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/Pledge"
+                            },
+                            "description": "Every pledge (stage 7), oldest first; no manage tokens, hashes or idempotency keys"
                           }
                         },
                         "required": [
@@ -10985,11 +12013,13 @@
                           "guests",
                           "rsvps",
                           "registryItems",
-                          "reservations"
+                          "reservations",
+                          "giftGoals",
+                          "pledges"
                         ],
                         "additionalProperties": false
                       },
-                      "description": "Celebrations I own (newest first), each with its events, guest list, answers and gift registry; not ones my partner owns"
+                      "description": "Celebrations I own (newest first), each with its events, guest list, answers, gift registry and money gift goals and pledges; not ones my partner owns"
                     },
                     "truncated": {
                       "type": "boolean"
@@ -22339,6 +23369,1762 @@
         }
       }
     },
+    "/api/v1/celebrations/{id}/upi-qr/upload": {
+      "post": {
+        "summary": "Start uploading the couple’s UPI QR image",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "contentType image/png | image/jpeg | image/webp (others: 415 unsupported_media); size in bytes, at most 2097152 (2 MB; more: 413 payload_too_large). PUT the file to uploadUrl with exactly the headers given, then call …/upi-qr/complete with the mediaId. Starting a new upload discards an earlier one that was never completed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "contentType": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "image/png | image/jpeg | image/webp (others: 415 unsupported_media)"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "Bytes, at most 2097152 (2 MB; more: 413 payload_too_large)"
+                  }
+                },
+                "required": [
+                  "contentType",
+                  "size"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uploadUrl": {
+                      "type": "string",
+                      "description": "PUT the file here, with exactly these headers"
+                    },
+                    "mediaId": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{24}$",
+                      "example": "665f1c2e9b1d4a3f8c2e7a10"
+                    },
+                    "headers": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "description": "The upload URL stops working then",
+                      "example": "2026-10-25T12:00:00.000Z"
+                    }
+                  },
+                  "required": [
+                    "uploadUrl",
+                    "mediaId",
+                    "headers",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/upi-qr/complete": {
+      "post": {
+        "summary": "Finish the QR upload: check it and make it the couple’s QR",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Checks that the object exists (409 media_not_ready when not yet uploaded), is at most 2 MB (413) and the declared size (400), and is really a PNG, JPEG or WebP of the declared type (415); a failed check discards the upload. Then upi.qrMediaId points at it (version +1) and the previous QR is deleted, row and object. qr.url is a signed GET URL for the preview.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mediaId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$",
+                    "example": "665f1c2e9b1d4a3f8c2e7a10"
+                  }
+                },
+                "required": [
+                  "mediaId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "celebration": {
+                      "$ref": "#/components/schemas/Celebration"
+                    },
+                    "qr": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/UpiQr"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The current QR; null after DELETE"
+                    }
+                  },
+                  "required": [
+                    "celebration",
+                    "qr"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/upi-qr": {
+      "get": {
+        "summary": "The current UPI QR with a signed URL (owner or partner)",
+        "tags": [
+          "Celebrations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "qr": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/UpiQr"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "null when no QR is uploaded"
+                    }
+                  },
+                  "required": [
+                    "qr"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove the UPI QR",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Deletes the QR (row and object) and clears upi.qrMediaId (version +1). With money gifts on and no UPI ID this would leave guests nowhere to pay: 409 upi_missing (add a UPI ID or turn money gifts off first). Without a QR it changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "celebration": {
+                      "$ref": "#/components/schemas/Celebration"
+                    },
+                    "qr": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/UpiQr"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The current QR; null after DELETE"
+                    }
+                  },
+                  "required": [
+                    "celebration",
+                    "qr"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/gifts/goals": {
+      "get": {
+        "summary": "Every money gift goal, hidden ones included, in order (owner or partner)",
+        "tags": [
+          "Celebrations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "goals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GiftGoal"
+                      },
+                      "description": "Every goal, hidden ones included, in order"
+                    }
+                  },
+                  "required": [
+                    "goals"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a money gift goal",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "targetPaise ≥ 100 or null; imageUrl https:// (never downloaded); status default active; progressDisplay default amount. The goal goes last. More than 50: 409 limit_reached.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "≤ 1000; blank is stored as null"
+                  },
+                  "imageUrl": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "An external https:// image link (never downloaded), ≤ 2000; blank or null clears it"
+                  },
+                  "targetPaise": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 100,
+                        "maximum": 10000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Whole paise, at least 100 (₹1); null = no target"
+                  },
+                  "status": {
+                    "description": "Default 'active'",
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "closed",
+                      "hidden"
+                    ]
+                  },
+                  "progressDisplay": {
+                    "description": "Default 'amount'",
+                    "type": "string",
+                    "enum": [
+                      "amount",
+                      "percent",
+                      "none"
+                    ]
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "goal": {
+                      "$ref": "#/components/schemas/GiftGoal"
+                    }
+                  },
+                  "required": [
+                    "goal"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/gifts/goals/reorder": {
+      "post": {
+        "summary": "Reorder the goals: every goal id exactly once",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Each goal’s order becomes its index. Does not change version.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "goalIds": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{24}$",
+                      "example": "665f1c2e9b1d4a3f8c2e7a10"
+                    },
+                    "description": "Every goal id of the celebration exactly once, in the new order"
+                  }
+                },
+                "required": [
+                  "goalIds"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "goals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GiftGoal"
+                      },
+                      "description": "Every goal, hidden ones included, in order"
+                    }
+                  },
+                  "required": [
+                    "goals"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/gifts/goals/{goalId}": {
+      "patch": {
+        "summary": "Change a goal (partial)",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Nullable fields take null (or blank) to clear them. confirmedPaise is never set here: only marking pledges received moves it. A stale expectedVersion: 409 version_conflict with details.goal.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "≤ 1000; blank is stored as null"
+                  },
+                  "imageUrl": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "An external https:// image link (never downloaded), ≤ 2000; blank or null clears it"
+                  },
+                  "targetPaise": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 100,
+                        "maximum": 10000000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Whole paise, at least 100 (₹1); null = no target"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "closed",
+                      "hidden"
+                    ],
+                    "description": "active | closed (shown with closed: true, takes no new pledges: 409 goal_closed) | hidden (left out of the public page)"
+                  },
+                  "progressDisplay": {
+                    "type": "string",
+                    "enum": [
+                      "amount",
+                      "percent",
+                      "none"
+                    ],
+                    "description": "What guests see: amount ({ confirmedPaise, targetPaise }), percent ({ percent }, needs a target) or none (null)"
+                  },
+                  "expectedVersion": {
+                    "description": "When given and not the current version: 409 version_conflict",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "goalId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "goal": {
+                      "$ref": "#/components/schemas/GiftGoal"
+                    }
+                  },
+                  "required": [
+                    "goal"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a goal that has no pledges",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "With any pledge (whatever its status): 409 has_pledges (details.pledges). Money history is never deleted: close or hide the goal instead.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "goalId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/gifts/pledges": {
+      "get": {
+        "summary": "Every pledge, newest first, with its goal and guest (owner or partner)",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Pages of up to 200 (default 100). Filter by status and/or goalId (a goal id, or 'general'). Pass nextCursor as ?cursor= for the next page. guest is null when the couple has deleted the guest since; goal is null for General gifts.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "received",
+                "rejected",
+                "withdrawn"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{24}$",
+                  "example": "665f1c2e9b1d4a3f8c2e7a10"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "general"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "goalId",
+            "required": false,
+            "description": "A goal id, or 'general' for General gifts (no goal)"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 100,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pledge": {
+                            "$ref": "#/components/schemas/Pledge"
+                          },
+                          "goal": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{24}$",
+                                    "example": "665f1c2e9b1d4a3f8c2e7a10"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "title"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "null = General gift"
+                          },
+                          "guest": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/PledgeGuest"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "null when the couple has deleted the guest since (the pledge stays, without a name)"
+                          }
+                        },
+                        "required": [
+                          "pledge",
+                          "goal",
+                          "guest"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "description": "Pass as ?cursor= for the next page; null at the end",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/gifts/pledges/export.csv": {
+      "get": {
+        "summary": "Download every pledge as CSV (owner or partner)",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "200 text/csv; charset=utf-8, UTF-8 with a BOM, RFC 4180, Content-Disposition: attachment; filename=\"<slug>-money-gifts.csv\". Oldest first: Pledged at (site time zone), Goal (\"General gift\" when none), Amount (₹) as plain digits with 2 decimals, Status, Guest (\"Removed guest\" when deleted), Household, Phone, Email, UPI reference, Message, Via, Decided by, Decided at. Cells starting with = + - @, a tab or CR get a leading ' so spreadsheets never run them.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/gifts/pledges/{pledgeId}": {
+      "patch": {
+        "summary": "Mark a pledge received or rejected, or back to pending",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "The only way a pledge becomes received. received adds its amount to the goal’s confirmedPaise; leaving received takes it off; both in the same transaction as the status change. The same status again changes nothing. A withdrawn pledge is final: 409 pledge_withdrawn. A stale expectedVersion: 409 version_conflict with details.pledge.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "received",
+                      "rejected",
+                      "pending"
+                    ],
+                    "description": "received: the money reached the couple (adds to the goal’s confirmedPaise). rejected: it did not. pending: back to waiting. Check the UPI app or bank statement before confirming."
+                  },
+                  "expectedVersion": {
+                    "description": "When given and not the pledge’s current version: 409 version_conflict",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "pledgeId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pledge": {
+                      "$ref": "#/components/schemas/Pledge"
+                    }
+                  },
+                  "required": [
+                    "pledge"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/gifts/summary": {
+      "get": {
+        "summary": "Money gift totals (owner or partner; never public)",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "confirmedPaise is the sum of received pledges; pending ones are counted and summed separately. perGoal lists every goal in order, then General gift (goalId null).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "confirmedPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Sum of RECEIVED pledges"
+                    },
+                    "pendingCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "pendingPaise": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Sum of pending pledges (never shown to guests)"
+                    },
+                    "receivedCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "rejectedCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "withdrawnCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "perGoal": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "goalId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{24}$",
+                                "example": "665f1c2e9b1d4a3f8c2e7a10"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "null = General gift (always last)"
+                          },
+                          "title": {
+                            "description": "null for General gift",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "description": "The goal’s status; null for General gift",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "targetPaise": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "confirmedPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Sum of RECEIVED pledges"
+                          },
+                          "pendingCount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "pendingPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Sum of pending pledges (never shown to guests)"
+                          },
+                          "receivedCount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "rejectedCount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "withdrawnCount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "goalId",
+                          "title",
+                          "status",
+                          "targetPaise",
+                          "confirmedPaise",
+                          "pendingCount",
+                          "pendingPaise",
+                          "receivedCount",
+                          "rejectedCount",
+                          "withdrawnCount"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Every goal in order (hidden ones included), then General gift"
+                    }
+                  },
+                  "required": [
+                    "confirmedPaise",
+                    "pendingCount",
+                    "pendingPaise",
+                    "receivedCount",
+                    "rejectedCount",
+                    "withdrawnCount",
+                    "perGoal"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/celebrations": {
       "get": {
         "summary": "My celebrations and my active partner's, newest first",
@@ -22802,7 +25588,7 @@
                     "additionalProperties": false
                   },
                   "gifts": {
-                    "description": "Fields left out keep their value",
+                    "description": "Fields left out keep their value. money: true needs a UPI ID or QR (after this change): 409 upi_missing",
                     "type": "object",
                     "properties": {
                       "money": {
@@ -22813,6 +25599,38 @@
                       }
                     },
                     "additionalProperties": false
+                  },
+                  "upi": {
+                    "type": "object",
+                    "properties": {
+                      "upiId": {
+                        "description": "The couple’s own UPI ID, ^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,64}$; blank or null clears it",
+                        "example": "mira.arjun@okaxis",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 330
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "payeeName": {
+                        "description": "The name UPI apps show, ≤ 80; blank or null clears it",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "Fields left out keep their value. The QR is set only through POST …/upi-qr/complete and removed through DELETE …/upi-qr. Clearing the UPI ID while money gifts are on and there is no QR: 409 upi_missing"
                   },
                   "timeZone": {
                     "type": "string",
@@ -25091,6 +27909,512 @@
                   },
                   "required": [
                     "reservation"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/c/{slug}/gifts": {
+      "get": {
+        "summary": "Money gifts of a published site: where to pay, and goal progress only",
+        "tags": [
+          "Public"
+        ],
+        "description": "upi: the couple’s own UPI ID, payee name and a 7-day signed URL of their QR (each null when not set). goals: active and closed goals in order (hidden ones left out); closed: true takes no new pledges. progress follows the goal’s progressDisplay and counts only pledges the couple marked received. Never pledge counts, names, amounts or pending sums. 404 when the site is unknown or not published, or the couple has money gifts off (or no UPI ID or QR).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "path",
+            "name": "slug",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "upi": {
+                      "$ref": "#/components/schemas/PublicUpi"
+                    },
+                    "goals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicGiftGoal"
+                      },
+                      "description": "Active and closed goals in the couple’s order (hidden ones left out)"
+                    }
+                  },
+                  "required": [
+                    "upi",
+                    "goals"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/gifts/pledge": {
+      "post": {
+        "summary": "Record a money gift sent to the couple’s UPI (a pledge, pending until they confirm)",
+        "tags": [
+          "Public"
+        ],
+        "description": "201 { pledge, manageToken, responseToken }: the pledge is always pending; only the couple marks it received. Keep manageToken (localStorage, per site) to see the status and withdraw; the server keeps only its SHA-256. Who: token (personal link) is that guest; otherwise a responseToken of this site reuses its guest (shared with RSVP and the registry), and without one name and phone or email make a new guest and a new responseToken comes back. A repeated idempotencyKey answers 200 with the first pledge, manageToken null and responseToken null, and records nothing more. 409 goal_closed for a closed goal. 404 for an unknown or hidden goal, a personal link that does not work or belongs to another site, and when the site is unknown or not published, or the couple has money gifts off (or no UPI ID or QR). Honeypot: a non-empty website gets a believable 201 and nothing is stored.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slug": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The site’s slug"
+                  },
+                  "goalId": {
+                    "description": "Left out or null: General gift",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{24}$",
+                        "example": "665f1c2e9b1d4a3f8c2e7a10"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "amountPaise": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 100000000,
+                    "description": "Whole paise, 100 to 10,00,00,000 (₹1 to ₹10,00,000)"
+                  },
+                  "message": {
+                    "description": "To the couple, ≤ 500; blank is stored as null",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "guestReference": {
+                    "description": "≤ 40, e.g. the last 4–6 digits of the UPI reference; blank is stored as null",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "A uuid the browser makes once per \"I’ve sent it\" and resends on a retry: a repeat returns the first pledge (200, tokens null) instead of recording twice"
+                  },
+                  "token": {
+                    "description": "A personal link token: the pledge is that guest’s (name and contact are ignored)",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "name": {
+                    "description": "Public: 1–120, required unless responseToken names a guest of this site",
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "phone": {
+                    "description": "Public: ≤ 30. Phone or email is required unless responseToken names a guest",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "email": {
+                    "description": "Public: a valid address. Phone or email (as phone)",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 254
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "responseToken": {
+                    "description": "The response token of this browser (RSVP, registry): reuse that guest",
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "website": {
+                    "description": "Honeypot: leave empty. When filled, the server answers as usual and stores nothing",
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "slug",
+                  "amountPaise",
+                  "idempotencyKey"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pledge": {
+                      "$ref": "#/components/schemas/PublicPledge"
+                    },
+                    "manageToken": {
+                      "description": "32 characters; keep it (localStorage, per site) to see the status and withdraw. Only in the 201; null on a repeat",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "responseToken": {
+                      "description": "Public pledges: the browser’s response token (the one sent, or a new one for a new guest); keep it as RSVP does. null on personal links and on a repeat",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "pledge",
+                    "manageToken",
+                    "responseToken"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pledge": {
+                      "$ref": "#/components/schemas/PublicPledge"
+                    },
+                    "manageToken": {
+                      "description": "32 characters; keep it (localStorage, per site) to see the status and withdraw. Only in the 201; null on a repeat",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "responseToken": {
+                      "description": "Public pledges: the browser’s response token (the one sent, or a new one for a new guest); keep it as RSVP does. null on personal links and on a repeat",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "pledge",
+                    "manageToken",
+                    "responseToken"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/gifts/mine": {
+      "get": {
+        "summary": "The visitor’s own pledges, every status",
+        "tags": [
+          "Public"
+        ],
+        "description": "By the manage tokens this browser kept (comma-separated) and/or every pledge of the personal-link guest (token) or the response-token guest (responseToken), oldest first, so \"Received by the couple\" can show. Tokens that are unknown, malformed or of another site add nothing. 404 when the site is unknown or not published, or the couple has money gifts off (or no UPI ID or QR).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "in": "query",
+            "name": "manageTokens",
+            "required": false,
+            "description": "Comma-separated manage tokens (at most 50)"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "description": "A personal link token"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "responseToken",
+            "required": false,
+            "description": "The browser’s response token"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pledges": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicPledge"
+                      },
+                      "description": "The visitor’s own pledges, every status, oldest first"
+                    }
+                  },
+                  "required": [
+                    "pledges"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/gifts/withdraw": {
+      "post": {
+        "summary": "Withdraw my pledge (with its manage token), only while pending",
+        "tags": [
+          "Public"
+        ],
+        "description": "200 { pledge } with status withdrawn (final). Only while pending: 409 pledge_not_pending (details.status) once the couple confirmed or rejected it. 404 for an unknown manage token and when the site is unknown or not published, or the couple has money gifts off (or no UPI ID or QR).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "manageToken": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "manageToken"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pledge": {
+                      "$ref": "#/components/schemas/PublicPledge"
+                    }
+                  },
+                  "required": [
+                    "pledge"
                   ],
                   "additionalProperties": false
                 }
