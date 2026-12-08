@@ -18,7 +18,10 @@ backend section of `docs/ARCHITECTURE.md`.
 ## Requirements
 
 - Node ≥ 22 (developed on Node 26.5), pnpm 11.
-- MongoDB ≥ 7 (standalone is fine; no transactions are used). Developed against MongoDB 8.3.
+- MongoDB ≥ 7. Developed against MongoDB 8.3. Gift reservations (the events registry, stage 6) run
+  in a multi-document transaction, which needs a replica set: Atlas always is one, and the tests start
+  a one-member replica set. A local standalone mongod still works for development, but there the
+  reservation steps run without a transaction (`src/db/transactions.ts`).
 - For tests: `mongodb-memory-server` uses the system `mongod` at `/opt/homebrew/bin/mongod` when
   present (set in `test/setup/global-setup.ts`), so nothing is downloaded.
 
@@ -199,7 +202,8 @@ the invitation attempt limiter are in-process (D-04 known limit). Set `NODE_ENV=
   your address *and* paired it, you will land in that couple and should unlink.
 - Single backend instance (in-process WebSocket hub and attempt limiter).
 - Domain write + event insert are not wrapped in a transaction (standalone Mongo supported); see
-  `docs/DATA_MODEL.md` "Write ordering".
+  `docs/DATA_MODEL.md` "Write ordering". Only the gift registry's reservation counters use
+  transactions (`src/db/transactions.ts`).
 - Media uploads (including avatars) require an active couple because object keys are
   couple-scoped (`couples/{coupleId}/…`).
 - `GET /me/export` is bounded to 1000 items per collection and reports `truncated`.
