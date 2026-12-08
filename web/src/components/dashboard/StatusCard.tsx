@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { setPublished } from '@/app/dashboard/actions';
 import type { Celebration } from '@/lib/types';
@@ -77,6 +78,9 @@ export function StatusCard({ celebration, siteUrl, eventCount }: { celebration: 
           {pending ? <span className="spinner" aria-hidden="true" /> : null}
           {published ? (pending ? 'Unpublishing…' : 'Unpublish') : pending ? 'Publishing…' : 'Publish'}
         </button>
+        <Link className="btn btn-ghost" href={`/dashboard/${celebration.id}/preview`} target="_blank" prefetch={false}>
+          Preview<span className="visually-hidden"> your site as guests will see it (opens in a new tab)</span> ↗
+        </Link>
         {!published && eventCount === 0 ? <span className="hint">Add at least one event first.</span> : null}
       </div>
       {slow ? (

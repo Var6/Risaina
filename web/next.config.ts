@@ -52,6 +52,14 @@ const nextConfig: NextConfig = {
         headers: [{ key: 'Cache-Control', value: 'public, max-age=3600' }],
       },
       {
+        // The owner's preview of a site (stage 4): their own data, possibly an unpublished draft.
+        source: '/dashboard/:id/preview',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+        ],
+      },
+      {
         // Personal invitation links carry their token in the address: never send it on as a referrer,
         // never index or cache the page. Listed last, so it overrides the site-wide Referrer-Policy.
         source: '/i/:token*',

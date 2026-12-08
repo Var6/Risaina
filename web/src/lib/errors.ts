@@ -1,7 +1,16 @@
 import type { ApiErrorBody } from './types';
 
 /** Where an error happened, to pick the kindest wording. */
-export type ErrorContext = 'signin' | 'signup' | 'google' | 'celebration' | 'event' | 'publish' | 'delete' | 'general';
+export type ErrorContext =
+  | 'signin'
+  | 'signup'
+  | 'google'
+  | 'celebration'
+  | 'event'
+  | 'publish'
+  | 'delete'
+  | 'design'
+  | 'general';
 
 export const WAKING_UP =
   'We couldn’t reach Risaina just now. The server may be waking up, which can take up to a minute the first time. Please try again.';
@@ -57,6 +66,9 @@ function validationMessage(details: unknown, context: ErrorContext): string {
     if (/password/.test(paths)) return 'Your password needs at least 10 characters.';
     if (/email/.test(paths)) return 'Please enter a valid email address.';
     if (/displayName/.test(paths)) return 'Please enter your name (up to 60 characters).';
+  }
+  if (context === 'design' || /templateSettings|templateId/.test(paths)) {
+    return 'That design choice isn’t available any more. Please pick another option and save again.';
   }
   if (/slug/.test(paths)) return 'That web address isn’t valid. Use 3–50 lowercase letters, numbers and dashes.';
   if (/mapUrl/.test(paths)) return 'The map link must start with https://';
