@@ -8,7 +8,8 @@ Architecture and the owner's decisions: `docs/specs/2026-12-05-events-registry.m
 API contracts: `docs/specs/2026-12-05-stage1-contract.md` (sites and events) and
 `docs/specs/2026-12-05-stage2-contract.md` (partners and the app handoff) and
 `docs/specs/2026-12-06-stage3-contract.md` (invitation pages, guests and personal links) and
-`docs/specs/2026-12-07-stage5-contract.md` (guests and RSVP).
+`docs/specs/2026-12-07-stage5-contract.md` (guests and RSVP) and
+`docs/specs/2026-12-08-stage6-contract.md` (the gift registry).
 
 ## Run it locally
 
@@ -86,7 +87,7 @@ No redirect URI is needed: the button uses the popup flow and posts the ID token
 | `/privacy`, `/terms`, `/delete-account` | Static HTML in `public/legal/`, reached through rewrites in `next.config.ts` |
 | `/.well-known/assetlinks.json`, `/robots.txt`, `/sitemap.xml`, icons | Android App Links and metadata |
 | `/signin`, `/signup` | Email and password (and Google when configured) |
-| `/dashboard`, `/dashboard/new`, `/dashboard/[id]`, `/dashboard/[id]/guests`, `/dashboard/[id]/rsvps`, `/dashboard/[id]/design`, `/dashboard/[id]/events/new`, `/dashboard/[id]/events/[eventId]` | The signed-in dashboard (files under `app/dashboard/(manage)/`, which holds its header and footer) |
+| `/dashboard`, `/dashboard/new`, `/dashboard/[id]`, `/dashboard/[id]/guests`, `/dashboard/[id]/rsvps`, `/dashboard/[id]/registry`, `/dashboard/[id]/design`, `/dashboard/[id]/events/new`, `/dashboard/[id]/events/[eventId]` | The signed-in dashboard (files under `app/dashboard/(manage)/`, which holds its header and footer) |
 | `/dashboard/[id]/preview` | The owner's full-page preview of the invitation, drafts included (owner or partner only, `noindex`, never cached) |
 | `/[slug]`, `/[slug]/[eventSlug]` | Public celebration pages (placeholder "classic" template), each with an `opengraph-image` |
 | `/[slug]/[eventSlug]/calendar.ics` | "Add to calendar" download for one event |
@@ -95,6 +96,8 @@ No redirect URI is needed: the button uses the popup flow and posts the ID token
 | `/auth/handoff?code=…&next=/dashboard/…` | The app opens the dashboard already signed in (route handler) |
 | `/api/session/{signup,signin,google,signout,refresh}` | Session route handlers |
 | `/api/rsvp`, `/api/rsvp/personal`, `/api/rsvp/mine` | Guests' RSVP replies, passed on to the API with the visitor's IP (stage 5) |
+| `/[slug]/registry` | The public gift registry (ISR shell; the items load live) (stage 6) |
+| `/api/registry/items`, `/api/registry/reserve`, `/api/registry/mine`, `/api/registry/cancel` | The registry's live list, reservations and cancelling, passed on to the API with the visitor's IP (stage 6) |
 | `/dashboard/[id]/rsvps/export.csv` | Streams the API's RSVP spreadsheet with the session cookie (stage 5) |
 | `/guest-list-template.csv` | The empty guest list template for the import |
 
@@ -261,6 +264,42 @@ Contract: `docs/specs/2026-12-07-stage5-contract.md`; API: `docs/API.md` "Guests
   batch. Limits: 2 MB, 2,000 rows.
 - **Event form:** "Let guests reply online (RSVP)" and the optional last day to reply, in the celebration's zone.
 
+### Gift registry (stage 6)
+
+Contract: `docs/specs/2026-12-08-stage6-contract.md`; API: `docs/API.md` "Gift registry with reservation locking".
+
+- **Prices** are typed in rupees and stored as whole paise (`lib/money.ts`: string arithmetic, no floating point);
+  guests read them with Indian grouping ("₹1,25,000", paise only when there are some).
+- **The public page** `/{slug}/registry` is part of the template system: `InvitationView.registry` (null unless
+  `gifts.physical` is on) and mode `'registry'`. The template places `<RegistrySection registry={view.registry} />`
+  on the registry page and a "Gift registry" link (`<RegistryLink>`, its look set by the template) on the site and
+  personal pages. The section follows the palette plus `--registry-heading-font`, `--registry-radius` and
+  `--registry-surface`. The page shell is ISR; the items load live from `/api/registry/items` (never cached).
+- **Cards:** the couple's external picture as a plain `<img>` (`referrerPolicy="no-referrer"`, lazy, alt text, a
+  neutral tile when it is missing or fails), name, description, price, "2 of 4 still needed" / "Reserved", and
+  "View in shop" (`noopener noreferrer nofollow`). Guests never see who reserved or how many each took (D6).
+- **"I'll get this"** opens a form inside the card (focus moves into it; Escape or "Never mind" closes it):
+  quantity only when more than one can be taken (at most what is left and 5 each, less what this guest holds),
+  name and phone or email (not on the personal path), an optional note and the honeypot. Each form gets an
+  `idempotencyKey` (`crypto.randomUUID`, or one built from `getRandomValues` on plain http); the single retry
+  sends the very same body, and the key is kept after a lost answer, renewed after a clear "no". Success says
+  "Reserved for you" (focused, and announced in a live region) with "Cancel my reservation" (confirmed first).
+  `409 not_enough_left` reads "Someone just reserved this. {n} left." and the list refreshes after every change.
+- **This browser:** manage tokens per site in `localStorage` (`risaina:registry:{slug}`, with the reservation id),
+  through the same never-throwing wrapper as the RSVP token. The RSVP response token (`risaina:rsvp:{slug}`) is
+  shared both ways, so RSVP and the registry are one guest. "Your reservations" comes from `mine` (POSTed to the
+  route handler, so no token is in a website URL); ones made elsewhere say to ask the couple to cancel them.
+- **Personal path:** the personal page's registry link is the plain `/{slug}/registry`. Clicking it puts the link's
+  token and the guest's name in this tab's `sessionStorage` (`risaina:registry-personal:{slug}`), never
+  `localStorage` or a URL; the registry then reserves as that guest without asking who they are ("Not Rohan?"
+  forgets it). A link that stops working falls back to the public form.
+- **Dashboard → Registry:** the `gifts.physical` switch with a plain explanation (moved here from Settings, which
+  now points to this tab; Settings sends only the money switch, so it can't undo this one), the totals, and the
+  gifts: add, edit (price in rupees, picture link with a live preview, shop link, quantity never below what is
+  reserved, hide), delete (with reservations, a second confirmation says they will be cancelled, then `force`),
+  move up/down, hide or show. Each gift's reservations open on demand with the guest's name, family and contact,
+  the note, "Mark delivered" and "Cancel reservation" (confirmed first). Version conflicts load the latest.
+
 ## Tests and manual checks
 
 `npm test` covers the session logic (shared refreshes, the single retry, never rotating while rendering,
@@ -276,7 +315,11 @@ server agreement, palette contrast and template rendering (`tests/templates.test
 the owner-data adapter and the preview page's access (`tests/design.test.ts`). Stage 5 adds the RSVP checks,
 payloads, retry, token storage, error mapping and template rendering (`tests/rsvp.test.ts`), the CSV parser,
 column guessing, row preparation and batch results (`tests/import.test.ts`), and the RSVPs tab helpers and the
-export's header passthrough (`tests/rsvps-dashboard.test.ts`).
+export's header passthrough (`tests/rsvps-dashboard.test.ts`). Stage 6 adds rupee formatting and paise
+conversion, the reserve checks, payloads, idempotency key reuse and the single retry, token storage (manage,
+personal, shared response token), error mapping, the live list's states and template rendering
+(`tests/registry.test.ts`), and the gift form's checks, reordering, totals and the Registry tab's errors
+(`tests/registry-dashboard.test.ts`).
 
 Before a release, check by hand against a local API (about 10 minutes):
 
@@ -339,3 +382,22 @@ Guests and RSVP (stage 5, about 15 minutes, a phone helps):
 26. Guests → Import → the template CSV filled in Excel (with a Hindi name, a quoted note with a line break) and an
     .xlsx from Google Sheets → the columns are guessed → the preview → Import → the guests appear.
 27. Check the form, the RSVPs tab and the import at 360 px wide: no sideways scrolling.
+
+Gift registry (stage 6, about 15 minutes, two browsers or a private window):
+
+28. Registry tab → turn the registry on → add a gift with a price of "2,499.50" (the hint says ₹2,499.50), a
+    picture link (the preview shows; a wrong link says it can't load), a shop link and 4 wanted. Add two more;
+    move one up and down; hide one. The public site shows "Gift registry"; the hidden gift isn't on the registry.
+29. Public registry in a private window → "I'll get this" on the 4-wanted gift → 2 → name and phone → "Reserved
+    for you"; the card says "2 of 4 still needed"; reload → "Your reservations" is still there. Reply to the RSVP
+    in the same browser: the dashboard shows one guest, not two.
+30. Open the registry in a second browser too. In the second, reserve 1 of that gift; in the first (without
+    reloading) try for 2 more → "Someone just reserved this. 1 left." and the card refreshes. Cancel my
+    reservation → confirm → the units are free again.
+31. A personal link → "See the gift registry" → "Reserving as {name}", no name or contact fields; the address bar
+    shows only /{slug}/registry. Reserve; the dashboard shows it "from their personal link".
+32. Registry tab → Reservations → the guests' names and contacts; Mark delivered; Cancel reservation (confirm).
+    Edit the quantity below what is reserved → the plain explanation. Delete a reserved gift → the second
+    confirmation → it goes, and the guest's "Your reservations" no longer lists it. Turn the registry off → the
+    registry page is a 404 and the site's link is gone.
+33. Check the registry page and the Registry tab at 360 px wide: no sideways scrolling.
