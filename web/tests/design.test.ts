@@ -167,7 +167,11 @@ describe('owner preview data', () => {
 // --- the preview page itself -----------------------------------------------------------------------
 
 const getCelebration = vi.fn();
-vi.mock('@/lib/server/data', () => ({ getCelebration: (id: string) => getCelebration(id) }));
+vi.mock('@/lib/server/data', () => ({
+  getCelebration: (id: string) => getCelebration(id),
+  // Stage 10's photos, as an older server answers: the preview shows none and still works.
+  getMedia: async () => ({ ok: false, status: 404, error: { code: 'not_found', message: 'Not found' } }),
+}));
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');

@@ -188,7 +188,7 @@ export function normalizeEventInvitation(raw: unknown): PublicEventInvitation {
 export function publicMediaFrom(raw: unknown): PublicMedia {
   const top = isObj(raw) ? raw : {};
   const inner = isObj(top.celebration) ? top.celebration : {};
-  const pick = (key: string) => (key in top ? top[key] : inner[key]);
+  const pick = (key: string) => (top[key] !== undefined ? top[key] : inner[key]);
   return {
     cover: normalizeCover(pick('cover')),
     gallery: normalizeGallery(pick('gallery')),
