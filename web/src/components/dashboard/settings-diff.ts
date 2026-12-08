@@ -3,8 +3,9 @@ import { canonicalTimeZone } from '@/lib/time';
 import type { Celebration } from '@/lib/types';
 
 /**
- * The settings form's values, flat. (Personal links moved to the Guests page in stage 3, and the gift registry
- * switch to the Registry page in stage 6, where each explanation sits next to what it turns on.)
+ * The settings form's values, flat. (Personal links moved to the Guests page in stage 3, the gift registry switch
+ * to the Registry page in stage 6 and the money gifts switch to the Money gifts page in stages 7–8, where each
+ * explanation sits next to what it turns on. So this form never sends `gifts` at all.)
  */
 export interface SettingsValues {
   title: string;
@@ -15,7 +16,6 @@ export interface SettingsValues {
   timeZone: string;
   presenceEnabled: boolean;
   presenceMessage: string;
-  giftsMoney: boolean;
 }
 
 export function valuesOf(c: Celebration): SettingsValues {
@@ -28,7 +28,6 @@ export function valuesOf(c: Celebration): SettingsValues {
     timeZone: c.timeZone,
     presenceEnabled: c.presence.enabled,
     presenceMessage: c.presence.message ?? '',
-    giftsMoney: c.gifts.money,
   };
 }
 
@@ -47,7 +46,7 @@ export function rebase(draft: SettingsValues, oldBase: SettingsValues, newBase: 
 const blankToNull = (s: string) => (s.trim() ? s.trim() : null);
 
 /**
- * Only what changed, shaped for PATCH (partnerNames, presence and gifts merge on the server).
+ * Only what changed, shaped for PATCH (partnerNames and presence merge on the server).
  * Time zones compare by today's name, so Asia/Calcutta and Asia/Kolkata are the same choice; a zone still
  * saved under an old name is sent under its new name with the next save.
  */
@@ -71,8 +70,6 @@ export function patchFrom(draft: SettingsValues, base: SettingsValues): UpdateCe
       patch.presence.message = blankToNull(draft.presenceMessage);
     }
   }
-  // Only the money switch: gifts merge on the server, so the registry switch (Registry page) is never touched.
-  if (draft.giftsMoney !== base.giftsMoney) patch.gifts = { money: draft.giftsMoney };
   if (Object.keys(patch).length > 0 && base.timeZone !== canonicalTimeZone(base.timeZone)) patch.timeZone = zone;
   return patch;
 }

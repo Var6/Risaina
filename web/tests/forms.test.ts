@@ -129,9 +129,8 @@ describe('settings diff', () => {
   it('sends only what changed, with merged sub-objects holding only changed keys', () => {
     const base = valuesOf(celebration);
     expect(patchFrom(base, base)).toEqual({});
-    expect(patchFrom({ ...base, b: 'Kabir S', giftsMoney: true, story: '  ' }, base)).toEqual({
+    expect(patchFrom({ ...base, b: 'Kabir S', story: '  ' }, base)).toEqual({
       partnerNames: { b: 'Kabir S' },
-      gifts: { money: true },
     });
     expect(patchFrom({ ...base, presenceEnabled: true, presenceMessage: 'Bless us', slug: 'ak-' }, base)).toEqual({
       presence: { enabled: true, message: 'Bless us' },
