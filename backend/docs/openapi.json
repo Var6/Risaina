@@ -3075,6 +3075,274 @@
           "createdAt"
         ]
       },
+      "PublicRsvpInput": {
+        "type": "object",
+        "properties": {
+          "eventSlug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "attending | declined | maybe (tolerate unknown values)"
+          },
+          "partySize": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "giftIntent": {
+            "type": "string",
+            "description": "none | physical | money | undecided"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dietary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "respondedAt": {
+            "type": "string",
+            "description": "The first answer",
+            "example": "2026-10-25T12:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "The latest change",
+            "example": "2026-10-25T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "eventSlug",
+          "status",
+          "partySize",
+          "giftIntent",
+          "message",
+          "dietary",
+          "respondedAt",
+          "updatedAt"
+        ]
+      },
+      "RsvpInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "celebrationId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "eventId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "guestId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "status": {
+            "type": "string",
+            "description": "attending | declined | maybe (tolerate unknown values)"
+          },
+          "partySize": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "giftIntent": {
+            "type": "string",
+            "description": "none | physical | money | undecided"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dietary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "via": {
+            "type": "string",
+            "description": "'personal' (personal link or recorded by the couple) | 'public'"
+          },
+          "respondedAt": {
+            "type": "string",
+            "description": "The first answer",
+            "example": "2026-10-25T12:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "The latest change",
+            "example": "2026-10-25T12:00:00.000Z"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "celebrationId",
+          "eventId",
+          "guestId",
+          "status",
+          "partySize",
+          "giftIntent",
+          "message",
+          "dietary",
+          "via",
+          "respondedAt",
+          "updatedAt",
+          "version"
+        ]
+      },
+      "RsvpGuestInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "name": {
+            "type": "string"
+          },
+          "household": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "description": "manual | import | public_rsvp (tolerate unknown values)"
+          },
+          "possibleDuplicateOf": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A public reply that looks like this existing guest (same name and phone or email); never merged"
+          },
+          "possibleDuplicateOfName": {
+            "description": "The name of that guest, for \"Possible duplicate of {name}\"",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "household",
+          "phone",
+          "email",
+          "source",
+          "possibleDuplicateOf",
+          "possibleDuplicateOfName"
+        ]
+      },
+      "RsvpEventStatsInput": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "invitedGuests": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Guests whose eventIds include the event ([] = all)"
+          },
+          "invitedPeople": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Sum of those guests’ partySizeMax"
+          },
+          "responded": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Answers for the event (attending + declined + maybe)"
+          },
+          "attending": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "attendingPeople": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Sum of partySize over attending answers"
+          },
+          "declined": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "maybe": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "noReply": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Invited guests with no answer for the event"
+          }
+        },
+        "required": [
+          "eventId",
+          "invitedGuests",
+          "invitedPeople",
+          "responded",
+          "attending",
+          "attendingPeople",
+          "declined",
+          "maybe",
+          "noReply"
+        ]
+      },
       "CelebrationInput": {
         "type": "object",
         "properties": {
@@ -3740,7 +4008,7 @@
           },
           "source": {
             "type": "string",
-            "description": "'manual' (later 'import', 'public_rsvp'; tolerate unknown values)"
+            "description": "'manual' | 'import' | 'public_rsvp' (stage 5; tolerate unknown values)"
           },
           "notes": {
             "type": [
@@ -7142,6 +7410,278 @@
         ],
         "additionalProperties": false
       },
+      "PublicRsvp": {
+        "type": "object",
+        "properties": {
+          "eventSlug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "attending | declined | maybe (tolerate unknown values)"
+          },
+          "partySize": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "giftIntent": {
+            "type": "string",
+            "description": "none | physical | money | undecided"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dietary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "respondedAt": {
+            "type": "string",
+            "description": "The first answer",
+            "example": "2026-10-25T12:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "The latest change",
+            "example": "2026-10-25T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "eventSlug",
+          "status",
+          "partySize",
+          "giftIntent",
+          "message",
+          "dietary",
+          "respondedAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Rsvp": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "celebrationId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "eventId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "guestId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "status": {
+            "type": "string",
+            "description": "attending | declined | maybe (tolerate unknown values)"
+          },
+          "partySize": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "giftIntent": {
+            "type": "string",
+            "description": "none | physical | money | undecided"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dietary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "via": {
+            "type": "string",
+            "description": "'personal' (personal link or recorded by the couple) | 'public'"
+          },
+          "respondedAt": {
+            "type": "string",
+            "description": "The first answer",
+            "example": "2026-10-25T12:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "The latest change",
+            "example": "2026-10-25T12:00:00.000Z"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "celebrationId",
+          "eventId",
+          "guestId",
+          "status",
+          "partySize",
+          "giftIntent",
+          "message",
+          "dietary",
+          "via",
+          "respondedAt",
+          "updatedAt",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "RsvpGuest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "name": {
+            "type": "string"
+          },
+          "household": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "description": "manual | import | public_rsvp (tolerate unknown values)"
+          },
+          "possibleDuplicateOf": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A public reply that looks like this existing guest (same name and phone or email); never merged"
+          },
+          "possibleDuplicateOfName": {
+            "description": "The name of that guest, for \"Possible duplicate of {name}\"",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "household",
+          "phone",
+          "email",
+          "source",
+          "possibleDuplicateOf",
+          "possibleDuplicateOfName"
+        ],
+        "additionalProperties": false
+      },
+      "RsvpEventStats": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "invitedGuests": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Guests whose eventIds include the event ([] = all)"
+          },
+          "invitedPeople": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Sum of those guests’ partySizeMax"
+          },
+          "responded": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Answers for the event (attending + declined + maybe)"
+          },
+          "attending": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "attendingPeople": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Sum of partySize over attending answers"
+          },
+          "declined": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "maybe": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "noReply": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Invited guests with no answer for the event"
+          }
+        },
+        "required": [
+          "eventId",
+          "invitedGuests",
+          "invitedPeople",
+          "responded",
+          "attending",
+          "attendingPeople",
+          "declined",
+          "maybe",
+          "noReply"
+        ],
+        "additionalProperties": false
+      },
       "Celebration": {
         "type": "object",
         "properties": {
@@ -7823,7 +8363,7 @@
           },
           "source": {
             "type": "string",
-            "description": "'manual' (later 'import', 'public_rsvp'; tolerate unknown values)"
+            "description": "'manual' | 'import' | 'public_rsvp' (stage 5; tolerate unknown values)"
           },
           "notes": {
             "type": [
@@ -9743,12 +10283,20 @@
                               "$ref": "#/components/schemas/Guest"
                             },
                             "description": "The guest list, by name (no link tokens)"
+                          },
+                          "rsvps": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/Rsvp"
+                            },
+                            "description": "Every answer (stage 5), oldest first"
                           }
                         },
                         "required": [
                           "celebration",
                           "events",
-                          "guests"
+                          "guests",
+                          "rsvps"
                         ],
                         "additionalProperties": false
                       },
@@ -19241,6 +19789,744 @@
         }
       }
     },
+    "/api/v1/celebrations/{id}/rsvps": {
+      "get": {
+        "summary": "Every answer, newest first, with its guest (owner or partner)",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Pages of up to 200 (default 100). Filter by eventId and/or status. Pass nextCursor as ?cursor= for the next page. guest.possibleDuplicateOf flags a public reply that looks like an existing guest (never merged).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "query",
+            "name": "eventId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "attending",
+                "declined",
+                "maybe"
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "description": "attending | declined | maybe"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          },
+          {
+            "schema": {
+              "default": 100,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "rsvp": {
+                            "$ref": "#/components/schemas/Rsvp"
+                          },
+                          "guest": {
+                            "$ref": "#/components/schemas/RsvpGuest"
+                          }
+                        },
+                        "required": [
+                          "rsvp",
+                          "guest"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "description": "Pass as ?cursor= for the next page; null at the end",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/rsvps/stats": {
+      "get": {
+        "summary": "Counts per event (owner or partner)",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "invitedGuests: guests whose eventIds include the event ([] = all). invitedPeople: the sum of their partySizeMax. responded = attending + declined + maybe (answers for the event). attendingPeople: the sum of partySize over attending answers. noReply: invited guests with no answer for the event.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RsvpEventStats"
+                      },
+                      "description": "One per event, in the site’s order"
+                    }
+                  },
+                  "required": [
+                    "events"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/rsvps/export.csv": {
+      "get": {
+        "summary": "Download the answers as CSV (owner or partner)",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "200 text/csv; charset=utf-8, UTF-8 with a BOM, RFC 4180, Content-Disposition: attachment; filename=\"<slug>-rsvps.csv\". One row per guest per event they are invited to (or answered): Guest, Household, Phone, Email, Added by, Possible duplicate of, Event, Reply (\"No reply\" when none), Guests, Gift, Message, Dietary needs, Replied via, Replied at (site time zone). Cells starting with = + - @, a tab or CR get a leading ' so spreadsheets never run them.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/guests/{guestId}/rsvps/{eventId}": {
+      "put": {
+        "summary": "Record an answer the couple got another way (phone, in person)",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Creates or replaces the guest’s answer for the event (via: personal). Not bound by rsvpOpen or the deadline. Only an event the guest is invited to (400), partySize ≥ 1 unless declined and at most the guest’s partySizeMax (400); declined is stored with partySize 0.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "attending",
+                      "declined",
+                      "maybe"
+                    ],
+                    "description": "attending | declined | maybe"
+                  },
+                  "partySize": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20,
+                    "description": "People coming, 0–20. 0 only when declined (a declined answer is stored with 0). On a personal link at most the guest’s partySizeMax."
+                  },
+                  "giftIntent": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "physical",
+                      "money",
+                      "undecided"
+                    ],
+                    "description": "none | physical | money | undecided (default 'undecided')"
+                  },
+                  "message": {
+                    "description": "≤ 500; blank is stored as null",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "dietary": {
+                    "description": "≤ 200; blank is stored as null",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "partySize"
+                ],
+                "additionalProperties": false,
+                "description": "An answer the couple got another way (phone, in person); stored with via: personal"
+              }
+            }
+          },
+          "description": "An answer the couple got another way (phone, in person); stored with via: personal"
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "guestId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "eventId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rsvp": {
+                      "$ref": "#/components/schemas/Rsvp"
+                    }
+                  },
+                  "required": [
+                    "rsvp"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/rsvps/{rsvpId}": {
+      "delete": {
+        "summary": "Delete an answer",
+        "tags": [
+          "Celebrations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "rsvpId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/guests/import": {
+      "post": {
+        "summary": "Import guests from spreadsheet rows (dry run first)",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Up to 500 rows per call; the 2,000-guest cap still applies (rows beyond it are skipped with a reason). events match an event slug or title, ignoring case; an unknown one skips the row. Duplicates (same normalised name and the same phone (last 10 digits) or email) of an existing guest or an earlier row are reported and skipped, never merged. dryRun: true writes nothing and reports exactly what a real run would do. source: import.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rows": {
+                    "minItems": 1,
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "description": "1–500 rows: { name, phone?, email?, household?, partySizeMax?, events?: string[] (event slugs or titles, any case), notes? }. Each row is checked on its own: a bad row is skipped with a reason, the others still count. Phone and partySizeMax may be numbers or text."
+                  },
+                  "dryRun": {
+                    "type": "boolean",
+                    "description": "true: report what would happen and write nothing"
+                  }
+                },
+                "required": [
+                  "rows",
+                  "dryRun"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dryRun": {
+                      "type": "boolean"
+                    },
+                    "created": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Guests created (or that would be, on a dry run)"
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "row": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "row",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Rows not imported; row is the 0-based index in rows"
+                    },
+                    "duplicates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "row": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "guestId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{24}$",
+                                "example": "665f1c2e9b1d4a3f8c2e7a10"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The existing guest it matches"
+                          },
+                          "duplicateOfRow": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Or the earlier row of this batch it matches (guestId is then null)"
+                          }
+                        },
+                        "required": [
+                          "row",
+                          "guestId",
+                          "duplicateOfRow"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Rows skipped because they match a guest (same name and phone or email)"
+                    }
+                  },
+                  "required": [
+                    "dryRun",
+                    "created",
+                    "skipped",
+                    "duplicates"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/celebrations": {
       "get": {
         "summary": "My celebrations and my active partner's, newest first",
@@ -20918,7 +22204,7 @@
         "tags": [
           "Public"
         ],
-        "description": "404 when the token is unknown, removed or replaced, when the celebration is not published, or when personal links are off. Records the open (openedAt the first time, lastOpenedAt, openCount). Only the guest's events. Never cached (Cache-Control: private, no-store).",
+        "description": "404 when the token is unknown, removed or replaced, when the celebration is not published, or when personal links are off. Records the open (openedAt the first time, lastOpenedAt, openCount). Only the guest's events, and responses: the guest's own answers (stage 5). Never cached (Cache-Control: private, no-store).",
         "parameters": [
           {
             "schema": {
@@ -20951,14 +22237,512 @@
                     },
                     "guest": {
                       "$ref": "#/components/schemas/PublicGuest"
+                    },
+                    "responses": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicRsvp"
+                      },
+                      "description": "The guest's own answers for these events, in the site's order (stage 5)"
                     }
                   },
                   "required": [
                     "celebration",
                     "events",
-                    "guest"
+                    "guest",
+                    "responses"
                   ],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/rsvp/personal": {
+      "post": {
+        "summary": "Reply from a personal link (one answer per guest per event)",
+        "tags": [
+          "Public"
+        ],
+        "description": "200 { responses }: the guest’s answers after the write, in the site’s event order. A resubmission replaces the answer for that event. 404 exactly when GET /public/i/:token is 404. Each eventSlug must be one of the guest’s events, at most once (400); partySize ≥ 1 unless declined (stored as 0) and at most the guest’s partySizeMax (400). 409 rsvp_closed (details.eventSlug, details.eventSlugs) when an event has rsvpOpen off or its rsvpDeadline has passed; nothing is stored then. Honeypot: a non-empty website gets a normal-looking 200 and nothing is stored. Rate-limited per IP.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The personal link token (from /i/{token})"
+                  },
+                  "responses": {
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "eventSlug": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "description": "The event’s slug",
+                          "example": "wedding"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "attending",
+                            "declined",
+                            "maybe"
+                          ],
+                          "description": "attending | declined | maybe"
+                        },
+                        "partySize": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 20,
+                          "description": "People coming, 0–20. 0 only when declined (a declined answer is stored with 0). On a personal link at most the guest’s partySizeMax."
+                        },
+                        "giftIntent": {
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "physical",
+                            "money",
+                            "undecided"
+                          ],
+                          "description": "none | physical | money | undecided (default 'undecided')"
+                        },
+                        "message": {
+                          "description": "≤ 500; blank is stored as null",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "dietary": {
+                          "description": "≤ 200; blank is stored as null",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "eventSlug",
+                        "status",
+                        "partySize"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "One answer per event (each eventSlug at most once)"
+                  },
+                  "website": {
+                    "description": "Honeypot: leave empty. When filled, the server answers as usual and stores nothing",
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "token",
+                  "responses"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "responses": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicRsvp"
+                      },
+                      "description": "The guest’s answers, in the site’s event order (events not answered are absent)"
+                    }
+                  },
+                  "required": [
+                    "responses"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/rsvp": {
+      "post": {
+        "summary": "Reply from the public site (no personal link)",
+        "tags": [
+          "Public"
+        ],
+        "description": "201 { responseToken, responses }. The first reply makes a guest (source public_rsvp) and returns a 32-character responseToken (the server keeps only its SHA-256): keep it in localStorage and send it back to change the reply. A known token of this site updates that guest’s answers; an unknown one starts a new reply. Phone or email is required. partySize ≤ 10 per answer. A reply that matches an existing guest (same normalised name and phone or email) is flagged for the couple, never merged. 404 when the site is not published. 409 rsvp_closed as for personal replies. Honeypot: a non-empty website gets a normal-looking 201 and nothing is stored.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slug": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The site’s slug"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "phone": {
+                    "description": "≤ 30. Phone or email is required",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "email": {
+                    "description": "≤ 254, a valid address. Phone or email is required",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 254
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "responses": {
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "eventSlug": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "description": "The event’s slug",
+                          "example": "wedding"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "attending",
+                            "declined",
+                            "maybe"
+                          ],
+                          "description": "attending | declined | maybe"
+                        },
+                        "partySize": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10,
+                          "description": "People coming, 0–10. 0 only when declined (a declined answer is stored with 0). On a personal link at most the guest’s partySizeMax."
+                        },
+                        "giftIntent": {
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "physical",
+                            "money",
+                            "undecided"
+                          ],
+                          "description": "none | physical | money | undecided (default 'undecided')"
+                        },
+                        "message": {
+                          "description": "≤ 500; blank is stored as null",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "dietary": {
+                          "description": "≤ 200; blank is stored as null",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "eventSlug",
+                        "status",
+                        "partySize"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "One answer per event (each eventSlug at most once)"
+                  },
+                  "responseToken": {
+                    "description": "The token a previous reply returned: updates that guest’s answers. An unknown one starts a new reply",
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "website": {
+                    "description": "Honeypot: leave empty. When filled, the server answers as usual and stores nothing",
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "slug",
+                  "name",
+                  "responses"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "responseToken": {
+                      "type": "string",
+                      "description": "32 characters. Keep it (localStorage) to show or change this reply later"
+                    },
+                    "responses": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicRsvp"
+                      },
+                      "description": "The guest’s answers, in the site’s event order (events not answered are absent)"
+                    }
+                  },
+                  "required": [
+                    "responseToken",
+                    "responses"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/rsvp/mine": {
+      "get": {
+        "summary": "The reply a browser made on the public site (by its response token)",
+        "tags": [
+          "Public"
+        ],
+        "description": "{ guest: { name }, responses } for \"You replied: …\" with Change. 404 when the site is not published or the token is unknown or belongs to another site.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "slug",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "description": "The response token of POST /public/rsvp"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "guest": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "responses": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicRsvp"
+                      },
+                      "description": "The guest’s answers, in the site’s event order (events not answered are absent)"
+                    }
+                  },
+                  "required": [
+                    "guest",
+                    "responses"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
                 }
               }
             }
