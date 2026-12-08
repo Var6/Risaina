@@ -45,6 +45,7 @@ export const classicManifest: TemplateManifest<ClassicSettings> = {
     showSchedule: true,
   },
   settingsSchema: classicSettingsSchema,
+  thumbnail: { background: CLASSIC_PALETTES.rose.bg, ink: CLASSIC_PALETTES.rose.primary, accent: CLASSIC_PALETTES.rose.glow },
   controls: [
     {
       kind: 'swatches',

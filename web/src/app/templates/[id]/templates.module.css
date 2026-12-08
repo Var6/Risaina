@@ -1,0 +1,37 @@
+/* The "Coming soon" sample page: only the sticky banner above the design (the design brings its own look). */
+.banner {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px 16px;
+  background: var(--plum);
+  color: var(--ivory);
+  font-size: 0.95rem;
+}
+.banner p {
+  margin: 0;
+}
+.bannerText {
+  flex: 1 1 16em;
+}
+.bannerLinks a {
+  color: var(--ivory);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+.banner :focus-visible {
+  outline-color: var(--blush);
+}
+
+@media print {
+  .banner {
+    display: none;
+  }
+}

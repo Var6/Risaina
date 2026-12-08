@@ -1,0 +1,148 @@
+/* Minimal (stage 11, "Coming soon"): white paper, near-black ink, one warm grey, hairlines and a strict grid. */
+.page {
+  --paper: #ffffff;
+  --ink: #111111;
+  --muted: #5a5753;
+  --accent: #6f604d;
+  --rule: #e4dfd8;
+
+  flex: 1;
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--paper);
+  padding: 0 clamp(16px, 6vw, 72px) clamp(40px, 8vw, 96px);
+  min-width: 0;
+}
+
+/* Hero */
+.hero {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: clamp(56px, 14vw, 160px) 0 clamp(40px, 8vw, 88px);
+  border-bottom: 1px solid var(--ink);
+}
+.over {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin: 0 0 clamp(24px, 5vw, 48px);
+  font: 500 0.8rem/1.4 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.names {
+  margin: 0;
+  display: grid;
+  font-family: var(--sans);
+  font-weight: 300;
+  font-size: clamp(3rem, 13vw, 8.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.amp {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 300;
+  color: var(--accent);
+}
+.mark {
+  display: block;
+  width: 64px;
+  margin-top: clamp(24px, 5vw, 40px);
+  color: var(--ink);
+}
+
+/* Body: a two-column grid, label on the left. */
+.main {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+.events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 32px;
+  padding: clamp(28px, 5vw, 48px) 0;
+  border-bottom: 1px solid var(--rule);
+}
+@media (min-width: 720px) {
+  .row {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+}
+.label {
+  margin: 0;
+  font: 500 0.8rem/1.6 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.story {
+  margin: 0;
+  max-width: 34em;
+  font: 400 clamp(1.15rem, 2.4vw, 1.45rem) / 1.55 var(--sans);
+  letter-spacing: -0.01em;
+}
+.event {
+  min-width: 0;
+}
+.eventTitle {
+  margin: 0 0 18px;
+  font: 400 clamp(1.8rem, 5vw, 2.8rem) / 1.05 var(--sans);
+  letter-spacing: -0.03em;
+}
+.facts {
+  margin: 0 0 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 16px 32px;
+}
+.facts dt {
+  font: 500 0.72rem/1.6 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.facts dd {
+  margin: 2px 0 0;
+  line-height: 1.5;
+}
+.muted {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.schedule {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  max-width: 32em;
+  border-top: 1px solid var(--rule);
+}
+.schedule li {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.schedule time {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.tz {
+  margin: 24px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.embedded {
+  padding-bottom: 32px;
+}

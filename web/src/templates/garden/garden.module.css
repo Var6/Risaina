@@ -1,0 +1,197 @@
+/* Garden (stage 11, "Coming soon"): a warm paper page, pastel arched cards and botanicals drawn in SVG.
+   Pastels are backgrounds and ornaments only; every text colour passes WCAG AA on them. */
+.page {
+  --paper: #fbf6f1;
+  --text: #34403a;
+  --muted: #56625a;
+  --rose: #9c3f55;
+  --sage: #47664c;
+  --blush: #fbe9ec;
+  --lilac: #f1ebf9;
+  --peach: #fdf0e3;
+
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  color-scheme: light;
+  color: var(--text);
+  background:
+    radial-gradient(60% 40% at 0% 0%, var(--blush) 0, transparent 70%),
+    radial-gradient(50% 35% at 100% 10%, var(--lilac) 0, transparent 70%),
+    var(--paper);
+  padding: 0 16px clamp(32px, 6vw, 64px);
+  min-width: 0;
+}
+.sprig {
+  position: absolute;
+  top: 0;
+  width: clamp(80px, 18vw, 150px);
+  height: auto;
+  pointer-events: none;
+}
+.sprigLeft {
+  left: -8px;
+}
+.sprigRight {
+  right: -8px;
+  transform: scaleX(-1);
+}
+
+/* Hero */
+.hero {
+  position: relative;
+  text-align: center;
+  padding: clamp(48px, 10vw, 96px) 0 clamp(24px, 5vw, 40px);
+}
+.wreath {
+  display: block;
+  width: min(60%, 200px);
+  margin: 0 auto 8px;
+}
+.over {
+  margin: 0 0 10px;
+  font: 500 0.95rem/1.4 var(--serif);
+  font-style: italic;
+  color: var(--sage);
+}
+.names {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(2.6rem, 10vw, 5rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--rose);
+  overflow-wrap: anywhere;
+}
+.amp {
+  font-weight: 400;
+  color: var(--sage);
+}
+.date {
+  margin: 16px 0 0;
+  font: 500 1rem/1.5 var(--sans);
+  color: var(--muted);
+}
+
+/* Body */
+.main {
+  position: relative;
+  max-width: 760px;
+  margin: 0 auto;
+  display: grid;
+  gap: 28px;
+}
+.storyCard {
+  margin: 0;
+  padding: 24px clamp(18px, 5vw, 40px);
+  border-radius: 28px;
+  background: rgb(255 255 255 / 75%);
+  text-align: center;
+  font: 400 1.08rem/1.75 var(--serif);
+}
+.storyCard p {
+  margin: 0;
+}
+.blossom {
+  display: block;
+  width: 56px;
+  margin: 0 auto 8px;
+}
+.events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+}
+.tint0 {
+  --card: var(--blush);
+}
+.tint1 {
+  --card: var(--lilac);
+}
+.tint2 {
+  --card: var(--peach);
+}
+.event {
+  height: 100%;
+  padding: 36px 20px 24px;
+  border-radius: 50% 50% 24px 24px / 120px 120px 24px 24px;
+  background: var(--card, var(--blush));
+  text-align: center;
+}
+.eventBlossom {
+  display: block;
+  width: 44px;
+  margin: 0 auto 6px;
+}
+.eventTitle {
+  margin: 0 0 8px;
+  font: italic 500 1.6rem/1.2 var(--serif);
+  color: var(--rose);
+}
+.when {
+  margin: 0 0 10px;
+  font: 600 0.92rem/1.5 var(--sans);
+  color: var(--sage);
+}
+.venue,
+.description {
+  margin: 0 0 8px;
+  font-size: 0.97rem;
+  line-height: 1.55;
+}
+.description {
+  color: var(--muted);
+}
+.schedule {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.93rem;
+}
+.schedule time {
+  font-weight: 600;
+  color: var(--sage);
+}
+.note {
+  color: var(--muted);
+  font-style: italic;
+}
+.dress {
+  margin: 12px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.presence {
+  text-align: center;
+}
+.vine {
+  display: block;
+  width: min(80%, 220px);
+  margin: 0 auto 8px;
+}
+.presence h2 {
+  margin: 0 0 6px;
+  font: italic 500 1.5rem/1.2 var(--serif);
+  color: var(--rose);
+}
+.presence p {
+  margin: 0 auto;
+  max-width: 32em;
+  color: var(--muted);
+}
+.tz {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.embedded {
+  padding-bottom: 24px;
+}
