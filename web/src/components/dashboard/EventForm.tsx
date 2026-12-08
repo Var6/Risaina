@@ -338,28 +338,61 @@ export function EventForm({ celebrationId, celebrationSlug, timeZone, event }: P
           />
         </div>
         <label className="check">
-          <input type="checkbox" checked={values.rsvpOpen} onChange={(e) => set('rsvpOpen', e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={values.rsvpOpen}
+            onChange={(e) => set('rsvpOpen', e.target.checked)}
+            aria-describedby={fid('rsvpHint')}
+          />
           <span className="check-text">
-            <strong>Open RSVPs for this event</strong>
-            <span className="hint">Saved now. Guests will be able to reply on your site once RSVP forms arrive in a coming update.</span>
+            <strong>Let guests reply online (RSVP)</strong>
+            <span className="hint" id={fid('rsvpHint')}>
+              Your site and this event’s page show a short form: guests say if they’re coming and how many. You see every
+              reply under RSVPs. Turn it off to stop taking replies.
+            </span>
           </span>
         </label>
         {values.rsvpOpen ? (
-          <div className="field-row">
-            <div className="field">
-              <label className="label" htmlFor={fid('deadline')}>
-                Reply by <span className="optional">(optional)</span>
-              </label>
-              <input id={fid('deadline')} type="date" className="input" value={values.deadlineDate} onChange={(e) => set('deadlineDate', e.target.value)} {...errProps('deadline')} />
-              {errText('deadline')}
+          <fieldset className="fieldset" aria-describedby={fid('deadlineHint')}>
+            <legend>Last day to reply <span className="optional">(optional)</span></legend>
+            <p className="hint" id={fid('deadlineHint')}>
+              After this moment the form closes for this event. In {tzLabel}, wherever your guests are. Leave the date
+              empty to keep replies open.
+            </p>
+            <div className="field-row">
+              <div className="field">
+                <label className="label" htmlFor={fid('deadline')}>
+                  Date
+                </label>
+                <input
+                  id={fid('deadline')}
+                  type="date"
+                  className="input"
+                  value={values.deadlineDate}
+                  onChange={(e) => set('deadlineDate', e.target.value)}
+                  {...errProps('deadline')}
+                />
+                {errText('deadline')}
+              </div>
+              <div className="field">
+                <label className="label" htmlFor={fid('deadlineTime')}>
+                  Time
+                </label>
+                <input
+                  id={fid('deadlineTime')}
+                  type="time"
+                  className="input"
+                  value={values.deadlineTime}
+                  onChange={(e) => set('deadlineTime', e.target.value)}
+                />
+              </div>
             </div>
-            <div className="field">
-              <label className="label" htmlFor={fid('deadlineTime')}>
-                Time
-              </label>
-              <input id={fid('deadlineTime')} type="time" className="input" value={values.deadlineTime} onChange={(e) => set('deadlineTime', e.target.value)} />
-            </div>
-          </div>
+            {values.deadlineDate ? (
+              <button type="button" className="btn btn-ghost btn-small" onClick={() => set('deadlineDate', '')}>
+                Clear the date
+              </button>
+            ) : null}
+          </fieldset>
         ) : null}
       </section>
 
