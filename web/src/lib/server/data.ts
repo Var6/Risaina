@@ -114,6 +114,15 @@ export const getPledgesFirstPage = cache((id: string): Promise<ApiResult<unknown
   return apiFetch<unknown>(`${giftsApi.pledges(id)}?limit=${PLEDGE_PAGE_SIZE}`);
 });
 
+/**
+ * The couple's overview (stage 9): totals, what's waiting and the newest activity. An older server answers 404,
+ * and the Overview then shows without the new sections.
+ */
+export const getOverview = cache((id: string): Promise<ApiResult<unknown>> => {
+  if (!OBJECT_ID.test(id)) return notFound();
+  return apiFetch<unknown>(`/celebrations/${id}/overview`);
+});
+
 /** The open partner invite, without its code (the API shows a code only once, when it is made). */
 export const getCurrentInvitation = cache(
   (): Promise<ApiResult<{ invitation: CurrentInvitation | null }>> =>
