@@ -2,6 +2,8 @@ import 'server-only';
 import { cache } from 'react';
 import { giftsApi, PLEDGE_PAGE_SIZE } from '../gifts-admin';
 import { GUEST_PAGE_SIZE } from '../guests';
+import type { MediaAlbum } from '../media';
+import { mediaApi } from '../media-admin';
 import { type DirectoryGuest, normalizeStats, RSVP_PAGE_SIZE, toDirectoryGuest } from '../rsvp-admin';
 import type {
   ApiResult,
@@ -121,6 +123,21 @@ export const getPledgesFirstPage = cache((id: string): Promise<ApiResult<unknown
 export const getOverview = cache((id: string): Promise<ApiResult<unknown>> => {
   if (!OBJECT_ID.test(id)) return notFound();
   return apiFetch<unknown>(`/celebrations/${id}/overview`);
+});
+
+/**
+ * One album's media, in order (stage 10): `{items: [owner media DTO]}`. An older server answers 404, and the pages then
+ * hide the photo features with a short note (media-admin.ts mediaReadFrom).
+ */
+export const getMedia = cache((id: string, album: MediaAlbum, eventId?: string): Promise<ApiResult<unknown>> => {
+  if (!OBJECT_ID.test(id) || (eventId !== undefined && !OBJECT_ID.test(eventId))) return notFound();
+  return apiFetch<unknown>(mediaApi.list(id, album, eventId));
+});
+
+/** Every external link the site uses, with its last check (stage 10), for the Overview's "Links to fix". */
+export const getLinkChecks = cache((id: string): Promise<ApiResult<unknown>> => {
+  if (!OBJECT_ID.test(id)) return notFound();
+  return apiFetch<unknown>(mediaApi.linkChecks(id));
 });
 
 /** The open partner invite, without its code (the API shows a code only once, when it is made). */

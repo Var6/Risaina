@@ -44,6 +44,8 @@ export interface Celebration {
   gifts: Gifts;
   /** Stages 7–8; missing on older API answers. */
   upi?: UpiSettings | null;
+  /** Stage 10: the uploaded or linked cover photo; absent or null means the template's own artwork. */
+  cover?: { mediaId: string } | null;
   timeZone: string;
   publishedAt: string | null;
   version: number;
@@ -77,6 +79,8 @@ export interface CelebrationEvent {
   dressCode: string | null;
   rsvpOpen: boolean;
   rsvpDeadline: string | null;
+  /** Stage 10: the design's template or the couple's own pictures, PDF or link; absent reads as the template. */
+  invitation?: { mode: 'template' | 'media'; mediaIds?: string[] } | null;
   order: number;
   version: number;
   createdAt: string;
@@ -91,7 +95,20 @@ export type PublicCelebration = Pick<
 export type PublicEvent = Pick<
   CelebrationEvent,
   'slug' | 'kind' | 'title' | 'description' | 'startsAt' | 'endsAt' | 'venue' | 'schedule' | 'dressCode' | 'rsvpOpen' | 'rsvpDeadline'
->;
+> & {
+  /** Stage 10: `{mode, items}`, read by media.ts normalizeEventInvitation (absent on older servers). */
+  invitation?: unknown;
+};
+
+/**
+ * Stage 10: the cover, gallery and album links a public answer may carry (`GET /public/c/:slug` and the personal
+ * route), read by media.ts publicMediaFrom. Absent on older servers.
+ */
+export interface PublicMediaFields {
+  cover?: unknown;
+  gallery?: unknown;
+  albumLinks?: unknown;
+}
 
 /** The parts of GET /me the website uses. */
 export interface MeUser {
@@ -189,7 +206,7 @@ export interface CreatedGuestLink {
 }
 
 /** GET /public/i/:token: a personal invitation (only the guest's events). */
-export interface PersonalInvitation {
+export interface PersonalInvitation extends PublicMediaFields {
   celebration: PublicCelebration;
   events: PublicEvent[];
   guest: { name: string; household: string | null; partySizeMax: number };
@@ -323,6 +340,8 @@ export interface RegistryItem {
   name: string;
   description: string | null;
   imageUrl: string | null;
+  /** Stage 10: an uploaded picture instead of `imageUrl` (setting one clears the other). */
+  imageMediaId?: string | null;
   productUrl: string | null;
   pricePaise: number | null;
   quantityRequired: number;
@@ -454,6 +473,8 @@ export interface GiftGoal {
   title: string;
   description: string | null;
   imageUrl: string | null;
+  /** Stage 10: an uploaded picture instead of `imageUrl` (setting one clears the other). */
+  imageMediaId?: string | null;
   targetPaise: number | null;
   /** The sum of pledges the couple marked received. */
   confirmedPaise: number;
