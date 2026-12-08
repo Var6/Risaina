@@ -1921,7 +1921,7 @@ GiftGoal {                              // the couple's view
   order, version, createdAt, updatedAt }
 
 PublicGiftGoal { id, title, description, imageUrl,
-  targetPaise: number|null,
+  targetPaise: number|null,             // null in 'percent' mode: target × percent would reveal the amount
   closed: boolean,                      // true: shown, takes no new pledges
   progress: { confirmedPaise, targetPaise }   // progressDisplay 'amount'
           | { percent }                       // 'percent': integer 0–100, rounded down; null without a target
