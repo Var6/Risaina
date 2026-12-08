@@ -9,7 +9,8 @@ API contracts: `docs/specs/2026-12-05-stage1-contract.md` (sites and events) and
 `docs/specs/2026-12-05-stage2-contract.md` (partners and the app handoff) and
 `docs/specs/2026-12-06-stage3-contract.md` (invitation pages, guests and personal links) and
 `docs/specs/2026-12-07-stage5-contract.md` (guests and RSVP) and
-`docs/specs/2026-12-08-stage6-contract.md` (the gift registry).
+`docs/specs/2026-12-08-stage6-contract.md` (the gift registry) and
+`docs/specs/2026-12-08-stage7-8-contract.md` (money gifts by UPI, pledges and the couple's confirmation).
 
 ## Run it locally
 
@@ -87,7 +88,7 @@ No redirect URI is needed: the button uses the popup flow and posts the ID token
 | `/privacy`, `/terms`, `/delete-account` | Static HTML in `public/legal/`, reached through rewrites in `next.config.ts` |
 | `/.well-known/assetlinks.json`, `/robots.txt`, `/sitemap.xml`, icons | Android App Links and metadata |
 | `/signin`, `/signup` | Email and password (and Google when configured) |
-| `/dashboard`, `/dashboard/new`, `/dashboard/[id]`, `/dashboard/[id]/guests`, `/dashboard/[id]/rsvps`, `/dashboard/[id]/registry`, `/dashboard/[id]/design`, `/dashboard/[id]/events/new`, `/dashboard/[id]/events/[eventId]` | The signed-in dashboard (files under `app/dashboard/(manage)/`, which holds its header and footer) |
+| `/dashboard`, `/dashboard/new`, `/dashboard/[id]`, `/dashboard/[id]/guests`, `/dashboard/[id]/rsvps`, `/dashboard/[id]/registry`, `/dashboard/[id]/gifts`, `/dashboard/[id]/design`, `/dashboard/[id]/events/new`, `/dashboard/[id]/events/[eventId]` | The signed-in dashboard (files under `app/dashboard/(manage)/`, which holds its header and footer) |
 | `/dashboard/[id]/preview` | The owner's full-page preview of the invitation, drafts included (owner or partner only, `noindex`, never cached) |
 | `/[slug]`, `/[slug]/[eventSlug]` | Public celebration pages (placeholder "classic" template), each with an `opengraph-image` |
 | `/[slug]/[eventSlug]/calendar.ics` | "Add to calendar" download for one event |
@@ -98,7 +99,11 @@ No redirect URI is needed: the button uses the popup flow and posts the ID token
 | `/api/rsvp`, `/api/rsvp/personal`, `/api/rsvp/mine` | Guests' RSVP replies, passed on to the API with the visitor's IP (stage 5) |
 | `/[slug]/registry` | The public gift registry (ISR shell; the items load live) (stage 6) |
 | `/api/registry/items`, `/api/registry/reserve`, `/api/registry/mine`, `/api/registry/cancel` | The registry's live list, reservations and cancelling, passed on to the API with the visitor's IP (stage 6) |
+| `/[slug]/gifts` | Money gifts by UPI (ISR shell; the UPI details and goals load live) (stages 7–8) |
+| `/api/gifts/goals`, `/api/gifts/pledge`, `/api/gifts/mine`, `/api/gifts/withdraw` | Money gifts' live data, pledges, "Your gifts" and withdrawing, passed on to the API with the visitor's IP (stages 7–8) |
 | `/dashboard/[id]/rsvps/export.csv` | Streams the API's RSVP spreadsheet with the session cookie (stage 5) |
+| `/dashboard/[id]/gifts/export.csv` | Streams the API's money gifts spreadsheet the same way (stages 7–8) |
+| `/dashboard/[id]/gifts/upi-qr` | POST: the couple's QR picture, passed on to storage server to server (stages 7–8) |
 | `/guest-list-template.csv` | The empty guest list template for the import |
 
 Static routes always win over `/[slug]`. The reserved slugs from the contract live in one constant,
@@ -294,11 +299,66 @@ Contract: `docs/specs/2026-12-08-stage6-contract.md`; API: `docs/API.md` "Gift r
   `localStorage` or a URL; the registry then reserves as that guest without asking who they are ("Not Rohan?"
   forgets it). A link that stops working falls back to the public form.
 - **Dashboard → Registry:** the `gifts.physical` switch with a plain explanation (moved here from Settings, which
-  now points to this tab; Settings sends only the money switch, so it can't undo this one), the totals, and the
+  now points to this tab; since stages 7–8 Settings never sends `gifts`, so it can't undo this one), the totals, and the
   gifts: add, edit (price in rupees, picture link with a live preview, shop link, quantity never below what is
   reserved, hide), delete (with reservations, a second confirmation says they will be cancelled, then `force`),
   move up/down, hide or show. Each gift's reservations open on demand with the guest's name, family and contact,
   the note, "Mark delivered" and "Cancel reservation" (confirmed first). Version conflicts load the latest.
+
+### Money gifts by UPI (stages 7–8)
+
+Contract: `docs/specs/2026-12-08-stage7-8-contract.md`; API: `docs/API.md` "Money gifts by UPI".
+
+**Risaina never handles money (D1).** Guests pay the couple's own UPI from their own app, then record a *pledge*,
+which shows "Waiting for {couple} to confirm" until the couple marks it received. Nothing on the website says a
+payment happened or succeeded; only the couple's confirmation turns a pledge into "Received by {couple} ✓". Other
+guests see confirmed progress only, never names, amounts, counts or pending totals (D6).
+
+- **The public page** `/{slug}/gifts` is part of the template system: `InvitationView.money` (null unless `gifts.money`
+  is on) and mode `'gifts'`. The template places `<MoneyGiftsSection gifts={view.money} />` there and a "Send a gift"
+  link (`<GiftsLink>`, which shares `RegistryLink`'s personal-link handover) on the site and personal pages. The
+  section reuses the registry section's look (`registry.module.css` and its `--registry-*` variables) plus
+  `gifts.module.css`. The shell is ISR; `/api/gifts/goals` loads the UPI details (with a fresh signed QR link) and the
+  goals on every visit, never cached.
+- **Steps** (focus moves to each step's heading): *Choose your gift* (the goals as radio cards with their progress,
+  closed ones marked "Closed" and disabled, plus "General gift"; then ₹501 / ₹1,100 / ₹2,100 / ₹5,100 or another
+  amount, ₹1 to ₹10,00,000, Indian grouping) → *Pay* → *Let {couple} know* ("I've sent it", with an optional UPI
+  reference and message, and name and contact unless on a personal link) → "Thank you! {couple} will confirm when it
+  reaches them."
+- **Pay step:** the couple's uploaded QR when there is one (if its signed link fails to load, a drawn one), otherwise a
+  QR drawn on the device by `qrcode-generator` from `upi://pay?pa=…&pn=…&am=…&cu=INR&tn=…` (`lib/gifts.ts`
+  `buildUpiUrl`: the UPI ID checked against the contract's pattern and sent as is, since some apps don't decode
+  `%40`; name and note percent-encoded and cut to UPI's lengths; the amount in rupees with two decimals, no floating
+  point). The UPI ID with Copy, "Open UPI app" (that link) only on touch screens (`pointer: coarse`), and the line
+  "Your payment goes straight to {couple}'s UPI. Risaina never handles the money."
+- **Recording** sends one body with an `idempotencyKey`, retried once after a network failure with the very same body
+  (stage 6's helpers), so a double tap or a lost answer never records twice. `409 goal_closed` (or the goal gone) goes
+  back to step one with the list reloaded.
+- **"Your gifts"**: manage tokens per site in `localStorage` (`risaina:gifts:{slug}`, through the never-throwing
+  wrapper), plus the shared RSVP response token and the personal link's identity (stage 6's sessionStorage entry, so
+  one guest across RSVP, registry and gifts). `mine` is POSTed to the route handler, so no token is in a website URL.
+  Each pledge shows "Waiting for {couple} to confirm", "Received by {couple} ✓", "Not received: please check with
+  {couple}" or "Withdrawn", with Withdraw (confirmed first, and saying it doesn't move any money) while waiting.
+- **Dashboard → Money gifts** (`/dashboard/[id]/gifts`):
+  - the money switch with its explanation (moved here from Settings, which now only links to this tab and never sends
+    `gifts`); switching on without a UPI ID or QR is explained before asking the API, and `409 upi_missing` is put in
+    plain words too;
+  - **Your UPI**: the UPI ID (format checked on blur and on save, spaces dropped), the name on the account, "Check it
+    with your phone" (a test QR without an amount), and the QR picture: upload, replace and remove (confirmed), with
+    a preview from `GET …/upi-qr`. Pictures over 2 MB, or HEIC and other types, are redrawn on a canvas in the
+    browser first (`lib/image-resize.ts`: PNG, then JPEG at falling sizes; white behind JPEG; no library). The file
+    goes to the website's route handler, which asks the API for the signed upload, PUTs the bytes to storage server
+    to server and completes it, so the storage bucket needs no CORS rule for the website (a route handler because
+    server actions take at most 1 MB);
+  - **At a glance**: confirmed by you, gifts waiting and their total, marked not received;
+  - **Goals**: add, edit (target in rupees, what guests see: amount, percent or nothing, picture link with preview,
+    note), close or reopen, hide or show, move up and down, delete. A goal with pledges answers `409 has_pledges`,
+    and the row then offers "Close it" or "Hide it" instead;
+  - **Gifts guests recorded**: filtered by status and goal (`goalId=general` for General gifts), "Show more" by cursor,
+    each with the guest, contact, goal, date, UPI reference and message, and **Mark received** / **Mark rejected** /
+    **Back to pending**, each asking first under "Check your UPI app or bank statement before confirming." The totals
+    and the goal's confirmed amount follow at once and are then refreshed from the API. Export CSV streams the API's
+    file through `/dashboard/[id]/gifts/export.csv`.
 
 ## Tests and manual checks
 
@@ -319,7 +379,12 @@ export's header passthrough (`tests/rsvps-dashboard.test.ts`). Stage 6 adds rupe
 conversion, the reserve checks, payloads, idempotency key reuse and the single retry, token storage (manage,
 personal, shared response token), error mapping, the live list's states and template rendering
 (`tests/registry.test.ts`), and the gift form's checks, reordering, totals and the Registry tab's errors
-(`tests/registry-dashboard.test.ts`).
+(`tests/registry-dashboard.test.ts`). Stages 7–8 add the UPI link (encoding names and notes, amounts to two
+decimals, refusing a bad UPI ID), amount parsing and its ₹1–₹10,00,000 limits, the pledge checks, payloads and the
+route handler's schema, idempotency key reuse on the single retry, status labels, that progress never carries pending
+amounts or names from the API answer to the page, error mapping, token storage and template rendering
+(`tests/gifts.test.ts`), and the UPI ID check, the goal form, decisions, totals, the QR upload's headers and URL
+check, the image-shrinking plan and the Money gifts tab's errors (`tests/gifts-dashboard.test.ts`).
 
 Before a release, check by hand against a local API (about 10 minutes):
 
@@ -401,3 +466,32 @@ Gift registry (stage 6, about 15 minutes, two browsers or a private window):
     confirmation → it goes, and the guest's "Your reservations" no longer lists it. Turn the registry off → the
     registry page is a 404 and the site's link is gone.
 33. Check the registry page and the Registry tab at 360 px wide: no sideways scrolling.
+
+Money gifts (stages 7–8, about 20 minutes, two browsers and an Android phone with a UPI app):
+
+34. Settings → the Gifts box only says "Money gifts: off" and links to the Money gifts tab. Money gifts tab → tick the
+    switch with no UPI → the explanation, nothing saved. Type `rohan` as the UPI ID → "has an @ in it"; your real UPI
+    ID → Save → "Check it with your phone" → scan it with your UPI app: it opens the payment screen with your name
+    (don't pay). Turn money gifts on; the public site shows "Send a gift".
+35. Upload a phone screenshot of your bank app's QR over 2 MB → "made the picture smaller", the preview shows; reload →
+    the preview still shows. Replace it with a PNG; Remove → confirm. With money gifts on and no UPI ID, Remove →
+    the `upi_missing` explanation.
+36. Add goals "Honeymoon" (₹50,000, amount), "Home" (₹2,00,000, percent) and "Car" (nothing shown); move one; close
+    "Car"; hide "Home". The public page lists Honeymoon and Car ("Closed", can't be picked), not Home.
+37. Public page in a private window → Honeymoon → ₹2,100 → Continue: on a laptop a drawn QR with "₹2,100 is filled
+    in" and Copy UPI ID, no "Open UPI app". On the phone: "Open UPI app" opens the UPI app with your name, ₹2,100.00
+    and the note "Honeymoon · gift". **Pay ₹1 for real once**, with another amount of 1, in GPay, PhonePe and Paytm if
+    you can (the amount, the name and the note should show in each, and the QR scan should match), then "Next: let …
+    know" → name, phone, reference 4821, a message → "I've sent it" → "Thank you! … will confirm when it reaches
+    them." and "Waiting for … to confirm" under "Your gifts". Reload: still there. The progress hasn't moved.
+38. Dashboard → Gifts guests recorded → the gift with name, phone, reference and message; At a glance shows 1 waiting,
+    ₹2,100. Mark received → the reminder to check your UPI app → "Yes, it reached me" → "Received ✓", confirmed
+    ₹2,100, the goal says ₹2,100 of ₹50,000. The guest's page (reload) says "Received by … ✓" and the bar moved.
+    Back to pending → the bar goes back. Mark rejected → the guest sees "Not received: please check with …".
+39. Record another gift as the guest and Withdraw it (confirm) → "Withdrawn"; on the dashboard it says "Withdrawn by
+    the guest" with no buttons. Delete "Honeymoon" → "can't be deleted" with Close it / Hide it. Filter by "Waiting
+    for you" and by "General gift". Export CSV opens in Excel with Hindi names intact.
+40. A personal link → "Send a gift" → "Sending as {name}", no name or contact fields; the address bar shows only
+    /{slug}/gifts. Turn money gifts off → /{slug}/gifts is a 404 and the site's link is gone.
+41. Check the gifts page and the Money gifts tab at 360 px wide: no sideways scrolling; with a screen reader, each step
+    is announced from its heading.
