@@ -370,6 +370,16 @@ by the API)|null, payeeName (≤80)|null, qrMediaId (a ready celebrationMedia ro
 `additionalProperties`, so the field passes as it is; a fresh database gets an optional, type-only `upi` in the
 validator. `gifts.money` can be turned on only while `upiId` or `qrMediaId` is set (the API's rule).
 
+Stage 9 (2026-12-09) adds two optional fields, never `required`, which pass the live stage 1 validator as they
+are (a fresh database gets them type-only: `contributorVisibility` the code pattern, `lastGiftPushAt` a date or
+null):
+- `contributorVisibility`: always `'anonymous'` (decision D6). Set on create; PATCH accepts no other value. A
+  document without it reads as `'anonymous'`.
+- `lastGiftPushAt|null`: when the couple's phones were last sent the content-free "new money gift" push. A new
+  pledge claims it with one conditional update (missing, null or at least 10 minutes old), so concurrent
+  pledges send at most one push per celebration per 10 minutes. It doesn't change `version` or `updatedAt`
+  and is never returned.
+
 Indexes: `{slug:1}` unique (public pages, slug checks); `{ownerUserId:1, createdAt:-1}` (list, count, export,
 account deletion).
 

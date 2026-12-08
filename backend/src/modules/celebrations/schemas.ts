@@ -14,6 +14,11 @@ const MAX_TEMPLATE_SETTINGS_DEPTH = 6;
 const MAX_TEMPLATE_SETTINGS_ARRAY = 100;
 export const DEFAULT_TIME_ZONE = 'Asia/Kolkata';
 export const DEFAULT_TEMPLATE_ID = 'classic';
+/**
+ * Decision D6: contributors are anonymous to other guests (no names, no amounts, no lists), enforced by
+ * the server. The only value there is; a new one needs a deliberate decision and a code change here.
+ */
+export const CONTRIBUTOR_VISIBILITY = 'anonymous';
 
 // --- fields -------------------------------------------------------------------------------------
 
@@ -209,6 +214,13 @@ export const PatchCelebrationBody = z
           'Fields left out keep their value. money: true needs a UPI ID or QR (after this change): 409 upi_missing',
       }),
     upi: UpiInput.optional(),
+    contributorVisibility: z
+      .literal(CONTRIBUTOR_VISIBILITY, { error: "must be 'anonymous'" })
+      .optional()
+      .meta({
+        description:
+          "Only 'anonymous' (decision D6: other guests never see who gave or how much). Any other value: 400 validation_failed",
+      }),
     timeZone: ProfileTimeZone.optional(),
     templateId: TemplateId.optional(),
     templateSettings: TemplateSettings.optional().meta({ description: 'Replaces the stored settings' }),
@@ -310,6 +322,10 @@ export const Celebration = z
     presence: Presence,
     gifts: Gifts,
     upi: Upi,
+    contributorVisibility: z.string().meta({
+      description:
+        "Stage 9: always 'anonymous' (decision D6; tolerate unknown values). Older sites without it read as 'anonymous'",
+    }),
     timeZone: z.string(),
     publishedAt: IsoDateTimeNullable,
     version: z.number().int(),

@@ -749,6 +749,13 @@ export interface CelebrationDoc {
   // Later stages add optional fields (cover, upi, contributorVisibility, …): never `required`.
   // Stage 7: where money gifts go (the couple's own UPI). Absent until first set; read missing as all null.
   upi?: CelebrationUpi;
+  // Stage 9 (decision D6): who other guests see as contributors. Always 'anonymous' (set on create,
+  // the only value PATCH accepts); a document without it reads as 'anonymous'. A plain string in the
+  // validator, so a later option needs a deliberate code change, not a migration.
+  contributorVisibility?: string;
+  // Stage 9: when the couple's phones were last told about a new pledge (the content-free push). Set
+  // with a conditional update, so at most one push goes out per celebration per 10 minutes. Never in a DTO.
+  lastGiftPushAt?: Date | null;
 }
 
 /**
