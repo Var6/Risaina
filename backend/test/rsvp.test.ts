@@ -593,7 +593,7 @@ describe('possible duplicates (public replies are flagged, never merged)', () =>
 describe('GET /public/rsvp/mine', () => {
   it("shows the browser's own reply; 404 for unknown tokens, other sites and unpublished sites", async () => {
     const { owner, c } = await site('Mine');
-    await addGuest(owner, c.id, { name: 'Other Guest', phone: '555' });
+    await addGuest(owner, c.id, { name: 'Other Guest', phone: '+91 98765 43210' });
     const first = await publicReply(c.slug, { name: 'Neha', email: 'neha@example.test' });
     const token = first.json().responseToken;
     const res = await pub('GET', `/public/rsvp/mine?slug=${c.slug}&token=${token}`);
@@ -603,7 +603,7 @@ describe('GET /public/rsvp/mine', () => {
       guest: { name: 'Neha' },
       responses: [expect.objectContaining({ eventSlug: 'wedding', status: 'attending', partySize: 2 })],
     });
-    for (const secret of ['neha@example.test', '+91 90000 11111', 'Other Guest', '555']) {
+    for (const secret of ['neha@example.test', '+91 90000 11111', 'Other Guest', '98765 43210']) {
       expect(res.body).not.toContain(secret);
     }
     expect((await pub('GET', `/public/rsvp/mine?slug=${c.slug}&token=${'A'.repeat(32)}`)).statusCode).toBe(
