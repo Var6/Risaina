@@ -40,8 +40,10 @@ export interface TemplateManifest<S extends Record<string, unknown> = Record<str
   settingsSchema: z.ZodObject;
   /** The controls Dashboard → Design shows, in order. */
   controls: readonly DesignControl[];
-  /** A picture for the template picker (premium previews arrive in stage 11). */
-  previewImage?: string;
+  /**
+   * The colours of the small card the template picker draws for it (stage 11). Drawn in CSS, never an image.
+   */
+  thumbnail: { background: string; ink: string; accent: string };
 }
 
 /** Every template component takes the one InvitationView. `embedded` is set in the dashboard's live preview. */

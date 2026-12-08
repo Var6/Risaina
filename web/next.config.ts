@@ -8,7 +8,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.risaina.app'
  * patterns are built from one slug pattern so every path gets exactly one of them (tests/embed.test.ts checks).
  * The site's own sections are never a slug, so `/dashboard/embed` or `/join/embed` can't be framed.
  */
-const NOT_A_SLUG = ['api', 'auth', 'dashboard', 'i', 'join', 'signin', 'signup', 'legal', 'assets', '_next'];
+const NOT_A_SLUG = ['api', 'auth', 'dashboard', 'i', 'join', 'signin', 'signup', 'legal', 'assets', 'templates', '_next'];
 const EMBED_SLUG = `(?!(?:${NOT_A_SLUG.join('|')})(?:/|$))[^/]+`;
 /** `/{slug}/embed` (and a trailing slash). */
 export const EMBED_SOURCE = `/:slug(${EMBED_SLUG})/embed`;
@@ -78,6 +78,11 @@ const nextConfig: NextConfig = {
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
           { key: 'Cache-Control', value: 'private, no-store' },
         ],
+      },
+      {
+        // The "Coming soon" design previews (stage 11): sample data only, built once and cached; never indexed.
+        source: '/templates/:id',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
       {
         // Personal invitation links carry their token in the address: never send it on as a referrer,

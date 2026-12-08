@@ -96,6 +96,8 @@ describe('slug helpers', () => {
       'aanya-kabir-3',
     );
     expect(firstFree('admin', new Set(), isReservedCelebrationSlug)).toBe('admin-2');
+    // stage 11: the website's design previews live at /templates/{id}
+    expect(isReservedCelebrationSlug('templates')).toBe(true);
     const fifty = 'a'.repeat(50);
     const suggestion = firstFree(fifty, new Set([fifty]));
     expect(isValidSlug(suggestion)).toBe(true);
@@ -217,7 +219,8 @@ describe('celebrations CRUD', () => {
       { ...names('A', 'B'), timeZone: 'Mars/Olympus' },
       { ...names('A', 'B'), slug: 'a--b' },
       { ...names('A', 'B'), status: 'published' }, // not a create field
-      { ...names('A', 'B'), templateId: 'classic' }, // not a create field (PATCH sets it)
+      { ...names('A', 'B'), templateId: 'royal-premium' }, // unknown template: 400, not 409
+      { ...names('A', 'B'), templateSettings: {} }, // not a create field (PATCH sets it)
     ];
     for (const body of bad) {
       const res = await req(owner, 'POST', '/celebrations', body);
@@ -877,7 +880,7 @@ describe('templates (stage 4)', () => {
     const s = await register(t.app, 'TemplateReader');
     const res = await req(s, 'GET', '/templates');
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ items: [{ id: 'classic', tier: 'free', selectable: true }] });
+    expect(res.json().items[0]).toEqual({ id: 'classic', tier: 'free', selectable: true, comingSoon: false });
     expect((await req(null, 'GET', '/templates')).statusCode).toBe(401);
   });
 
@@ -982,6 +985,109 @@ describe('templates (stage 4)', () => {
     expect(
       templateSettingsIssues('classic', { accent: 'teal', headingStyle: 'x' }).map((i) => i.path),
     ).toEqual(['/templateSettings/accent', '/templateSettings/headingStyle']);
+  });
+});
+
+describe('premium templates, "Coming soon" (stage 11)', () => {
+  const PREMIUM = ['heritage', 'garden', 'minimal'];
+
+  it('GET /templates lists classic as selectable and the premium ones as Coming soon', async () => {
+    const s = await register(t.app, 'PremiumReader');
+    const res = await req(s, 'GET', '/templates');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      items: [
+        { id: 'classic', tier: 'free', selectable: true, comingSoon: false },
+        ...PREMIUM.map((id) => ({ id, tier: 'premium', selectable: false, comingSoon: true })),
+      ],
+    });
+    expect(TEMPLATES.filter((tpl) => tpl.tier === 'premium').every((tpl) => !tpl.settingsSchema)).toBe(true);
+  });
+
+  it('PATCH with a premium templateId is 409 template_coming_soon and stores nothing', async () => {
+    const owner = await register(t.app, 'PremiumPatcher');
+    const c = await createCelebration(owner);
+    for (const templateId of PREMIUM) {
+      const res = await req(owner, 'PATCH', `/celebrations/${c.id}`, {
+        templateId,
+        title: 'Should not stick',
+        templateSettings: { accent: 'plum' },
+      });
+      expect(res.statusCode, templateId).toBe(409);
+      expect(res.json().error.code).toBe('template_coming_soon');
+    }
+    // also with a current expectedVersion
+    const withVersion = await req(owner, 'PATCH', `/celebrations/${c.id}`, {
+      templateId: 'heritage',
+      expectedVersion: 1,
+    });
+    expect(withVersion.statusCode).toBe(409);
+    expect(withVersion.json().error.code).toBe('template_coming_soon');
+    const after = (await req(owner, 'GET', `/celebrations/${c.id}`)).json().celebration;
+    expect(after).toMatchObject({ version: 1, title: c.title, templateId: 'classic', templateSettings: {} });
+    // an unknown id keeps the old answer
+    const unknown = await req(owner, 'PATCH', `/celebrations/${c.id}`, { templateId: 'royal-premium' });
+    expect(unknown.statusCode).toBe(400);
+    expect(unknown.json().error.code).toBe('validation_failed');
+  });
+
+  it('the partner is refused the same way', async () => {
+    const owner = await register(t.app, 'PremiumOwner');
+    const partner = await register(t.app, 'PremiumPartner');
+    await pair(t.app, owner, partner);
+    const c = await createCelebration(owner);
+    const res = await req(partner, 'PATCH', `/celebrations/${c.id}`, { templateId: 'garden' });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe('template_coming_soon');
+  });
+
+  it('create with a premium templateId is 409 template_coming_soon and creates nothing', async () => {
+    const owner = await register(t.app, 'PremiumCreator');
+    for (const templateId of PREMIUM) {
+      const res = await req(owner, 'POST', '/celebrations', { ...names('Pia', 'Dev'), templateId });
+      expect(res.statusCode, templateId).toBe(409);
+      expect(res.json().error.code).toBe('template_coming_soon');
+    }
+    expect(await t.db.celebrations.countDocuments({ ownerUserId: new ObjectId(owner.user.id) })).toBe(0);
+  });
+
+  it('classic is still selectable on create and PATCH', async () => {
+    const owner = await register(t.app, 'ClassicStill');
+    const created = await req(owner, 'POST', '/celebrations', {
+      ...names('Ira', 'Om'),
+      templateId: 'classic',
+    });
+    expect(created.statusCode).toBe(201);
+    const c = created.json().celebration;
+    expect(c.templateId).toBe('classic');
+    const res = await req(owner, 'PATCH', `/celebrations/${c.id}`, {
+      templateId: 'classic',
+      templateSettings: { accent: 'emerald' },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().celebration).toMatchObject({ templateId: 'classic', version: 2 });
+  });
+
+  it("a site's stored templateId never becomes premium", async () => {
+    const owner = await register(t.app, 'StoredId');
+    const c = await createCelebration(owner);
+    await addEvent(owner, c.id);
+    await req(owner, 'POST', `/celebrations/${c.id}/publish`);
+    for (const templateId of PREMIUM) {
+      await req(owner, 'PATCH', `/celebrations/${c.id}`, { templateId });
+      await req(owner, 'PATCH', `/celebrations/${c.id}`, { templateId, expectedVersion: 99 });
+      await req(owner, 'POST', '/celebrations', { ...names('X', 'Y'), templateId });
+    }
+    const premium = await t.db.celebrations.countDocuments({
+      ownerUserId: new ObjectId(owner.user.id),
+      templateId: { $in: PREMIUM },
+    });
+    expect(premium).toBe(0);
+    const doc = await t.db.celebrations.findOne({ _id: new ObjectId(c.id) });
+    expect(doc?.templateId).toBe('classic');
+    const pub = await req(null, 'GET', `/public/c/${c.slug}`);
+    expect(pub.statusCode).toBe(200);
+    expect(pub.json().celebration.templateId).toBe('classic');
   });
 });
 

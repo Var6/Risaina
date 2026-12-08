@@ -51,6 +51,8 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'logout',
   'register',
   'auth',
+  // Stage 11: the website's "Coming soon" design previews (/templates/{id}).
+  'templates',
 ]);
 
 export type SlugProblem = 'empty' | 'too_short' | 'too_long' | 'invalid_chars' | 'edge_dash' | 'double_dash' | 'reserved';

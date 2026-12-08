@@ -49,6 +49,7 @@ export type ErrorCode =
   | 'storage_full'
   | 'upload_mismatch'
   | 'invitation_empty'
+  | 'template_coming_soon'
   | 'internal';
 
 export class AppError extends Error {
@@ -200,5 +201,8 @@ export const errors = {
   /** Stage 10: an event's own invitation needs at least one ready item. */
   invitationEmpty: (message = 'Add an image, PDF or link to the invitation first') =>
     new AppError(409, 'invitation_empty', message),
+  /** Stage 11: a premium template is a "Coming soon" preview (decision D2) and cannot be selected. */
+  templateComingSoon: (message = 'That design is coming soon and cannot be selected yet') =>
+    new AppError(409, 'template_coming_soon', message),
   internal: (message = 'Internal server error') => new AppError(500, 'internal', message),
 };

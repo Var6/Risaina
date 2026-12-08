@@ -36,12 +36,12 @@ describe('slug validation', () => {
   });
 
   it('reserves every path the website uses', () => {
-    for (const s of ['api', 'dashboard', 'signin', 'signup', 'signout', 'privacy', 'terms', 'delete-account', 'assets', 'legal', 'join', 'auth', 'new']) {
+    for (const s of ['api', 'dashboard', 'signin', 'signup', 'signout', 'privacy', 'terms', 'delete-account', 'assets', 'legal', 'join', 'auth', 'new', 'templates']) {
       expect(isReservedSlug(s), s).toBe(true);
     }
     expect(isReservedSlug('DASHBOARD')).toBe(true);
     expect(isReservedSlug('aanya-kabir')).toBe(false);
-    expect(RESERVED_SLUGS.size).toBe(37);
+    expect(RESERVED_SLUGS.size).toBe(38);
   });
 });
 

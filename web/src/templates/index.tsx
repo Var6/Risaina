@@ -13,7 +13,10 @@ const COMPONENTS: Record<string, ComponentType<TemplateProps>> = {
   classic: ClassicTemplate,
 };
 
-/** Renders the celebration's template; an unknown id falls back to the default template. */
+/**
+ * Renders the celebration's template; an unknown id falls back to the default template, and so does a premium id
+ * (stage 11): the "Coming soon" designs live in previews.tsx and never render a real site.
+ */
 export function Invitation({ view, embedded = false }: TemplateProps) {
   const Template = COMPONENTS[getManifest(view.templateId).id] ?? ClassicTemplate;
   return <Template view={view} embedded={embedded} />;

@@ -4452,13 +4452,18 @@
                 },
                 "selectable": {
                   "type": "boolean",
-                  "description": "Accepted as templateId on PATCH (free templates only)"
+                  "description": "Accepted as templateId on create and PATCH (free templates only)"
+                },
+                "comingSoon": {
+                  "type": "boolean",
+                  "description": "Stage 11: a premium preview that cannot be selected yet (409 template_coming_soon)"
                 }
               },
               "required": [
                 "id",
                 "tier",
-                "selectable"
+                "selectable",
+                "comingSoon"
               ]
             }
           }
@@ -10474,13 +10479,18 @@
                 },
                 "selectable": {
                   "type": "boolean",
-                  "description": "Accepted as templateId on PATCH (free templates only)"
+                  "description": "Accepted as templateId on create and PATCH (free templates only)"
+                },
+                "comingSoon": {
+                  "type": "boolean",
+                  "description": "Stage 11: a premium preview that cannot be selected yet (409 template_coming_soon)"
                 }
               },
               "required": [
                 "id",
                 "tier",
-                "selectable"
+                "selectable",
+                "comingSoon"
               ],
               "additionalProperties": false
             }
@@ -28053,7 +28063,7 @@
         "tags": [
           "Celebrations"
         ],
-        "description": "Without a slug, one is derived from the partner names (aanya-kabir, aanya-kabir-2, …). A taken or reserved slug: 409 slug_taken with details.suggestion. More than 20 per owner: 409 limit_reached.",
+        "description": "Without a slug, one is derived from the partner names (aanya-kabir, aanya-kabir-2, …). A taken or reserved slug: 409 slug_taken with details.suggestion. More than 20 per owner: 409 limit_reached. templateId (default classic): a premium \"Coming soon\" template is 409 template_coming_soon.",
         "requestBody": {
           "required": true,
           "content": {
@@ -28109,6 +28119,10 @@
                       }
                     ],
                     "description": "≤ 4000; blank is stored as null"
+                  },
+                  "templateId": {
+                    "description": "Stage 11; default classic. A premium (\"Coming soon\") template: 409 template_coming_soon; an unknown id: 400 validation_failed",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -28204,7 +28218,7 @@
         "tags": [
           "Celebrations"
         ],
-        "description": "Premium templates are listed with selectable: false while they are \"Coming soon\"; PATCH templateId accepts only selectable ones.",
+        "description": "Premium templates are listed with selectable: false and comingSoon: true. templateId on create and PATCH accepts only selectable ones: a premium one is 409 template_coming_soon.",
         "security": [
           {
             "bearerAuth": []
@@ -28392,7 +28406,7 @@
         "tags": [
           "Celebrations"
         ],
-        "description": "Nested objects (partnerNames, presence, gifts) merge: fields left out keep their value. The slug can change only while not published (409 slug_locked). templateSettings is checked against the effective template's known keys (classic: accent, headingStyle, showCountdown, showSchedule); a wrong value is 400 validation_failed with details[].path such as /templateSettings/accent, and unknown keys are kept. A stale expectedVersion: 409 version_conflict with details.celebration.",
+        "description": "Nested objects (partnerNames, presence, gifts) merge: fields left out keep their value. The slug can change only while not published (409 slug_locked). templateSettings is checked against the effective template's known keys (classic: accent, headingStyle, showCountdown, showSchedule); a wrong value is 400 validation_failed with details[].path such as /templateSettings/accent, and unknown keys are kept. A premium \"Coming soon\" templateId: 409 template_coming_soon, nothing stored. A stale expectedVersion: 409 version_conflict with details.celebration.",
         "requestBody": {
           "required": true,
           "content": {
@@ -28524,7 +28538,7 @@
                   },
                   "templateId": {
                     "type": "string",
-                    "description": "A free template: classic"
+                    "description": "A free template: classic. A premium (\"Coming soon\") one: 409 template_coming_soon; an unknown id: 400 validation_failed"
                   },
                   "templateSettings": {
                     "description": "Replaces the stored settings",

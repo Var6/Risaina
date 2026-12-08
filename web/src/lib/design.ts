@@ -1,4 +1,4 @@
-import { getManifest, resolveSettings, selectableTemplates } from '@/templates/registry';
+import { getManifest, isSelectableTemplate, resolveSettings } from '@/templates/registry';
 import type { Celebration } from './types';
 
 /**
@@ -48,9 +48,12 @@ export function setSetting(values: DesignValues, key: string, value: unknown): D
   return { ...values, settings: { ...values.settings, [key]: value } };
 }
 
-/** Picking another template starts from its defaults; keys it doesn't know are kept. */
+/**
+ * Picking another template starts from its defaults; keys it doesn't know are kept. A template that can't be picked
+ * (a premium "Coming soon" design, or an unknown id) changes nothing.
+ */
 export function setTemplate(values: DesignValues, templateId: string): DesignValues {
-  if (templateId === values.templateId) return values;
+  if (templateId === values.templateId || !isSelectableTemplate(templateId)) return values;
   return { templateId, settings: sanitizeSettings(templateId, values.settings) };
 }
 
@@ -83,7 +86,7 @@ export function rebaseDesign(draft: DesignValues, oldBase: DesignValues, newBase
 
 /** Why a design can't be saved, or null. The server checks the same rules (400 validation_failed). */
 export function designProblem(templateId: unknown, settings: unknown): 'template' | 'settings' | null {
-  if (typeof templateId !== 'string' || !selectableTemplates().some((m) => m.id === templateId)) return 'template';
+  if (!isSelectableTemplate(templateId)) return 'template';
   if (!isPlainObject(settings)) return 'settings';
   return getManifest(templateId).settingsSchema.safeParse(settings).success ? null : 'settings';
 }

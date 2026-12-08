@@ -43,6 +43,8 @@ export function friendlyError(error: Pick<ApiErrorBody, 'code' | 'details'>, sta
       return 'The web address can’t change while the site is published. Unpublish it first, then change the address.';
     case 'version_conflict':
       return 'Your partner (or another tab) saved changes while you were editing. We’ve loaded the latest version; please check it and save again.';
+    case 'template_coming_soon':
+      return 'That design is coming soon. Your site keeps its current design.';
     case 'no_events':
       return 'Add at least one event before publishing, so guests have something to see.';
     case 'limit_reached':

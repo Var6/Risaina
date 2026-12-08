@@ -1,0 +1,236 @@
+/* Heritage (stage 11, "Coming soon"): an ivory card in a deep maroon page, gold ornaments drawn in SVG and CSS.
+   Gold is decorative only; every text colour passes WCAG AA on the ivory. */
+.page {
+  --maroon: #5a0f1f;
+  --maroon-deep: #3e0914;
+  --ivory: #fdf6e9;
+  --gold: #c99a3e;
+  --gold-text: #7f5410;
+  --text: #3a0d16;
+  --muted: #6a4a3e;
+
+  flex: 1;
+  color-scheme: light;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 50% 0%, rgb(201 154 62 / 18%) 0, transparent 55%),
+    repeating-linear-gradient(45deg, rgb(201 154 62 / 7%) 0 2px, transparent 2px 14px),
+    var(--maroon-deep);
+  padding: clamp(12px, 4vw, 40px);
+  min-width: 0;
+}
+.embedded {
+  padding: 12px;
+}
+.frame {
+  position: relative;
+  max-width: 820px;
+  margin: 0 auto;
+  background: var(--ivory);
+  border: 2px solid var(--gold);
+  outline: 1px solid var(--gold);
+  outline-offset: -10px;
+  box-shadow:
+    0 0 0 6px var(--maroon),
+    0 0 0 7px var(--gold),
+    0 24px 60px rgb(0 0 0 / 35%);
+  padding: clamp(40px, 8vw, 72px) clamp(20px, 6vw, 64px) clamp(32px, 6vw, 56px);
+}
+.corner {
+  position: absolute;
+  width: clamp(48px, 10vw, 80px);
+  height: clamp(48px, 10vw, 80px);
+  color: var(--gold);
+}
+.tl {
+  top: 4px;
+  left: 4px;
+}
+.tr {
+  top: 4px;
+  right: 4px;
+  transform: scaleX(-1);
+}
+.bl {
+  bottom: 4px;
+  left: 4px;
+  transform: scaleY(-1);
+}
+.br {
+  bottom: 4px;
+  right: 4px;
+  transform: scale(-1, -1);
+}
+
+/* Hero */
+.hero {
+  text-align: center;
+}
+.arch {
+  display: block;
+  width: min(100%, 360px);
+  margin: 0 auto 20px;
+  color: var(--gold);
+}
+.over {
+  margin: 0 0 14px;
+  font: 600 0.78rem/1.4 var(--sans);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold-text);
+}
+.names {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', var(--serif);
+  font-weight: 600;
+  font-size: clamp(2.4rem, 9vw, 4.4rem);
+  line-height: 1.05;
+  color: var(--maroon);
+  overflow-wrap: anywhere;
+}
+.amp {
+  font: italic 400 0.6em/1 var(--serif);
+  color: var(--gold-text);
+}
+.motif {
+  display: block;
+  width: min(70%, 220px);
+  margin: 22px auto 14px;
+  color: var(--gold);
+}
+.motifSmall {
+  display: block;
+  width: 120px;
+  margin: 0 auto 10px;
+  color: var(--gold);
+}
+.date {
+  margin: 0;
+  font: 500 1.15rem/1.4 var(--serif);
+  letter-spacing: 0.04em;
+  color: var(--maroon);
+}
+
+/* Body */
+.main {
+  display: grid;
+  gap: 32px;
+  margin-top: clamp(28px, 6vw, 48px);
+}
+.story {
+  margin: 0 auto;
+  max-width: 34em;
+  text-align: center;
+  font: italic 400 1.1rem/1.7 var(--serif);
+  color: var(--muted);
+}
+.events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+.event {
+  position: relative;
+  padding: 26px clamp(18px, 4vw, 32px) 24px;
+  text-align: center;
+  background:
+    linear-gradient(var(--ivory), var(--ivory)) padding-box,
+    repeating-linear-gradient(90deg, var(--gold) 0 10px, var(--maroon) 10px 14px) border-box;
+  border: 3px solid transparent;
+  border-radius: 4px;
+}
+.event::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgb(201 154 62 / 60%);
+  pointer-events: none;
+}
+.eventTitle {
+  margin: 0 0 6px;
+  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', var(--serif);
+  font-weight: 600;
+  font-size: 1.6rem;
+  color: var(--maroon);
+}
+.when {
+  margin: 0 0 10px;
+  font: 600 0.92rem/1.5 var(--sans);
+  color: var(--gold-text);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.dot {
+  margin: 0 8px;
+  font-size: 0.6em;
+  vertical-align: middle;
+}
+.venue,
+.description {
+  margin: 0 0 10px;
+  line-height: 1.55;
+}
+.venue strong {
+  color: var(--maroon);
+}
+.description {
+  color: var(--muted);
+}
+.schedule {
+  list-style: none;
+  margin: 14px auto 6px;
+  padding: 12px 0 0;
+  max-width: 26em;
+  border-top: 1px solid rgb(201 154 62 / 60%);
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+.schedule li {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  gap: 12px;
+}
+.schedule time {
+  font: 600 0.9rem/1.5 var(--sans);
+  color: var(--gold-text);
+}
+.schedule em {
+  color: var(--muted);
+}
+.dress {
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+}
+.dress span {
+  font: 600 0.72rem/1 var(--sans);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-text);
+  margin-right: 6px;
+}
+.presence {
+  text-align: center;
+}
+.presence h2 {
+  margin: 0 0 6px;
+  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', var(--serif);
+  font-size: 1.4rem;
+  color: var(--maroon);
+}
+.presence p {
+  margin: 0 auto;
+  max-width: 32em;
+  color: var(--muted);
+}
+.tz {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}

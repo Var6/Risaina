@@ -91,6 +91,7 @@ No redirect URI is needed: the button uses the popup flow and posts the ID token
 | `/signin`, `/signup` | Email and password (and Google when configured) |
 | `/dashboard`, `/dashboard/new`, `/dashboard/[id]`, `/dashboard/[id]/guests`, `/dashboard/[id]/rsvps`, `/dashboard/[id]/registry`, `/dashboard/[id]/gifts`, `/dashboard/[id]/design`, `/dashboard/[id]/events/new`, `/dashboard/[id]/events/[eventId]` | The signed-in dashboard (files under `app/dashboard/(manage)/`, which holds its header and footer) |
 | `/dashboard/[id]/preview` | The owner's full-page preview of the invitation, drafts included (owner or partner only, `noindex`, never cached) |
+| `/templates/[id]` | A premium design's "Coming soon" sample page (stage 11): made-up couple, built once (SSG), `noindex`; only `heritage`, `garden`, `minimal`, anything else 404 |
 | `/[slug]`, `/[slug]/[eventSlug]` | Public celebration pages (placeholder "classic" template), each with an `opengraph-image` |
 | `/[slug]/[eventSlug]/calendar.ics` | "Add to calendar" download for one event |
 | `/i/[token]` | A guest's personal invitation (never cached, not indexed, no referrer) |
@@ -227,6 +228,14 @@ Contract: `docs/specs/2026-12-06-stage3-contract.md`.
 - **Preview** (`/dashboard/[id]/preview`) reads `GET /celebrations/:id`, maps it through the guest-safe shapes
   (`lib/preview.ts`) into the same InvitationView, and renders it under a "Preview" banner. In a preview the
   event titles don't link to public pages (a draft has none) and "Add to calendar" is a `data:` file.
+- **Premium designs, "Coming soon"** (stage 11, decision D2; contract `docs/specs/2026-12-10-stage11-contract.md`):
+  `heritage`, `garden` and `minimal` have a manifest (`tier: 'premium'`, no settings) and a preview-only component
+  in their folder, mapped in `templates/previews.tsx`, never in `index.tsx`. `getManifest()` resolves only free
+  templates, so a stored premium id renders classic; `selectableTemplates()` returns free ones only. Dashboard →
+  Design shows them as locked cards (a disabled radio, a "Coming soon" badge and a "Preview" link to
+  `/templates/{id}`), `setTemplate()` and `updateDesign` refuse them, and the server answers a premium id with
+  `409 template_coming_soon`. The sample page renders `templates/sample.ts` (made-up couple, fixed dates), never API
+  data. All artwork is inline SVG and CSS. Nothing is sold: no prices, upgrades or sign-up lists.
 
 ### Guests and RSVP (stage 5)
 
