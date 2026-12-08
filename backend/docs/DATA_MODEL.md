@@ -437,7 +437,8 @@ Created at boot with a pattern-only validator (no enums, no `additionalPropertie
   (`deleteCelebrationsCascade`). Included in `GET /me/export` (`celebrations[].rsvps`).
 
 Indexes: `{eventId:1, guestId:1}` unique (the upsert key); `{celebrationId:1, eventId:1}` (owner list, stats,
-cascade delete, export); `{guestId:1}` (a guest's answers, deleting a guest).
+cascade delete, export); `{guestId:1}` (a guest's answers, deleting a guest); `{celebrationId:1, updatedAt:-1}`
+(stage 9: the couple overview's newest answers).
 
 ### `registryItems` (stage 6, 2026-12-08)
 `celebrationId, name (1–120), description (≤1000)|null, imageUrl (https://, ≤2000; an external link, never
