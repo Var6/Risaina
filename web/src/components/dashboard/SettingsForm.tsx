@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useId, useState } from 'react';
 import { updateCelebration } from '@/app/dashboard/actions';
 import { LIMITS } from '@/lib/events';
@@ -174,8 +175,7 @@ export function SettingsForm({ celebration, host, zones }: { celebration: Celebr
         <fieldset className="fieldset">
           <legend>Gifts</legend>
           <p className="hint">
-            Saved now; the gift registry and money gifts are coming soon in this dashboard. Nothing shows to guests
-            until then.
+            Money gifts are saved now and coming soon in this dashboard; nothing shows to guests until then.
           </p>
           <label className="check">
             <input type="checkbox" checked={draft.giftsMoney} onChange={(e) => set('giftsMoney', e.target.checked)} />
@@ -184,13 +184,10 @@ export function SettingsForm({ celebration, host, zones }: { celebration: Celebr
               <span className="hint">Guests pay you directly by UPI. Risaina never handles money.</span>
             </span>
           </label>
-          <label className="check">
-            <input type="checkbox" checked={draft.giftsPhysical} onChange={(e) => set('giftsPhysical', e.target.checked)} />
-            <span className="check-text">
-              <strong>Gift registry</strong>
-              <span className="hint">A list of gifts guests can reserve, so nothing arrives twice.</span>
-            </span>
-          </label>
+          <p className="hint">
+            <strong>Gift registry:</strong> {base.gifts.physical ? 'on' : 'off'}. Turn it on or off, and add your gifts, in the{' '}
+            <Link href={`/dashboard/${base.id}/registry`}>Registry</Link> tab.
+          </p>
         </fieldset>
 
         {error && error.code !== 'slug_taken' && error.code !== 'slug_locked' ? (
