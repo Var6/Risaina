@@ -74,7 +74,8 @@ class WeddingWebsiteViewModelTest {
 
     /** The view model once its first load has answered (the fake server answers on another thread). */
     private suspend fun vm() = WeddingWebsiteViewModel(WeddingRepository(RisainaApi(client, client)), couple).also { loaded(it) }
-    private suspend fun loaded(vm: WeddingWebsiteViewModel) = vm.state.first { it.load !is SitesLoad.Loading }
+    /** Also waits for the cards' summaries, so no request is still running when the test ends. */
+    private suspend fun loaded(vm: WeddingWebsiteViewModel) = vm.state.first { it.load !is SitesLoad.Loading && !it.summariesLoading }
     private suspend fun created(vm: WeddingWebsiteViewModel) = vm.state.first { !it.creating }
 
     private fun site(id: String, title: String = "Aanya & Kabir", status: String = "draft", role: String = "owner", slug: String = "aanya-kabir") =
@@ -239,6 +240,25 @@ class WeddingWebsiteViewModelTest {
         vm.openDashboard((vm.state.value.load as SitesLoad.Ready).sites.single())
         val effect = vm.effects.first() as WeddingEffect.Message
         assertTrue(effect.text.contains("isn't available yet"))
+    }
+
+    @Test fun `each site card gets its one-line summary from the overview`() = runTest {
+        answer("GET celebrations", HttpStatusCode.OK, """{"items":[${site("s1", status = "published")},${site("s2", slug = "two")},${site("s3", slug = "three")}]}""")
+        answer("GET celebrations/s1/overview", HttpStatusCode.OK, """{"rsvp":{"attendingPeople":42,"declined":3},"money":{"enabled":true,"pendingCount":3},"recent":[]}""")
+        answer("GET celebrations/s2/overview", HttpStatusCode.OK, """{"rsvp":{"attendingPeople":0},"money":null}""")
+        // s3: no answer set, so the fake server says 404 like an older server.
+        val vm = vm()
+        val state = vm.state.value
+        assertEquals("42 attending · 3 gifts to confirm", state.summaries["s1"])
+        assertNull(state.summaries["s2"])
+        assertNull(state.summaries["s3"])
+    }
+
+    @Test fun `summary line wording`() {
+        assertEquals("42 attending · 3 gifts to confirm", com.risaina.app.core.data.weddingSummaryLine(42, 3))
+        assertEquals("1 attending", com.risaina.app.core.data.weddingSummaryLine(1, 0))
+        assertEquals("1 gift to confirm", com.risaina.app.core.data.weddingSummaryLine(0, 1))
+        assertNull(com.risaina.app.core.data.weddingSummaryLine(0, 0))
     }
 
     @Test fun `default title`() {

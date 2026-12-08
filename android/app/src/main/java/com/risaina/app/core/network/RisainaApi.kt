@@ -177,6 +177,7 @@ class RisainaApi @Inject constructor(
     // ---- wedding websites (a 404 means a server older than them; nothing is cached on the phone) ----
     suspend fun celebrations(): CelebrationListResponse = client.get("celebrations").body()
     suspend fun createCelebration(req: CreateCelebrationRequest): CelebrationResponse = client.post("celebrations") { json(req) }.body()
+    suspend fun celebrationOverview(id: String): CelebrationOverviewDto = client.get("celebrations/$id/overview").body()
     /**
      * Opens the website signed in: the code goes to https://risaina.app/auth/handoff (RisainaWeb.handoffUrl).
      * The body `{}` is written as text, not through the private EmptyBody, which the JVM's reflection

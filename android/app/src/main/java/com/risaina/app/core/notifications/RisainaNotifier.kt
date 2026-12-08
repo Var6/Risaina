@@ -308,7 +308,25 @@ class RisainaNotifier @Inject constructor(
         )
     }
 
+    /**
+     * A guest recorded a money gift on one of this person's wedding websites (push `wedding.gift`).
+     * The push carries no amount or name, and neither does this: the couple checks their UPI app,
+     * then confirms the gift on the website. One notification, replaced by the next (the server
+     * sends at most one per site per 10 minutes).
+     */
+    fun notifyWeddingGift() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        post(
+            id = WEDDING_GIFT_ID, group = NotificationGroups.WEDDING, channel = NotificationChannels.WEDDING,
+            title = "Wedding website", body = WEDDING_GIFT_TEXT, deepLink = "risaina://app/wedding",
+            category = NotificationCompat.CATEGORY_STATUS, priority = NotificationCompat.PRIORITY_DEFAULT,
+        )
+    }
+
     companion object {
+        /** The same words as the server's WEDDING_GIFT_PUSH_TEXT (never sent in the push itself). */
+        const val WEDDING_GIFT_TEXT = "A money gift was recorded on your wedding website. Check your UPI app, then confirm it."
+        const val WEDDING_GIFT_ID = 4346
         const val PING_NOTIFICATION_ID = 4242
         const val GAME_NOTIFICATION_ID = 5050
         const val TEST_NOTIFICATION_ID = 4344

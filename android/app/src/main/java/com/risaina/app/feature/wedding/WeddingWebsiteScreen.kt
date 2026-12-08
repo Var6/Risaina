@@ -113,7 +113,7 @@ fun WeddingWebsiteScreen(onBack: () -> Unit, vm: WeddingWebsiteViewModel = hiltV
                     Spacer(Modifier.height(16.dp))
                 } else {
                     load.sites.forEach { site ->
-                        SiteCard(site, s.partnerName, opening = s.opening == site.id, busy = s.opening != null, onOpen = { vm.openDashboard(site) })
+                        SiteCard(site, s.partnerName, s.summaries[site.id], opening = s.opening == site.id, busy = s.opening != null, onOpen = { vm.openDashboard(site) })
                         Spacer(Modifier.height(12.dp))
                     }
                     Spacer(Modifier.height(4.dp))
@@ -147,7 +147,7 @@ private fun Intro(partnerName: String?, paired: Boolean) {
 }
 
 @Composable
-private fun SiteCard(site: WeddingSite, partnerName: String?, opening: Boolean, busy: Boolean, onOpen: () -> Unit) {
+private fun SiteCard(site: WeddingSite, partnerName: String?, summary: String?, opening: Boolean, busy: Boolean, onOpen: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val snackbar = LocalSnackbar.current
@@ -157,6 +157,9 @@ private fun SiteCard(site: WeddingSite, partnerName: String?, opening: Boolean, 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(site.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             statusPill(site.status)?.let { (text, tone) -> Spacer(Modifier.width(8.dp)); StatusPill(text, tone) }
+        }
+        if (summary != null) {
+            Text(summary, style = MaterialTheme.typography.bodyMedium)
         }
         if (site.sharedByPartner) {
             Text("Shared by ${partnerName ?: "your partner"}", style = MaterialTheme.typography.bodySmall, color = Risaina.colors.textMuted)

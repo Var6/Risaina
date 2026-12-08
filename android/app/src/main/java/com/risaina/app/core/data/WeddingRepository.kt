@@ -37,6 +37,15 @@ class WeddingRepository @Inject constructor(private val api: RisainaApi) {
         return res.map { it.celebration.toDomain() }
     }
 
+    /**
+     * One line for the site's card ("42 attending · 3 gifts to confirm"), or null when there is nothing
+     * to say yet or the server is older than the overview (any failure: the card simply shows no line).
+     */
+    suspend fun summaryLine(siteId: String): String? = when (val r = apiCall { api.celebrationOverview(siteId) }) {
+        is AppResult.Success -> weddingSummaryLine(r.value.rsvp.attendingPeople, r.value.money?.pendingCount ?: 0)
+        is AppResult.Failure -> null
+    }
+
     /** A single-use code that signs the website in as this account; blank from a broken answer is a failure. */
     suspend fun webHandoffCode(): AppResult<String> = when (val r = apiCall { api.webHandoff() }) {
         is AppResult.Success -> if (r.value.code.isNotBlank()) AppResult.Success(r.value.code) else AppResult.Failure(AppError.Server())
@@ -48,6 +57,12 @@ class WeddingRepository @Inject constructor(private val api: RisainaApi) {
         const val LIMIT_REACHED = "limit_reached"
     }
 }
+
+/** "42 attending · 3 gifts to confirm"; only the parts that are above zero, null when both are zero. */
+internal fun weddingSummaryLine(attendingPeople: Int, pendingGifts: Int): String? = listOfNotNull(
+    attendingPeople.takeIf { it > 0 }?.let { "$it attending" },
+    pendingGifts.takeIf { it > 0 }?.let { if (it == 1) "1 gift to confirm" else "$it gifts to confirm" },
+).joinToString(" · ").ifEmpty { null }
 
 internal fun CelebrationDto.toDomain() = WeddingSite(
     id = id,

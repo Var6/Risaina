@@ -195,7 +195,10 @@ fun RisainaNavHost(navController: NavHostController, startGate: Gate, modifier: 
                 ),
             )
         }
-        composable<WeddingWebsite> { com.risaina.app.feature.wedding.WeddingWebsiteScreen(onBack = back) }
+        // The "money gift recorded" notification opens it: risaina://app/wedding.
+        composable<WeddingWebsite>(deepLinks = listOf(navDeepLink<WeddingWebsite>(basePath = "risaina://app/wedding"))) {
+            com.risaina.app.feature.wedding.WeddingWebsiteScreen(onBack = back)
+        }
         composable<NotificationSettings> {
             NotificationSettingsScreen(onBack = back, onRequestPermission = { navController.navigate(NotificationPermission) }, onSafety = { navController.navigate(Safety) })
         }

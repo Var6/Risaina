@@ -29,6 +29,8 @@ object NotificationChannels {
     const val REMINDERS_QUIET = "reminders_quiet"
     /** "Bea added … to your calendar". */
     const val CALENDAR_UPDATES = "calendar_updates"
+    /** Wedding website: "A money gift was recorded…" (no amount or name; the couple confirms it on the website). */
+    const val WEDDING = "wedding_website"
 
     // safety stream: SOS alarm and live location channels
     /** The ringing SOS (foreground service + full-screen alert). Silent: the service plays the alarm itself. */
@@ -112,6 +114,11 @@ object NotificationChannels {
         nm.createNotificationChannel(
             NotificationChannel(CALENDAR_UPDATES, "Calendar updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "When your partner adds something to your calendar and asks to let you know"
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(WEDDING, "Wedding website", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "When a guest records a money gift on your wedding website, so you can confirm it"
             },
         )
         ensureSafety(context)

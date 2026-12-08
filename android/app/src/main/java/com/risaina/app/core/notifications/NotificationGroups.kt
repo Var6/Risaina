@@ -32,6 +32,8 @@ object NotificationGroups {
     const val REMINDER = "risaina_reminder"
     /** "Bea added … to your calendar". */
     const val CALENDAR = "risaina_calendar"
+    /** "A money gift was recorded on your wedding website" (RisainaNotifier.WEDDING_GIFT_ID). */
+    const val WEDDING = "risaina_wedding"
 
     /** Wake together: the ringing alarm, like the SOS alarm's own group, so its full-screen launch is never bundled. */
     const val WAKE_ALARM = "risaina_wake_alarm"
@@ -45,7 +47,7 @@ object NotificationGroups {
     const val WAKE_PARTNER = "risaina_wake_partner"
 
     val ALL = listOf(
-        CHAT, PING, GAME, WIDGET, SYSTEM, SAFETY, REMINDER, CALENDAR,
+        CHAT, PING, GAME, WIDGET, SYSTEM, SAFETY, REMINDER, CALENDAR, WEDDING,
         WAKE_ALARM, WAKE_STATUS, WAKE_MISSED, WAKE_SET, WAKE_PARTNER,
     )
 

@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -40,6 +43,10 @@ data class WeddingWebsiteUiState(
     val formOpen: Boolean = false,
     val creating: Boolean = false,
     val formError: String? = null,
+    /** Each site's one-line summary by site id, filled in after the list loads; a missing entry shows nothing. */
+    val summaries: Map<String, String> = emptyMap(),
+    /** The summaries are still being fetched (the cards show without them meanwhile). */
+    val summariesLoading: Boolean = false,
     /** The site whose dashboard is being opened (one at a time). */
     val opening: String? = null,
 )
@@ -93,7 +100,13 @@ class WeddingWebsiteViewModel @Inject constructor(
                 is AppResult.Success -> SitesLoad.Ready(r.value)
                 is AppResult.Failure -> if (r.error is AppError.NotFound) SitesLoad.NotAvailable else SitesLoad.Failed(r.error.weddingMessage())
             }
-            _state.update { it.copy(load = load) }
+            val sites = (load as? SitesLoad.Ready)?.sites.orEmpty()
+            _state.update { it.copy(load = load, summariesLoading = sites.isNotEmpty()) }
+            if (sites.isNotEmpty()) {
+                // One overview request per site, side by side; a failure leaves that card without a line.
+                val lines = coroutineScope { sites.map { site -> async { site.id to weddings.summaryLine(site.id) } }.awaitAll() }
+                _state.update { s -> s.copy(summaries = lines.mapNotNull { (id, line) -> line?.let { id to it } }.toMap(), summariesLoading = false) }
+            }
         }
     }
 

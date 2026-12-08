@@ -65,6 +65,8 @@ class RisainaMessagingService : FirebaseMessagingService() {
         val receivedAt = System.currentTimeMillis()
         val type = message.data["type"]
         val isTest = type == DeliveryDiagnostics.TEST_PUSH_TYPE
+        // Not a couple event: nothing to sync, and the person may not even be paired.
+        val isWedding = type == WEDDING_GIFT_TYPE
         // The same push twice (an FCM redelivery, a stale second token, an outbox resend): no second
         // quick alert. It is still acknowledged and still syncs, which costs nothing. After the SOS
         // above, which has its own de-duplication by SOS id.
@@ -74,6 +76,10 @@ class RisainaMessagingService : FirebaseMessagingService() {
         // must not leave without the ack (the handler would then share that sync and the ack would
         // wait for the next one, maybe the hourly sync).
         runCatching { diagnostics.recordPush(type, message.priority, message.originalPriority, message.sentTime) }
+        if (isWedding) {
+            if (firstTime) runCatching { notifier.notifyWeddingGift() }
+            return
+        }
         if (!isTest) runCatching { SyncWorker.enqueueFromPush(applicationContext) }
         val coupleId = message.data["coupleId"]?.takeIf { it.isNotBlank() }
         runCatching { runBlocking { handle(type, message.data["ref"]?.takeIf { it.isNotBlank() }, coupleId, isTest, firstTime, receivedAt) } }
@@ -107,6 +113,9 @@ class RisainaMessagingService : FirebaseMessagingService() {
     }
 
     private companion object {
+        /** A guest recorded a money gift on one of this person's wedding websites (content-free). */
+        const val WEDDING_GIFT_TYPE = "wedding.gift"
+
         /**
          * How long this handler spends after the quick alert: the shared sync (fetch, apply, notify,
          * draw), then the photo and receipts if time is left. With cold start that keeps the handler

@@ -469,4 +469,8 @@ import kotlinx.serialization.json.JsonObject
 /** No slug: the server makes one from the names (and the next free one when that is taken). */
 @Serializable data class CreateCelebrationRequest(val title: String, val partnerNames: PartnerNamesDto)
 /** A single-use code, valid for 60 seconds, that signs the website in as this account (stage 2 contract). */
+/** The couple's overview of one site (GET celebrations/{id}/overview); only what the app's one-line summary needs. */
+@Serializable data class CelebrationOverviewDto(val rsvp: OverviewRsvpDto = OverviewRsvpDto(), val money: OverviewMoneyDto? = null)
+@Serializable data class OverviewRsvpDto(val attendingPeople: Int = 0)
+@Serializable data class OverviewMoneyDto(val pendingCount: Int = 0)
 @Serializable data class WebHandoffResponse(val code: String = "", val expiresAt: String? = null)
