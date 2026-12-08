@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { errors } from '../../lib/errors.js';
 
 /**
  * The templates a celebration can use (decision D2/D3). The database stores only `templateId` and
@@ -34,22 +35,47 @@ export const ClassicSettings = z.looseObject({
 export const TEMPLATES: readonly TemplateInfo[] = [
   // Placeholder default until the owner's reference design lands (D3).
   { id: 'classic', tier: 'free', settingsSchema: ClassicSettings },
+  // Stage 11: "Coming soon" previews, same ids as the website's registry. No settings schema.
+  { id: 'heritage', tier: 'premium' },
+  { id: 'garden', tier: 'premium' },
+  { id: 'minimal', tier: 'premium' },
 ];
 
+/** The ids a celebration can be set to (free templates). */
 export const TEMPLATE_IDS: readonly string[] = TEMPLATES.filter((t) => t.tier === 'free').map((t) => t.id);
 
 export function isSelectableTemplate(id: string): boolean {
   return TEMPLATES.some((t) => t.id === id && t.tier === 'free');
 }
 
+/** Any id of the registry, selectable or not. Anything else is 400 validation_failed. */
+export function isKnownTemplate(id: string): boolean {
+  return TEMPLATES.some((t) => t.id === id);
+}
+
+/** Throws 409 template_coming_soon for a premium template. Callers check `isKnownTemplate` first. */
+export function assertSelectableTemplate(id: string): void {
+  if (!isSelectableTemplate(id)) throw errors.templateComingSoon();
+}
+
 export function findTemplate(id: string): TemplateInfo | undefined {
   return TEMPLATES.find((t) => t.id === id);
 }
 
-/** `GET /templates`: what this server accepts. */
-export function templateList(): { items: { id: string; tier: 'free' | 'premium'; selectable: boolean }[] } {
+export interface TemplateListItem {
+  id: string;
+  tier: 'free' | 'premium';
+  selectable: boolean;
+  comingSoon: boolean;
+}
+
+/** `GET /templates`: what this server knows; premium ones are "Coming soon" and not selectable. */
+export function templateList(): { items: TemplateListItem[] } {
   return {
-    items: TEMPLATES.map((t) => ({ id: t.id, tier: t.tier, selectable: isSelectableTemplate(t.id) })),
+    items: TEMPLATES.map((t) => {
+      const selectable = isSelectableTemplate(t.id);
+      return { id: t.id, tier: t.tier, selectable, comingSoon: !selectable };
+    }),
   };
 }
 

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { HHmm, IdString, IsoDateTime, IsoDateTimeNullable, ProfileTimeZone } from '../shared/schemas.js';
 import { PublicInvitation, PublicSiteMediaFields } from './media-schemas.js';
 import { isValidSlug } from './slugs.js';
-import { isSelectableTemplate, TEMPLATE_IDS } from './templates.js';
+import { isKnownTemplate, TEMPLATE_IDS } from './templates.js';
 
 /** Celebrations per owner (POST beyond it: 409 limit_reached). */
 export const MAX_CELEBRATIONS_PER_OWNER = 20;
@@ -54,8 +54,12 @@ const DateTimeInput = z.iso.datetime({ offset: true }).meta({
 
 const TemplateId = z
   .string()
-  .refine(isSelectableTemplate, `must be one of the available templates (${TEMPLATE_IDS.join(', ')})`)
-  .meta({ description: `A free template: ${TEMPLATE_IDS.join(', ')}` });
+  .refine(isKnownTemplate, `must be one of the available templates (${TEMPLATE_IDS.join(', ')})`)
+  .meta({
+    description:
+      `A free template: ${TEMPLATE_IDS.join(', ')}. A premium ("Coming soon") one: 409 ` +
+      'template_coming_soon; an unknown id: 400 validation_failed',
+  });
 
 const SETTINGS_KEY = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -187,6 +191,11 @@ export const CreateCelebrationBody = z
     }),
     timeZone: ProfileTimeZone.optional().meta({ description: `IANA; default ${DEFAULT_TIME_ZONE}` }),
     story: LongText.optional(),
+    templateId: TemplateId.optional().meta({
+      description:
+        `Stage 11; default ${DEFAULT_TEMPLATE_ID}. A premium ("Coming soon") template: 409 ` +
+        'template_coming_soon; an unknown id: 400 validation_failed',
+    }),
   })
   .strict();
 
@@ -457,7 +466,10 @@ export const TemplateListResponse = z
         tier: z.string().meta({ description: "'free' | 'premium' (tolerate unknown values)" }),
         selectable: z
           .boolean()
-          .meta({ description: 'Accepted as templateId on PATCH (free templates only)' }),
+          .meta({ description: 'Accepted as templateId on create and PATCH (free templates only)' }),
+        comingSoon: z.boolean().meta({
+          description: 'Stage 11: a premium preview that cannot be selected yet (409 template_coming_soon)',
+        }),
       }),
     ),
   })

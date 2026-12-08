@@ -96,8 +96,8 @@ export const celebrationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx
         tags: [TAG],
         summary: 'The site templates this server knows, and which can be selected',
         description:
-          'Premium templates are listed with selectable: false while they are "Coming soon"; PATCH ' +
-          'templateId accepts only selectable ones.',
+          'Premium templates are listed with selectable: false and comingSoon: true. templateId on create ' +
+          'and PATCH accepts only selectable ones: a premium one is 409 template_coming_soon.',
         security,
         response: { 200: TemplateListResponse, 401: ErrorEnvelope },
       },
@@ -133,7 +133,8 @@ export const celebrationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx
         description:
           'Without a slug, one is derived from the partner names (aanya-kabir, aanya-kabir-2, …). A taken or ' +
           `reserved slug: 409 slug_taken with details.suggestion. More than ${MAX_CELEBRATIONS_PER_OWNER} per ` +
-          'owner: 409 limit_reached.',
+          'owner: 409 limit_reached. templateId (default classic): a premium "Coming soon" template is ' +
+          '409 template_coming_soon.',
         security,
         body: CreateCelebrationBody,
         response: { 201: CelebrationResponse, 409: ErrorEnvelope, ...writeErrs },
@@ -169,7 +170,8 @@ export const celebrationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx
           'can change only while not published (409 slug_locked). templateSettings is checked against ' +
           "the effective template's known keys (classic: accent, headingStyle, showCountdown, showSchedule); " +
           'a wrong value is 400 validation_failed with details[].path such as /templateSettings/accent, and ' +
-          'unknown keys are kept. A stale expectedVersion: 409 version_conflict with details.celebration.',
+          'unknown keys are kept. A premium "Coming soon" templateId: 409 template_coming_soon, nothing ' +
+          'stored. A stale expectedVersion: 409 version_conflict with details.celebration.',
         security,
         params: CelebrationParams,
         body: PatchCelebrationBody,

@@ -1288,7 +1288,7 @@ refused. Responses give UTC (`2026-12-20T13:00:00.000Z`).
 |---|---|---|---|
 | GET | `/celebrations` | | `200 { items: Celebration[] }`: mine and my active partner's, newest first |
 | GET | `/celebrations/slug-available?slug=` | | `200 { available: true }` or `{ available: false, suggestion }` (taken or reserved). `400` if the pattern fails |
-| POST | `/celebrations` | `{ title, partnerNames: { a, b }, slug?, timeZone?, story? }` | `201 { celebration }` (draft, `version: 1`, caller is the owner) |
+| POST | `/celebrations` | `{ title, partnerNames: { a, b }, slug?, timeZone?, story?, templateId? }` (`templateId` since stage 11) | `201 { celebration }` (draft, `version: 1`, caller is the owner) |
 | GET | `/celebrations/:id` | | `200 { celebration, events: CelebrationEvent[] }`. Events by `order`, then `startsAt` |
 | PATCH | `/celebrations/:id` | any of `{ title, partnerNames, slug, story, personalLinks, presence, gifts, upi, timeZone, templateId, templateSettings }`, plus `expectedVersion?` | `200 { celebration }` (`version` + 1). `gifts.money: true` without a UPI ID or QR: `409 upi_missing` (stage 7) |
 | POST | `/celebrations/:id/publish` | | `200 { celebration }` (`status: 'published'`). Needs at least one event, else `422 no_events`. Already published: unchanged |
@@ -1306,7 +1306,7 @@ Rules:
   value. `schedule` and `templateSettings` are replaced whole. Nullable fields take `null` to clear them.
   Blank text is stored as `null`.
 - `templateId` must be a free template of the server's registry (`classic` for now). Premium templates cannot
-  be selected (decision D2).
+  be selected (decision D2): `409 template_coming_soon` (stage 11). An id the registry doesn't know is `400`.
 - `templateSettings` must be plain JSON: keys of 1–64 `A–Z a–z 0–9 _ -`, at most 6 levels deep, arrays of at
   most 100 items, at most 10,000 characters serialized.
 - `endsAt` ≥ `startsAt` is checked on the event as it will be stored.
@@ -1516,7 +1516,7 @@ for the settings keys it knows. Adding a template is a change there and in the w
 
 ### `GET /templates` (signed in)
 
-`200 { items: [{ id, tier, selectable }] }`, today `[{ id: 'classic', tier: 'free', selectable: true }]`.
+`200 { items: [{ id, tier, selectable, comingSoon }] }` (`comingSoon` since stage 11; see below).
 `tier` is `'free' | 'premium'` (tolerate unknown values). Only `selectable` templates pass PATCH `templateId`;
 premium ones stay "Coming soon". `401` without a token.
 
@@ -2369,3 +2369,37 @@ covers every album). `Cache-Control` is unchanged: `public, max-age=60, s-maxage
 ### New error codes
 
 `media_limit` (409), `storage_full` (409), `upload_mismatch` (422), `invitation_empty` (409).
+
+## Premium template previews, "Coming soon" (stage 11, 2026-12-10)
+
+Additive. The binding contract is `docs/specs/2026-12-10-stage11-contract.md` (decision D2: one default template;
+premium templates are locked previews marked "Coming soon", and the server refuses them). Nothing is sold, and
+existing celebrations are untouched. No migration.
+
+### `GET /templates`
+
+Three premium entries join the registry, with the same ids as the website: `heritage`, `garden` and `minimal`.
+They have no settings schema.
+
+```json
+{ "items": [
+  { "id": "classic",  "tier": "free",    "selectable": true,  "comingSoon": false },
+  { "id": "heritage", "tier": "premium", "selectable": false, "comingSoon": true },
+  { "id": "garden",   "tier": "premium", "selectable": false, "comingSoon": true },
+  { "id": "minimal",  "tier": "premium", "selectable": false, "comingSoon": true }
+] }
+```
+
+### Choosing a template
+
+- `POST /celebrations` now takes an optional `templateId` (default `classic`).
+- `POST /celebrations` or `PATCH /celebrations/:id` with a premium `templateId` is
+  `409 { error: { code: 'template_coming_soon' } }`. Nothing is stored: the other fields of that PATCH are not
+  applied, `version` does not change, and no celebration is created. The check is in the service, so the website
+  and the app get the same answer. It comes after the access check (`403`/`404` first).
+- An id the registry doesn't know keeps today's answer: `400 validation_failed`.
+- A stored `templateId` therefore never becomes premium through the API.
+
+### New error code
+
+`template_coming_soon` (409).

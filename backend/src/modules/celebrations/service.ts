@@ -30,7 +30,7 @@ import {
   slugFromKind,
   slugFromNames,
 } from './slugs.js';
-import { templateSettingsIssues } from './templates.js';
+import { assertSelectableTemplate, templateSettingsIssues } from './templates.js';
 
 /** Without expectedVersion, a PATCH that loses a compare-and-set race is re-applied on fresh state. */
 const MAX_PATCH_ATTEMPTS = 5;
@@ -68,6 +68,8 @@ export class CelebrationService {
   async create(userId: string, input: CreateCelebrationInput): Promise<{ celebration: CelebrationDto }> {
     const me = new ObjectId(userId);
     await this.access.scope(userId); // the account must still exist
+    // Stage 11: a premium template is "Coming soon" (409 template_coming_soon), whoever asks.
+    if (input.templateId !== undefined) assertSelectableTemplate(input.templateId);
     if ((await this.repo.countByOwner(me)) >= MAX_CELEBRATIONS_PER_OWNER) {
       throw errors.limitReached(`At most ${MAX_CELEBRATIONS_PER_OWNER} celebrations per account`);
     }
@@ -86,7 +88,7 @@ export class CelebrationService {
         partnerNames,
         story: blankToNull(input.story),
         status: 'draft',
-        templateId: DEFAULT_TEMPLATE_ID,
+        templateId: input.templateId ?? DEFAULT_TEMPLATE_ID,
         templateSettings: {},
         personalLinks: false,
         presence: { enabled: false, message: null },
@@ -126,6 +128,8 @@ export class CelebrationService {
     patch: PatchCelebrationInput,
   ): Promise<{ celebration: CelebrationDto }> {
     const managed = await this.access.require(userId, id);
+    // Stage 11: a premium template is "Coming soon"; nothing of this PATCH is stored.
+    if (patch.templateId !== undefined) assertSelectableTemplate(patch.templateId);
     const result = await this.applyAtVersion(managed, patch.expectedVersion, async (current) => {
       const set: Partial<CelebrationDoc> = {};
       if (patch.title !== undefined) set.title = patch.title;
