@@ -4763,7 +4763,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "null in percent mode, where target × percent would reveal the confirmed amount"
           },
           "closed": {
             "type": "boolean",
@@ -9966,7 +9967,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "null in percent mode, where target × percent would reveal the confirmed amount"
           },
           "closed": {
             "type": "boolean",

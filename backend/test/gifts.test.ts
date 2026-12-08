@@ -791,7 +791,7 @@ describe('the public gifts page (decision D6)', () => {
           title: 'Percent',
           description: null,
           imageUrl: null,
-          targetPaise: 300_000,
+          targetPaise: null, // hidden: target × percent would reveal the confirmed amount
           closed: false,
           progress: { percent: 33 }, // 33.33… rounded down
         },

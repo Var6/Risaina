@@ -314,7 +314,9 @@ export const PublicGiftGoal = z
     title: z.string(),
     description: z.string().nullable(),
     imageUrl: z.string().nullable(),
-    targetPaise: z.number().int().nullable(),
+    targetPaise: z.number().int().nullable().meta({
+      description: 'null in percent mode, where target × percent would reveal the confirmed amount',
+    }),
     closed: z.boolean().meta({ description: 'true: the couple closed it; it takes no new pledges' }),
     progress: z
       .union([

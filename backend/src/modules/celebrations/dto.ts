@@ -280,7 +280,8 @@ export function toPublicGiftGoalDto(g: GiftGoalDoc): PublicGiftGoalDto {
     title: g.title,
     description: g.description ?? null,
     imageUrl: g.imageUrl ?? null,
-    targetPaise: target,
+    // In percent mode the target stays private: target × percent would reveal the confirmed amount.
+    targetPaise: g.progressDisplay === 'percent' ? null : target,
     closed: g.status === 'closed',
     progress,
   };
