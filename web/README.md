@@ -10,7 +10,8 @@ API contracts: `docs/specs/2026-12-05-stage1-contract.md` (sites and events) and
 `docs/specs/2026-12-06-stage3-contract.md` (invitation pages, guests and personal links) and
 `docs/specs/2026-12-07-stage5-contract.md` (guests and RSVP) and
 `docs/specs/2026-12-08-stage6-contract.md` (the gift registry) and
-`docs/specs/2026-12-08-stage7-8-contract.md` (money gifts by UPI, pledges and the couple's confirmation).
+`docs/specs/2026-12-08-stage7-8-contract.md` (money gifts by UPI, pledges and the couple's confirmation) and
+`docs/specs/2026-12-09-stage9-contract.md` (the couple's overview).
 
 ## Run it locally
 
@@ -360,6 +361,30 @@ guests see confirmed progress only, never names, amounts, counts or pending tota
     and the goal's confirmed amount follow at once and are then refreshed from the API. Export CSV streams the API's
     file through `/dashboard/[id]/gifts/export.csv`.
 
+### The couple's Overview (stage 9)
+
+Contract: `docs/specs/2026-12-09-stage9-contract.md`. `/dashboard/[id]` is the couple's home for their site. It
+calls `GET /celebrations/:id/overview` (owner or partner) alongside the celebration. All the logic is in
+`lib/overview.ts` (pure, tested); the pieces are in `components/dashboard/overview/`.
+
+- **Waiting for you** (only when `money.pendingCount > 0`, even if money gifts were switched off since): "3 gifts
+  waiting for you to confirm", the reminder to check the UPI app or bank statement first, and a link to Money gifts.
+- **Totals cards**, each a link to its tab: guests (people in all, personal links opened), replies (people attending,
+  can't come, maybe, still to reply), the registry (reserved of needed, still needed, delivered) only when it's on,
+  and money gifts (confirmed by you, waiting and their total) only when they're on. Numbers use Indian grouping.
+- **Next steps**: add your events, choose a design, publish, share your link, add guests, turn on gifts, set up UPI.
+  Each ticks itself: events > 0; any saved design choice (`templateSettings` not empty); published; published and
+  guests arriving (a personal link opened, a reply, or any recent activity: the website can't see a WhatsApp
+  message); guests > 0; the registry or money gifts on; a UPI ID or QR saved (from the overview, or the celebration
+  when the overview leaves registry or money out). "Set up UPI" is optional for a couple who turned on only the
+  registry. When every step is done the list folds into one line.
+- **Recent activity**: the newest 10 replies, reservations and money gifts with an emoji per kind (named for screen
+  readers) and "5 minutes ago" once the page is in the browser. The API returns it to the couple only.
+- The share link and publishing ("Your site"), events, settings, the partner card and Delete stay where they were.
+  On a phone "Your site" still comes first.
+- **Fallback**: if the overview call fails for any reason (an older server answers 404, a sleeping one doesn't
+  answer, the answer can't be read), the page is the Overview from before, without the new sections.
+
 ## Tests and manual checks
 
 `npm test` covers the session logic (shared refreshes, the single retry, never rotating while rendering,
@@ -384,7 +409,9 @@ decimals, refusing a bad UPI ID), amount parsing and its ₹1–₹10,00,000 lim
 route handler's schema, idempotency key reuse on the single retry, status labels, that progress never carries pending
 amounts or names from the API answer to the page, error mapping, token storage and template rendering
 (`tests/gifts.test.ts`), and the UPI ID check, the goal form, decisions, totals, the QR upload's headers and URL
-check, the image-shrinking plan and the Money gifts tab's errors (`tests/gifts-dashboard.test.ts`).
+check, the image-shrinking plan and the Money gifts tab's errors (`tests/gifts-dashboard.test.ts`). Stage 9 adds
+reading the overview and the fallback when it is unavailable, every combination of the checklist, the totals cards
+(₹ and people counts with Indian grouping) and the recent-activity labels (`tests/overview.test.ts`).
 
 Before a release, check by hand against a local API (about 10 minutes):
 
@@ -495,3 +522,18 @@ Money gifts (stages 7–8, about 20 minutes, two browsers and an Android phone w
     /{slug}/gifts. Turn money gifts off → /{slug}/gifts is a 404 and the site's link is gone.
 41. Check the gifts page and the Money gifts tab at 360 px wide: no sideways scrolling; with a screen reader, each step
     is announced from its heading.
+
+The couple's Overview (stage 9, about 10 minutes, with a local API that has the overview route):
+
+42. A new celebration → Overview: guests 0, replies 0, no registry or money cards; Next steps "0 of 7 done", each
+    step's link goes to the right place (Publish and Share scroll to "Your site", not under the header).
+43. Add an event, save a colour on Design, publish, add a guest and make their link, open it in a private window:
+    the steps tick themselves after a reload. Turn on the registry only: its card appears and "Set up UPI" says
+    "(optional)". Once every step is done the list folds into "Every step is done".
+44. Record a money gift as a guest → "Waiting for you: 1 gift waiting for you to confirm" with the UPI reminder;
+    the money card shows it waiting; Recent activity shows it with "just now". Confirm it on Money gifts → back on
+    the Overview the waiting box is gone and the confirmed amount moved.
+45. Stop the API's overview route (or point the website at an older API) → the Overview still loads exactly as
+    before: events, settings, the share link, publishing and the partner card.
+46. Check the Overview at 360 px and at desktop width, in light and dark: no sideways scrolling; with a screen reader
+    the steps say "Done" or "To do" and the activity icons are named.
