@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { Countdown } from '@/components/public/Countdown';
-import { RegistryLink } from '@/components/public/registry/RegistryLink';
+import { MoneyGiftsSection } from '@/components/public/gifts/MoneyGiftsSection';
+import { GiftsLink, RegistryLink } from '@/components/public/registry/RegistryLink';
 import { RegistrySection } from '@/components/public/registry/RegistrySection';
 import { RsvpSection } from '@/components/public/rsvp/RsvpSection';
 import { ShareBar } from '@/components/public/ShareBar';
@@ -23,10 +24,11 @@ export function ClassicTemplate({ view, embedded = false }: TemplateProps) {
   const palette = CLASSIC_PALETTES[settings.accent];
   const compact = view.mode === 'event';
   const registryPage = view.mode === 'registry';
-  const showCountdown = settings.showCountdown && view.countdown !== null && !registryPage;
+  const giftsPage = view.mode === 'gifts';
+  const showCountdown = settings.showCountdown && view.countdown !== null && !registryPage && !giftsPage;
   const Main = embedded ? 'div' : 'main';
 
-  if (registryPage) {
+  if (registryPage || giftsPage) {
     return (
       <div
         className={`${styles.page} ${embedded ? styles.embedded : ''}`}
@@ -43,9 +45,14 @@ export function ClassicTemplate({ view, embedded = false }: TemplateProps) {
           </p>
         </header>
         <Main className={`${styles.main} ${styles.mainWide}`} id={embedded ? undefined : 'main'}>
-          {view.registry ? (
+          {registryPage && view.registry ? (
             <div className={styles.registrySlot}>
               <RegistrySection registry={view.registry} />
+            </div>
+          ) : null}
+          {giftsPage && view.money ? (
+            <div className={styles.registrySlot}>
+              <MoneyGiftsSection gifts={view.money} />
             </div>
           ) : null}
           <p className={`${styles.center} ${styles.noPrint}`}>
@@ -140,6 +147,22 @@ export function ClassicTemplate({ view, embedded = false }: TemplateProps) {
               </RegistryLink>
             </p>
             {view.registry.preview ? <p className={styles.muted}>Guests can open it once your site is published.</p> : null}
+          </section>
+        ) : null}
+
+        {view.money && !compact ? (
+          <section className={styles.registryCta} aria-labelledby="gifts-cta">
+            <h2 id="gifts-cta">Send a gift</h2>
+            <p>
+              Your blessings mean the most. If you’d like to send money too, it goes straight to {view.coupleLine || 'the couple'}’s
+              UPI.
+            </p>
+            <p className={styles.center}>
+              <GiftsLink gifts={view.money} className="btn btn-primary">
+                Send a gift
+              </GiftsLink>
+            </p>
+            {view.money.preview ? <p className={styles.muted}>Guests can open it once your site is published.</p> : null}
           </section>
         ) : null}
 

@@ -17,6 +17,17 @@ export interface Gifts {
   physical: boolean;
 }
 
+/**
+ * The couple's UPI settings (stages 7–8). `qrUrl` is a signed, short-lived link to their uploaded QR picture,
+ * when the API sends one to the owner.
+ */
+export interface UpiSettings {
+  upiId: string | null;
+  payeeName: string | null;
+  qrMediaId: string | null;
+  qrUrl?: string | null;
+}
+
 export interface Celebration {
   id: string;
   ownerUserId: string;
@@ -31,6 +42,8 @@ export interface Celebration {
   personalLinks: boolean;
   presence: Presence;
   gifts: Gifts;
+  /** Stages 7–8; missing on older API answers. */
+  upi?: UpiSettings | null;
   timeZone: string;
   publishedAt: string | null;
   version: number;
@@ -378,4 +391,114 @@ export interface RegistrySummary {
   totalDelivered: number;
   /** Gifts with nothing left to reserve. */
   fullyReserved?: number;
+}
+
+// --- stages 7–8: money gifts by UPI (docs/specs/2026-12-08-stage7-8-contract.md) ---------------------
+
+export type GoalStatus = 'active' | 'closed' | 'hidden';
+export type ProgressDisplay = 'amount' | 'percent' | 'none';
+export type PledgeStatus = 'pending' | 'received' | 'rejected' | 'withdrawn';
+
+/**
+ * What guests may see of a goal's progress, as the API decides from its progressDisplay: confirmed money only
+ * (never pending), a whole percent, or nothing (D6).
+ */
+export type GoalProgress =
+  | { kind: 'amount'; confirmedPaise: number; targetPaise: number | null }
+  | { kind: 'percent'; percent: number }
+  | null;
+
+/** A goal as guests see it (GET /public/c/:slug/gifts). */
+export interface PublicGoal {
+  id: string;
+  title: string;
+  description: string | null;
+  imageUrl: string | null;
+  targetPaise: number | null;
+  progress: GoalProgress;
+  closed: boolean;
+}
+
+/** Where guests send money: the couple's own UPI. */
+export interface PublicUpi {
+  upiId: string | null;
+  payeeName: string | null;
+  qrUrl: string | null;
+}
+
+export interface PublicGifts {
+  upi: PublicUpi | null;
+  goals: PublicGoal[];
+}
+
+/** A guest's own pledge (a record only: Risaina never sees the money). */
+export interface PublicPledge {
+  id: string;
+  goalTitle: string | null;
+  amountPaise: number;
+  status: PledgeStatus;
+  createdAt: string | null;
+}
+
+/** POST /public/gifts/pledge. The tokens are null on a repeat with the same idempotency key. */
+export interface PledgeResult {
+  pledge: PublicPledge;
+  manageToken: string | null;
+  responseToken?: string | null;
+}
+
+/** A goal as the couple sees it. */
+export interface GiftGoal {
+  id: string;
+  celebrationId: string;
+  title: string;
+  description: string | null;
+  imageUrl: string | null;
+  targetPaise: number | null;
+  /** The sum of pledges the couple marked received. */
+  confirmedPaise: number;
+  status: GoalStatus;
+  progressDisplay: ProgressDisplay;
+  order: number;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A pledge as the couple sees it. */
+export interface Pledge {
+  id: string;
+  celebrationId: string;
+  goalId: string | null;
+  guestId: string | null;
+  amountPaise: number;
+  message: string | null;
+  guestReference: string | null;
+  method: string;
+  status: PledgeStatus;
+  via: 'personal' | 'public';
+  decidedAt?: string | null;
+  version?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PledgeListItem {
+  pledge: Pledge;
+  goal: { id: string; title: string } | null;
+  guest: { id: string; name: string; phone: string | null; email: string | null; household: string | null } | null;
+}
+
+export interface PledgePage {
+  items: PledgeListItem[];
+  nextCursor: string | null;
+}
+
+/** GET /celebrations/:id/gifts/summary (owner only). */
+export interface GiftSummary {
+  confirmedPaise: number;
+  pendingCount: number;
+  pendingPaise: number;
+  receivedCount: number;
+  rejectedCount: number;
 }

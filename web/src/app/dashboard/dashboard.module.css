@@ -314,11 +314,12 @@
   border-bottom: 1px solid var(--border);
   margin-top: 16px;
   overflow-x: auto;
-  /* Five tabs are wider than a phone: scroll inside the bar instead of widening the page. */
+  /* Six tabs are wider than a phone: scroll inside the bar instead of widening the page. */
   contain: inline-size;
 }
 .tab {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   min-height: var(--tap);
   padding: 0 16px;
@@ -613,4 +614,48 @@
   .preview {
     grid-template-columns: 1fr;
   }
+}
+
+/* Money gifts (stages 7–8) */
+.fileButton {
+  cursor: pointer;
+}
+.fileButton:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.amountBig {
+  font: 600 1.25rem/1.2 var(--sans);
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+.pledgeHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.statusPending {
+  color: var(--warning);
+  font-weight: 600;
+}
+.statusReceived {
+  color: var(--success);
+  font-weight: 600;
+}
+.statusMuted {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.confirmBox {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  border: 1px solid var(--border-strong);
+}
+.confirmBox p {
+  margin: 0;
 }

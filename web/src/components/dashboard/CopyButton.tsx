@@ -2,7 +2,16 @@
 
 import { useState } from 'react';
 
-export function CopyButton({ text, label = 'Copy link' }: { text: string; label?: string }) {
+export function CopyButton({
+  text,
+  label = 'Copy link',
+  copiedText = 'Link copied',
+}: {
+  text: string;
+  label?: string;
+  /** What screen readers hear after copying. */
+  copiedText?: string;
+}) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   async function copy() {
@@ -21,7 +30,7 @@ export function CopyButton({ text, label = 'Copy link' }: { text: string; label?
         {state === 'copied' ? 'Copied ✓' : label}
       </button>
       <span className="visually-hidden" aria-live="polite">
-        {state === 'copied' ? 'Link copied' : state === 'failed' ? 'Couldn’t copy. Select the link and copy it.' : ''}
+        {state === 'copied' ? copiedText : state === 'failed' ? 'Couldn’t copy. Select it and copy it yourself.' : ''}
       </span>
     </>
   );

@@ -172,23 +172,19 @@ export function SettingsForm({ celebration, host, zones }: { celebration: Celebr
           ) : null}
         </fieldset>
 
-        <fieldset className="fieldset">
-          <legend>Gifts</legend>
-          <p className="hint">
-            Money gifts are saved now and coming soon in this dashboard; nothing shows to guests until then.
+        <div className="fieldset">
+          <p className="label" style={{ margin: 0 }}>
+            Gifts
           </p>
-          <label className="check">
-            <input type="checkbox" checked={draft.giftsMoney} onChange={(e) => set('giftsMoney', e.target.checked)} />
-            <span className="check-text">
-              <strong>Money gifts</strong>
-              <span className="hint">Guests pay you directly by UPI. Risaina never handles money.</span>
-            </span>
-          </label>
           <p className="hint">
             <strong>Gift registry:</strong> {base.gifts.physical ? 'on' : 'off'}. Turn it on or off, and add your gifts, in the{' '}
             <Link href={`/dashboard/${base.id}/registry`}>Registry</Link> tab.
           </p>
-        </fieldset>
+          <p className="hint">
+            <strong>Money gifts:</strong> {base.gifts.money ? 'on' : 'off'}. Add your UPI details and turn them on or off in the{' '}
+            <Link href={`/dashboard/${base.id}/gifts`}>Money gifts</Link> tab.
+          </p>
+        </div>
 
         {error && error.code !== 'slug_taken' && error.code !== 'slug_locked' ? (
           <div className={`alert ${error.code === 'version_conflict' ? 'alert-warning' : 'alert-error'}`} role="alert">

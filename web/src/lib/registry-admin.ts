@@ -141,8 +141,8 @@ export function belowReservedText(reserved: number): string {
 
 // --- the list ---------------------------------------------------------------------------------------
 
-/** The items in the couple's order. */
-export function sortItems(items: RegistryItem[]): RegistryItem[] {
+/** The items in the couple's order (also the money goals of stages 7–8). */
+export function sortItems<T extends { order: number; createdAt: string; id: string }>(items: T[]): T[] {
   return [...items].sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
 }
 
@@ -157,9 +157,9 @@ export function moveId(ids: string[], id: string, direction: -1 | 1): string[] |
 }
 
 /** Applies a new order to the items (their `order` follows their place). */
-export function applyOrder(items: RegistryItem[], ids: string[]): RegistryItem[] {
+export function applyOrder<T extends { id: string; order: number }>(items: T[], ids: string[]): T[] {
   const byId = new Map(items.map((i) => [i.id, i]));
-  const ordered = ids.map((id) => byId.get(id)).filter((i): i is RegistryItem => !!i);
+  const ordered = ids.map((id) => byId.get(id)).filter((i): i is T => !!i);
   const rest = items.filter((i) => !ids.includes(i.id));
   return [...ordered, ...rest].map((item, order) => ({ ...item, order }));
 }

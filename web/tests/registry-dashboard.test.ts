@@ -233,7 +233,7 @@ describe('Registry tab errors', () => {
 });
 
 describe('Settings no longer edits the registry switch', () => {
-  it('sends only the money gift switch, so the Registry tab’s choice is never overwritten', () => {
+  it('never sends gifts from Settings, so neither the Registry nor the Money gifts tab’s choice is overwritten', () => {
     const celebration = {
       id: 'c1',
       slug: 'aanya-kabir',
@@ -246,6 +246,7 @@ describe('Settings no longer edits the registry switch', () => {
     } as unknown as Celebration;
     const base = valuesOf(celebration);
     expect('giftsPhysical' in base).toBe(false);
-    expect(patchFrom({ ...base, giftsMoney: true }, base)).toEqual({ gifts: { money: true } });
+    expect('giftsMoney' in base).toBe(false);
+    expect(patchFrom({ ...base, title: 'A & K' }, base)).toEqual({ title: 'A & K' });
   });
 });

@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { giftsApi, PLEDGE_PAGE_SIZE } from '../gifts-admin';
 import { GUEST_PAGE_SIZE } from '../guests';
 import { type DirectoryGuest, normalizeStats, RSVP_PAGE_SIZE, toDirectoryGuest } from '../rsvp-admin';
 import type {
@@ -87,6 +88,30 @@ export const getRegistryItems = cache((id: string): Promise<ApiResult<{ items: R
 export const getRegistrySummary = cache((id: string): Promise<ApiResult<unknown>> => {
   if (!OBJECT_ID.test(id)) return notFound();
   return apiFetch<unknown>(`/celebrations/${id}/registry/summary`);
+});
+
+/** Money gift goals, in the couple's order, closed and hidden ones included (stages 7–8). */
+export const getGiftGoals = cache((id: string): Promise<ApiResult<unknown>> => {
+  if (!OBJECT_ID.test(id)) return notFound();
+  return apiFetch<unknown>(giftsApi.goals(id));
+});
+
+/** Money gift totals: confirmed, waiting (stages 7–8). */
+export const getGiftSummary = cache((id: string): Promise<ApiResult<unknown>> => {
+  if (!OBJECT_ID.test(id)) return notFound();
+  return apiFetch<unknown>(giftsApi.summary(id));
+});
+
+/** The uploaded UPI QR's signed preview link (stages 7–8): `{qr: {mediaId, url, expiresAt} | null}`. */
+export const getUpiQr = cache((id: string): Promise<ApiResult<unknown>> => {
+  if (!OBJECT_ID.test(id)) return notFound();
+  return apiFetch<unknown>(giftsApi.qr(id));
+});
+
+/** The first page of pledges, newest first (stages 7–8). */
+export const getPledgesFirstPage = cache((id: string): Promise<ApiResult<unknown>> => {
+  if (!OBJECT_ID.test(id)) return notFound();
+  return apiFetch<unknown>(`${giftsApi.pledges(id)}?limit=${PLEDGE_PAGE_SIZE}`);
 });
 
 /** The open partner invite, without its code (the API shows a code only once, when it is made). */
