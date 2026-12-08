@@ -16,10 +16,11 @@ import type { InvitationView } from '@/lib/invitation';
 import { withDesign } from '@/lib/preview';
 import type { Celebration } from '@/lib/types';
 import { Invitation } from '@/templates';
-import { getManifest, resolveSettings, selectableTemplates } from '@/templates/registry';
+import { comingSoonTemplates, getManifest, resolveSettings, selectableTemplates } from '@/templates/registry';
 import type { DesignControl } from '@/templates/types';
 import { SLOW_TEXT, usePendingAction } from '../usePendingAction';
 import styles from './design.module.css';
+import { TemplatePicker } from './TemplatePicker';
 import dash from '@/app/dashboard/dashboard.module.css';
 
 /**
@@ -49,6 +50,7 @@ export function DesignForm({ celebration, view }: { celebration: Celebration; vi
   const shown = shownSettings(draft);
   const manifest = getManifest(draft.templateId);
   const templates = selectableTemplates();
+  const comingSoon = comingSoonTemplates();
   const previewView = useMemo(
     () => withDesign(view, draft.templateId, draft.settings, resolveSettings),
     [view, draft.templateId, draft.settings],
@@ -84,6 +86,8 @@ export function DesignForm({ celebration, view }: { celebration: Celebration; vi
         setDraft(rebaseDesign(draft, baseValues, designOf(latest)));
         setBase(latest);
       }
+      // Stage 11: an old tab sent a "Coming soon" design; the site keeps the one it has.
+      if (res.code === 'template_coming_soon') setDraft(setTemplate(draft, baseValues.templateId));
       setError({ code: res.code, message: res.message });
     });
   }
@@ -105,27 +109,13 @@ export function DesignForm({ celebration, view }: { celebration: Celebration; vi
         </p>
 
         <form className="form" onSubmit={onSubmit} noValidate aria-busy={pending}>
-          <fieldset className="fieldset">
-            <legend>Template</legend>
-            <div className={styles.templates}>
-              {templates.map((t) => (
-                <label key={t.id} className={styles.templateCard}>
-                  <input
-                    type="radio"
-                    name={`${id}-template`}
-                    value={t.id}
-                    checked={draft.templateId === t.id}
-                    onChange={() => change(setTemplate(draft, t.id))}
-                  />
-                  <span>
-                    <strong>{t.name}</strong>
-                    <span className="hint">{t.description}</span>
-                    {t.tier === 'free' ? <span className={styles.badge}>Free</span> : null}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <TemplatePicker
+            name={`${id}-template`}
+            value={draft.templateId}
+            selectable={templates}
+            comingSoon={comingSoon}
+            onPick={(templateId) => change(setTemplate(draft, templateId))}
+          />
 
           {manifest.controls.map((control) => (
             <Control

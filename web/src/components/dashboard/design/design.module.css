@@ -52,6 +52,77 @@
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+/* Premium designs (stage 11): locked "Coming soon" cards with a Preview link. Never selectable. */
+.locked {
+  display: grid;
+  align-content: start;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-2);
+}
+.locked label {
+  position: relative;
+  cursor: not-allowed;
+}
+.locked label > span {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px 10px;
+}
+.locked input {
+  cursor: not-allowed;
+}
+.locked strong {
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lock {
+  flex: none;
+  color: var(--text-muted);
+}
+.previewLink {
+  position: relative;
+  z-index: 1;
+  justify-self: start;
+  margin: 0 16px 14px;
+}
+.soon {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+}
+/* A tiny card in the template's colours: a heading line, a shorter line and a dot. */
+.thumb {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  height: 56px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: var(--thumb-bg);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 8%);
+}
+.thumb > span:nth-child(1) {
+  width: 46%;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--thumb-ink);
+}
+.thumb > span:nth-child(2) {
+  width: 28%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--thumb-ink);
+  opacity: 0.6;
+}
+.thumb > span:nth-child(3) {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--thumb-accent);
+}
 .badge {
   justify-self: start;
   font-size: 0.78rem;
