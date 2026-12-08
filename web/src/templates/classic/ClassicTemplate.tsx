@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { Countdown } from '@/components/public/Countdown';
+import { RsvpSection } from '@/components/public/rsvp/RsvpSection';
 import { ShareBar } from '@/components/public/ShareBar';
 import type { InvitationEventView } from '@/lib/invitation';
 import { resolveSettings } from '../registry';
@@ -46,10 +47,10 @@ export function ClassicTemplate({ view, embedded = false }: TemplateProps) {
       </header>
 
       <Main className={styles.main} id={embedded ? undefined : 'main'}>
-        {view.guest ? (
+        {view.guest && (view.guest.partyNote || view.guest.rsvpNote) ? (
           <section className={styles.guestNote} aria-label="Your invitation">
             {view.guest.partyNote ? <p className={styles.party}>{view.guest.partyNote}</p> : null}
-            <p className={styles.muted}>{view.guest.rsvpNote}</p>
+            {view.guest.rsvpNote ? <p className={styles.muted}>{view.guest.rsvpNote}</p> : null}
           </section>
         ) : null}
 
@@ -80,6 +81,12 @@ export function ClassicTemplate({ view, embedded = false }: TemplateProps) {
         ) : (
           <p className={styles.story}>The details are on their way. Please check back soon.</p>
         )}
+
+        {view.rsvp ? (
+          <div className={styles.rsvpSlot} id="rsvp">
+            <RsvpSection rsvp={view.rsvp} />
+          </div>
+        ) : null}
 
         {view.presenceMessage && !compact ? (
           <section className={styles.presence} aria-labelledby="presence">

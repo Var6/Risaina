@@ -49,7 +49,8 @@ export default async function PersonalInvitationPage({ params }: Props) {
       />
     );
   }
-  const view = buildInvitationView({ ...result.data, siteUrl: siteUrl(), mode: 'personal' });
+  // The RSVP form gets the token to send with the reply (this page is never cached; the form never stores it).
+  const view = buildInvitationView({ ...result.data, siteUrl: siteUrl(), mode: 'personal', token });
   return <Invitation view={view} />;
 }
 

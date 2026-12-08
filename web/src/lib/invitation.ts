@@ -2,8 +2,9 @@ import { resolveSettings } from '@/templates/registry';
 import { buildIcs, type CalendarEvent, googleCalendarUrl } from './calendar';
 import { kindEmoji } from './events';
 import { coupleNames, invitationShareText } from './share';
-import { formatHHmm, formatLongDate, formatTimeRange, timeZoneLabel } from './time';
-import type { PersonalInvitation, PublicCelebration, PublicEvent } from './types';
+import { RSVP_LIMITS, type RsvpEventInfo } from './rsvp';
+import { formatHHmm, formatLongDate, formatTime, formatTimeRange, timeZoneLabel } from './time';
+import type { PersonalInvitation, PublicCelebration, PublicEvent, PublicRsvpResponse } from './types';
 
 /**
  * Everything an invitation template needs, already formatted. Templates are pure rendering components that
@@ -56,8 +57,36 @@ export interface InvitationGuestView {
   greeting: string;
   /** "This invitation is for up to 4 guests." when more than one. */
   partyNote: string | null;
-  /** RSVP is stage 5: a clear note that it is coming. */
-  rsvpNote: string;
+  /** When no event takes replies online: a plain note to tell the couple directly. Null when the form is there. */
+  rsvpNote: string | null;
+}
+
+/**
+ * The RSVP form's data (stage 5). Templates place it (templates/<id>/ renders `<RsvpSection rsvp={view.rsvp} />`
+ * where it fits the design); the form follows the template's colours through CSS variables.
+ */
+export interface InvitationRsvpView {
+  /** 'public': anyone with the site or event link. 'personal': a guest's own link, prefilled. */
+  kind: 'public' | 'personal';
+  slug: string;
+  coupleLine: string;
+  /** Events in this view that take replies (rsvpOpen), in page order. Deadlines are checked in the browser. */
+  events: RsvpEventInfo[];
+  /** Which gift answers to offer. */
+  gifts: { physical: boolean; money: boolean };
+  /** Most people one answer can count: 10 on public links, the guest's partySizeMax on a personal one. */
+  maxPartySize: number;
+  /** Personal: who the link is for. */
+  guestName: string | null;
+  /** Personal: the answers they gave before. */
+  existing: PublicRsvpResponse[];
+  /**
+   * Personal: the link's token, which the form sends with the reply. Only on the never-cached personal page; the
+   * form never stores or logs it.
+   */
+  token: string | null;
+  /** The owner's preview: the form shows but can't send. */
+  preview: boolean;
 }
 
 export interface InvitationView {
@@ -87,6 +116,8 @@ export interface InvitationView {
   /** Null on the personal page: a personal link is not for passing on. */
   share: InvitationShare | null;
   guest: InvitationGuestView | null;
+  /** The RSVP form, or null when none of these events takes replies online. */
+  rsvp: InvitationRsvpView | null;
   homePath: string;
 }
 
@@ -140,15 +171,59 @@ export function calendarEventFor(celebration: PublicCelebration, event: PublicEv
 
 /**
  * "Dear Rohan", or "Dear The Sharma family" when the invitation is for a household of more than one.
- * RSVP itself arrives in stage 5; until then the page says so plainly.
+ * When none of their events takes replies online, the page asks them to tell the couple directly.
  */
-export function guestView(guest: PersonalInvitation['guest'], couple: string): InvitationGuestView {
+export function guestView(guest: PersonalInvitation['guest'], couple: string, hasRsvp = false): InvitationGuestView {
   const household = guest.household?.trim();
   const addressee = household && guest.partySizeMax > 1 ? household : guest.name.trim() || household || '';
   return {
     greeting: addressee ? `Dear ${addressee}` : 'Dear guest',
     partyNote: guest.partySizeMax > 1 ? `This invitation is for up to ${guest.partySizeMax} guests.` : null,
-    rsvpNote: `Replying online (RSVP) is coming soon. Until then, please let ${couple || 'the couple'} know if you can make it.`,
+    rsvpNote: hasRsvp ? null : `Please let ${couple || 'the couple'} know if you can make it.`,
+  };
+}
+
+/** "Friday, 5 February 2027, 11:59 pm" in the celebration's zone. */
+export function deadlineLabel(iso: string | null, timeZone: string): string | null {
+  if (!iso || Number.isNaN(Date.parse(iso))) return null;
+  return `${formatLongDate(iso, timeZone)}, ${formatTime(iso, timeZone)}`;
+}
+
+/** The RSVP form's data, or null when no event here takes replies. */
+export function rsvpView(input: {
+  celebration: PublicCelebration;
+  events: PublicEvent[];
+  mode: InvitationMode;
+  guest?: PersonalInvitation['guest'];
+  responses?: PublicRsvpResponse[];
+  token?: string | null;
+  preview: boolean;
+}): InvitationRsvpView | null {
+  const tz = input.celebration.timeZone;
+  const events: RsvpEventInfo[] = input.events
+    .filter((e) => e.rsvpOpen)
+    .map((e) => ({
+      slug: e.slug,
+      title: e.title,
+      dateLabel: formatLongDate(e.startsAt, tz),
+      deadline: e.rsvpDeadline,
+      deadlineLabel: deadlineLabel(e.rsvpDeadline, tz),
+    }));
+  if (events.length === 0) return null;
+  const personal = input.mode === 'personal' && !!input.guest;
+  return {
+    kind: personal ? 'personal' : 'public',
+    slug: input.celebration.slug,
+    coupleLine: coupleNames(input.celebration.partnerNames),
+    events,
+    gifts: { physical: !!input.celebration.gifts?.physical, money: !!input.celebration.gifts?.money },
+    maxPartySize: personal
+      ? Math.max(1, Math.min(input.guest!.partySizeMax, RSVP_LIMITS.partySize))
+      : RSVP_LIMITS.publicPartySize,
+    guestName: personal ? input.guest!.name : null,
+    existing: personal ? (input.responses ?? []) : [],
+    token: personal && !input.preview ? (input.token ?? null) : null,
+    preview: input.preview,
   };
 }
 
@@ -159,6 +234,9 @@ export interface BuildInput {
   siteUrl: string;
   mode: InvitationMode;
   guest?: PersonalInvitation['guest'];
+  /** Personal page: the guest's earlier answers and the link's token (for the RSVP form). */
+  responses?: PublicRsvpResponse[];
+  token?: string | null;
   /**
    * The owner's preview (works for drafts): no links to the public event pages, and "Add to calendar" is a
    * file made right here instead of the public .ics route.
@@ -166,7 +244,16 @@ export interface BuildInput {
   preview?: boolean;
 }
 
-export function buildInvitationView({ celebration, events, siteUrl, mode, guest, preview = false }: BuildInput): InvitationView {
+export function buildInvitationView({
+  celebration,
+  events,
+  siteUrl,
+  mode,
+  guest,
+  responses,
+  token,
+  preview = false,
+}: BuildInput): InvitationView {
   const site = siteUrl.replace(/\/+$/, '');
   const tz = celebration.timeZone;
   const couple = coupleNames(celebration.partnerNames);
@@ -229,6 +316,8 @@ export function buildInvitationView({ celebration, events, siteUrl, mode, guest,
     };
   }
 
+  const rsvp = rsvpView({ celebration, events, mode, guest, responses, token, preview });
+
   return {
     mode,
     templateId: celebration.templateId,
@@ -246,7 +335,8 @@ export function buildInvitationView({ celebration, events, siteUrl, mode, guest,
     presenceMessage: celebration.presence.enabled ? celebration.presence.message?.trim() || DEFAULT_PRESENCE : null,
     countdown,
     share,
-    guest: mode === 'personal' && guest ? guestView(guest, couple) : null,
+    guest: mode === 'personal' && guest ? guestView(guest, couple, rsvp !== null) : null,
+    rsvp,
     homePath: `/${celebration.slug}`,
   };
 }
