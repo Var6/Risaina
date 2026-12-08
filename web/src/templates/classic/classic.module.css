@@ -1,0 +1,346 @@
+/* The classic (placeholder) invitation template. Colours come from palettes.ts as CSS variables on .page;
+   the type is the site's self-hosted Fraunces (serif) and Inter (sans). Light like a printed card. */
+.page {
+  --display: var(--serif);
+  --display-style: italic;
+  --display-weight: 500;
+  --display-tracking: -0.01em;
+
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  color-scheme: light;
+  color: var(--text);
+  background:
+    radial-gradient(90% 55% at 50% 0%, color-mix(in srgb, var(--glow) 75%, transparent) 0%, transparent 72%),
+    var(--bg);
+  min-width: 0;
+}
+.page[data-heading='sans'] {
+  --display: var(--sans);
+  --display-style: normal;
+  --display-weight: 600;
+  --display-tracking: -0.025em;
+}
+.page :focus-visible {
+  outline-color: var(--primary);
+}
+.page a {
+  color: var(--primary);
+}
+
+/* Hero */
+.hero {
+  text-align: center;
+  padding: clamp(56px, 12vw, 112px) 16px clamp(32px, 6vw, 56px);
+  animation: rise 700ms ease-out both;
+}
+.heroCompact {
+  padding-top: clamp(32px, 7vw, 64px);
+}
+.over {
+  font: 600 0.78rem/1 var(--sans);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 18px;
+}
+.over a {
+  color: inherit;
+  display: inline-flex;
+  min-height: var(--tap);
+  align-items: center;
+}
+.names {
+  font-family: var(--display);
+  font-style: var(--display-style);
+  font-weight: var(--display-weight);
+  font-size: clamp(2.5rem, 10vw, 5rem);
+  line-height: 1.04;
+  letter-spacing: var(--display-tracking);
+  color: var(--primary);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.amp {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--accent);
+}
+.title {
+  margin: 14px 0 0;
+  font: 400 1.15rem/1.4 var(--serif);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.guestLead {
+  margin: -6px 0 10px;
+  color: var(--text-muted);
+  font: 400 1.1rem/1.4 var(--serif);
+}
+.countdownSlot {
+  /* The shared countdown line uses --serif for its number: follow the heading style. */
+  --serif: var(--display);
+}
+
+/* Body */
+.main {
+  width: min(760px, 100% - 32px);
+  margin-inline: auto;
+  padding-bottom: 64px;
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.story {
+  text-align: center;
+  font: 400 1.15rem/1.7 var(--serif);
+  white-space: pre-line;
+  margin: 0 auto 8px;
+  max-width: 34em;
+  overflow-wrap: anywhere;
+}
+.divider {
+  border: 0;
+  height: 1px;
+  width: 120px;
+  margin: 8px auto;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+.events {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 20px;
+}
+.event {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: clamp(20px, 5vw, 36px);
+  text-align: center;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 10px 28px -16px rgb(0 0 0 / 18%);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.eventEmoji {
+  font-size: 2.2rem;
+  display: block;
+  margin-bottom: 8px;
+}
+.eventTitle {
+  font-family: var(--display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  font-size: clamp(1.6rem, 5vw, 2.1rem);
+  line-height: 1.15;
+  color: var(--text);
+  margin: 0 0 10px;
+}
+.eventTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+.eventTitle a:hover {
+  text-decoration: underline;
+}
+.when {
+  color: var(--accent);
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+.venue p {
+  margin: 0;
+}
+.venueName {
+  font: 500 1.1rem var(--serif);
+}
+.venueAddress {
+  color: var(--text-muted);
+  white-space: pre-line;
+}
+.eventLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--primary);
+  background: var(--surface);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: background-color 150ms ease;
+}
+.pill:hover {
+  background: var(--surface-2);
+}
+.description {
+  margin: 18px auto 0;
+  max-width: 34em;
+  white-space: pre-line;
+}
+.schedule {
+  margin: 24px auto 0;
+  max-width: 420px;
+  text-align: left;
+}
+.scheduleTitle {
+  font: 600 0.78rem/1 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-align: center;
+  margin: 0 0 12px;
+}
+.schedule ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.schedule li {
+  display: grid;
+  grid-template-columns: minmax(72px, auto) 1fr;
+  gap: 12px;
+}
+.scheduleTime {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.scheduleNote {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+.dress {
+  margin: 20px 0 0;
+}
+.dress span {
+  display: block;
+  font: 600 0.78rem/1.6 var(--sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.guestNote,
+.presence {
+  text-align: center;
+  background: var(--surface-2);
+  border-radius: 24px;
+  padding: 20px 24px;
+}
+.guestNote p,
+.presence p {
+  margin: 0;
+}
+.guestNote p + p {
+  margin-top: 8px;
+}
+.party {
+  font: 500 1.15rem/1.4 var(--serif);
+}
+.muted {
+  color: var(--text-muted);
+}
+.presence {
+  padding: 28px 24px;
+}
+.presence h2 {
+  font-family: var(--display);
+  font-weight: var(--display-weight);
+  font-size: 1.5rem;
+  color: var(--text);
+}
+.presence p {
+  color: var(--text-muted);
+  white-space: pre-line;
+}
+.center {
+  text-align: center;
+  margin: 0;
+}
+.tz {
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin: 8px 0 0;
+}
+.footer {
+  text-align: center;
+  padding: 24px 16px 32px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+.footer p {
+  margin: 0;
+}
+
+/* In the dashboard's live preview: no entrance animation, nothing fills the window. */
+.embedded {
+  flex: none;
+}
+.embedded .hero {
+  animation: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero {
+    animation: none;
+  }
+  .pill {
+    transition: none;
+  }
+}
+
+@media print {
+  .page {
+    background: #fff;
+    color: #000;
+  }
+  .hero {
+    animation: none;
+    padding: 24px 0 16px;
+  }
+  .main {
+    width: 100%;
+    padding-bottom: 0;
+  }
+  .event {
+    box-shadow: none;
+    border-color: #999;
+    break-inside: avoid;
+  }
+  .shareSlot,
+  .eventLinks,
+  .countdownSlot,
+  .noPrint {
+    display: none !important;
+  }
+  .footer {
+    border-top-color: #999;
+  }
+}

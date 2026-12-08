@@ -9,6 +9,7 @@ import { OBJECT_ID } from '@/lib/server/data';
 import { isValidSlug, SLUG_PROBLEM_TEXT, slugProblem } from '@/lib/slug';
 import { canonicalTimeZone } from '@/lib/time';
 import type { ApiResult, Celebration, CelebrationEvent, CreatedInvitation } from '@/lib/types';
+import { DESIGN_INVALID_TEXT, designProblem } from '@/lib/design';
 
 /**
  * Server actions for the dashboard. Next.js checks the Origin of every action request (CSRF), and each
@@ -120,6 +121,26 @@ export async function updateCelebration(id: string, input: UpdateCelebrationInpu
   }
   const res = await actionFetch<{ celebration: Celebration }>(`/celebrations/${id}`, { method: 'PATCH', body });
   if (!res.ok) return fail(res, 'celebration');
+  refresh(res.data.celebration.slug);
+  return { ok: true, data: res.data.celebration };
+}
+
+/** Dashboard → Design: the template and its settings (replaced whole), always with expectedVersion. */
+export interface UpdateDesignInput {
+  templateId: string;
+  templateSettings: Record<string, unknown>;
+  expectedVersion: number;
+}
+
+export async function updateDesign(id: string, input: UpdateDesignInput): Promise<ActionResult<Celebration>> {
+  if (!validId(id)) return badInput('That celebration doesn’t exist.');
+  if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) return badInput(DESIGN_INVALID_TEXT);
+  if (designProblem(input.templateId, input.templateSettings)) return badInput(DESIGN_INVALID_TEXT);
+  const res = await actionFetch<{ celebration: Celebration }>(`/celebrations/${id}`, {
+    method: 'PATCH',
+    body: { templateId: input.templateId, templateSettings: input.templateSettings, expectedVersion: input.expectedVersion },
+  });
+  if (!res.ok) return fail(res, 'design');
   refresh(res.data.celebration.slug);
   return { ok: true, data: res.data.celebration };
 }

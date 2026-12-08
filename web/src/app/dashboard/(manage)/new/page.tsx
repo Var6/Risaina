@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { NewCelebrationForm } from '@/components/dashboard/NewCelebrationForm';
 import { siteHost } from '@/lib/site';
 import { zoneOptions } from '@/lib/zones';
-import styles from '../dashboard.module.css';
+import styles from '@/app/dashboard/dashboard.module.css';
 
 export const metadata: Metadata = { title: 'New celebration' };
 

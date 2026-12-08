@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Brand } from '@/components/Brand';
 import { SiteFooter } from '@/components/SiteFooter';
 import { getMe } from '@/lib/server/data';
-import styles from './dashboard.module.css';
+import styles from '@/app/dashboard/dashboard.module.css';
 
 export const metadata: Metadata = {
   title: { default: 'Your celebrations', template: '%s · Risaina' },

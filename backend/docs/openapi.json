@@ -3611,6 +3611,38 @@
           "rsvpDeadline"
         ]
       },
+      "TemplateListInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "tier": {
+                  "type": "string",
+                  "description": "'free' | 'premium' (tolerate unknown values)"
+                },
+                "selectable": {
+                  "type": "boolean",
+                  "description": "Accepted as templateId on PATCH (free templates only)"
+                }
+              },
+              "required": [
+                "id",
+                "tier",
+                "selectable"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "GuestInput": {
         "type": "object",
         "properties": {
@@ -7657,6 +7689,40 @@
           "dressCode",
           "rsvpOpen",
           "rsvpDeadline"
+        ],
+        "additionalProperties": false
+      },
+      "TemplateList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "tier": {
+                  "type": "string",
+                  "description": "'free' | 'premium' (tolerate unknown values)"
+                },
+                "selectable": {
+                  "type": "boolean",
+                  "description": "Accepted as templateId on PATCH (free templates only)"
+                }
+              },
+              "required": [
+                "id",
+                "tier",
+                "selectable"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "items"
         ],
         "additionalProperties": false
       },
@@ -19371,6 +19437,42 @@
         }
       }
     },
+    "/api/v1/templates": {
+      "get": {
+        "summary": "The site templates this server knows, and which can be selected",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Premium templates are listed with selectable: false while they are \"Coming soon\"; PATCH templateId accepts only selectable ones.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/celebrations/slug-available": {
       "get": {
         "summary": "Is this site address free?",
@@ -19529,7 +19631,7 @@
         "tags": [
           "Celebrations"
         ],
-        "description": "Nested objects (partnerNames, presence, gifts) merge: fields left out keep their value. The slug can change only while not published (409 slug_locked). A stale expectedVersion: 409 version_conflict with details.celebration.",
+        "description": "Nested objects (partnerNames, presence, gifts) merge: fields left out keep their value. The slug can change only while not published (409 slug_locked). templateSettings is checked against the effective template's known keys (classic: accent, headingStyle, showCountdown, showSchedule); a wrong value is 400 validation_failed with details[].path such as /templateSettings/accent, and unknown keys are kept. A stale expectedVersion: 409 version_conflict with details.celebration.",
         "requestBody": {
           "required": true,
           "content": {

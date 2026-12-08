@@ -5,7 +5,7 @@ import { EventForm } from '@/components/dashboard/EventForm';
 import { friendlyError } from '@/lib/errors';
 import { LIMITS } from '@/lib/events';
 import { getCelebration } from '@/lib/server/data';
-import styles from '../../../dashboard.module.css';
+import styles from '@/app/dashboard/dashboard.module.css';
 
 export const metadata: Metadata = { title: 'Add an event' };
 

@@ -6,7 +6,7 @@ import { GuestsManager } from '@/components/dashboard/guests/GuestsManager';
 import { friendlyError } from '@/lib/errors';
 import { guestErrorMessage } from '@/lib/guests';
 import { getCelebration, getGuestsFirstPage } from '@/lib/server/data';
-import styles from '../../dashboard.module.css';
+import styles from '@/app/dashboard/dashboard.module.css';
 
 type Props = { params: Promise<{ id: string }> };
 

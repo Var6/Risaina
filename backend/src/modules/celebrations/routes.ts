@@ -22,8 +22,10 @@ import {
   ReorderEventsBody,
   SlugAvailableQuery,
   SlugAvailableResponse,
+  TemplateListResponse,
 } from './schemas.js';
 import { CelebrationService } from './service.js';
+import { templateList } from './templates.js';
 
 const TAG = 'Celebrations';
 
@@ -69,6 +71,23 @@ export const celebrationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx
       },
     },
     async (req) => service.list(req.user!.id),
+  );
+
+  r.get(
+    '/templates',
+    {
+      ...read,
+      schema: {
+        tags: [TAG],
+        summary: 'The site templates this server knows, and which can be selected',
+        description:
+          'Premium templates are listed with selectable: false while they are "Coming soon"; PATCH ' +
+          'templateId accepts only selectable ones.',
+        security,
+        response: { 200: TemplateListResponse, 401: ErrorEnvelope },
+      },
+    },
+    async () => templateList(),
   );
 
   r.get(
@@ -132,8 +151,10 @@ export const celebrationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx
         summary: 'Change a celebration (partial); owner or partner',
         description:
           'Nested objects (partnerNames, presence, gifts) merge: fields left out keep their value. The slug ' +
-          'can change only while not published (409 slug_locked). A stale expectedVersion: 409 ' +
-          'version_conflict with details.celebration.',
+          'can change only while not published (409 slug_locked). templateSettings is checked against ' +
+          "the effective template's known keys (classic: accent, headingStyle, showCountdown, showSchedule); " +
+          'a wrong value is 400 validation_failed with details[].path such as /templateSettings/accent, and ' +
+          'unknown keys are kept. A stale expectedVersion: 409 version_conflict with details.celebration.',
         security,
         params: CelebrationParams,
         body: PatchCelebrationBody,

@@ -1,4 +1,5 @@
-import { type CalendarEvent, googleCalendarUrl } from './calendar';
+import { resolveSettings } from '@/templates/registry';
+import { buildIcs, type CalendarEvent, googleCalendarUrl } from './calendar';
 import { kindEmoji } from './events';
 import { coupleNames, invitationShareText } from './share';
 import { formatHHmm, formatLongDate, formatTimeRange, timeZoneLabel } from './time';
@@ -38,8 +39,9 @@ export interface InvitationEventView {
   mapUrl: string | null;
   schedule: InvitationScheduleRow[];
   dressCode: string | null;
-  /** The event's public page, or null where the template shouldn't link to it (the personal page). */
+  /** The event's public page, or null where the template shouldn't link to it (the personal page, a preview). */
   path: string | null;
+  /** `icsPath` is the .ics route, or in a preview a `data:` URL (the route serves published sites only). */
   calendar: { icsPath: string; googleUrl: string };
 }
 
@@ -61,7 +63,12 @@ export interface InvitationGuestView {
 export interface InvitationView {
   mode: InvitationMode;
   templateId: string;
+  /** As stored. Templates read `settings` instead. */
   templateSettings: Record<string, unknown>;
+  /** The template's settings resolved over its defaults (templates/registry.ts resolveSettings). */
+  settings: Record<string, unknown>;
+  /** The owner's preview of the site (dashboard), not a guest's page. */
+  preview: boolean;
   slug: string;
   names: { a: string; b: string };
   /** "Aanya & Kabir" */
@@ -152,9 +159,14 @@ export interface BuildInput {
   siteUrl: string;
   mode: InvitationMode;
   guest?: PersonalInvitation['guest'];
+  /**
+   * The owner's preview (works for drafts): no links to the public event pages, and "Add to calendar" is a
+   * file made right here instead of the public .ics route.
+   */
+  preview?: boolean;
 }
 
-export function buildInvitationView({ celebration, events, siteUrl, mode, guest }: BuildInput): InvitationView {
+export function buildInvitationView({ celebration, events, siteUrl, mode, guest, preview = false }: BuildInput): InvitationView {
   const site = siteUrl.replace(/\/+$/, '');
   const tz = celebration.timeZone;
   const couple = coupleNames(celebration.partnerNames);
@@ -180,9 +192,11 @@ export function buildInvitationView({ celebration, events, siteUrl, mode, guest 
       note: row.note,
     })),
     dressCode: event.dressCode,
-    path: mode === 'personal' ? null : eventPath(celebration.slug, event.slug),
+    path: mode === 'personal' || preview ? null : eventPath(celebration.slug, event.slug),
     calendar: {
-      icsPath: icsPath(celebration.slug, event.slug),
+      icsPath: preview
+        ? `data:text/calendar;charset=utf-8,${encodeURIComponent(buildIcs(calendarEventFor(celebration, event, site)))}`
+        : icsPath(celebration.slug, event.slug),
       googleUrl: googleCalendarUrl(calendarEventFor(celebration, event, site), tz),
     },
   }));
@@ -219,6 +233,8 @@ export function buildInvitationView({ celebration, events, siteUrl, mode, guest 
     mode,
     templateId: celebration.templateId,
     templateSettings: celebration.templateSettings ?? {},
+    settings: resolveSettings(celebration.templateId, celebration.templateSettings),
+    preview,
     slug: celebration.slug,
     names: celebration.partnerNames,
     coupleLine: couple,
