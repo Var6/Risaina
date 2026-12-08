@@ -4,11 +4,16 @@ import { notFound } from 'next/navigation';
 import { CelebrationTabs } from '@/components/dashboard/CelebrationTabs';
 import { DeleteCelebration } from '@/components/dashboard/DeleteCelebration';
 import { EventsSection } from '@/components/dashboard/EventsSection';
+import { NextSteps } from '@/components/dashboard/overview/NextSteps';
+import { OverviewTotals } from '@/components/dashboard/overview/OverviewTotals';
+import { RecentActivity } from '@/components/dashboard/overview/RecentActivity';
+import { WaitingForYou } from '@/components/dashboard/overview/WaitingForYou';
 import { PartnerSection } from '@/components/dashboard/PartnerSection';
 import { SettingsForm } from '@/components/dashboard/SettingsForm';
 import { StatusCard } from '@/components/dashboard/StatusCard';
 import { friendlyError } from '@/lib/errors';
-import { getCelebration, getMe } from '@/lib/server/data';
+import { nextSteps, overviewFrom, totalsCards, waitingLine } from '@/lib/overview';
+import { getCelebration, getMe, getOverview } from '@/lib/server/data';
 import { siteHost, siteUrl } from '@/lib/site';
 import { zoneOptions } from '@/lib/zones';
 import styles from '@/app/dashboard/dashboard.module.css';
@@ -24,9 +29,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: res.ok ? res.data.celebration.title : 'Celebration' };
 }
 
+/**
+ * Dashboard → Overview: the couple's home for their site. Stage 9 adds what's waiting, the totals, the next steps
+ * and recent activity from GET …/overview; when that call fails (or an older server has no such route) the page
+ * shows exactly what it showed before: events, settings, the share link and publishing, the partner card.
+ */
 export default async function CelebrationPage({ params, searchParams }: Props) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const res = await getCelebration(id);
+  const [res, overviewRes] = await Promise.all([getCelebration(id), getOverview(id)]);
   if (!res.ok) {
     if (res.status === 404 || res.status === 400) notFound();
     return (
@@ -42,6 +52,8 @@ export default async function CelebrationPage({ params, searchParams }: Props) {
   const me = await getMe();
   const partnerName = me.ok ? (me.data.partner?.displayName ?? null) : null;
   const notice = query.saved === 'event' ? 'Event saved.' : null;
+  const overview = overviewFrom(overviewRes);
+  const waiting = overview ? waitingLine(overview.money) : null;
 
   return (
     <div className="stack">
@@ -66,8 +78,17 @@ export default async function CelebrationPage({ params, searchParams }: Props) {
         </div>
       ) : null}
 
+      {waiting ? <WaitingForYou id={celebration.id} line={waiting} /> : null}
+
       <div className={styles.overview}>
         <div className={styles.main_col}>
+          {overview ? (
+            <>
+              <OverviewTotals cards={totalsCards(overview, celebration.id)} />
+              <NextSteps steps={nextSteps(overview, celebration)} />
+              <RecentActivity items={overview.recent} />
+            </>
+          ) : null}
           <EventsSection celebration={celebration} events={events} notice={notice} />
           <SettingsForm celebration={celebration} host={siteHost()} zones={zoneOptions()} />
         </div>
