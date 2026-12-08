@@ -288,6 +288,18 @@
   margin: 0;
 }
 
+/* The shared RSVP section (components/public/rsvp) follows the palette; these give it the classic look. */
+.rsvpSlot {
+  --rsvp-heading-font: var(--display);
+  --rsvp-radius: 24px;
+  --rsvp-surface: var(--surface);
+  scroll-margin-top: 16px;
+}
+.rsvpSlot h2 {
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+}
+
 /* In the dashboard's live preview: no entrance animation, nothing fills the window. */
 .embedded {
   flex: none;
@@ -335,6 +347,7 @@
     break-inside: avoid;
   }
   .shareSlot,
+  .rsvpSlot,
   .eventLinks,
   .countdownSlot,
   .noPrint {

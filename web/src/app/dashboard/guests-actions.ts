@@ -2,10 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { IMPORT_LIMITS, importErrorMessage } from '@/lib/guest-import';
 import { type GuestAction, type GuestBody, guestErrorMessage, GUEST_PAGE_SIZE } from '@/lib/guests';
 import { actionFetch } from '@/lib/server/api';
 import { OBJECT_ID } from '@/lib/server/data';
-import type { ApiResult, CreatedGuestLink, Guest, GuestPage } from '@/lib/types';
+import type { ApiResult, CreatedGuestLink, Guest, GuestImportResult, GuestImportRow, GuestPage } from '@/lib/types';
 
 /**
  * Server actions for Dashboard → Guests (stage 3). Next.js checks the Origin of every action request (CSRF),
@@ -87,6 +88,35 @@ export async function createGuestLink(id: string, guestId: string): Promise<Gues
   if (!res.ok) return fail(res, 'link');
   refresh(id);
   return { ok: true, data: { url: res.data.url } };
+}
+
+/**
+ * One batch of a spreadsheet import (stage 5): at most 500 rows. `dryRun` checks without adding anyone, for the
+ * preview. Duplicates are skipped and reported by the API, never merged.
+ */
+export async function importGuests(id: string, rows: GuestImportRow[], dryRun: boolean): Promise<GuestResult<GuestImportResult>> {
+  if (!valid(id)) return badId();
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > IMPORT_LIMITS.chunk) {
+    return { ok: false, code: 'validation_failed', message: 'Something went wrong preparing the rows. Please try again.' };
+  }
+  const res = await actionFetch<GuestImportResult>(`/celebrations/${id}/guests/import`, {
+    method: 'POST',
+    body: { rows, dryRun },
+    timeoutMs: 60_000,
+  });
+  if (!res.ok) {
+    if (res.status === 401) redirect('/signin?expired=1');
+    return { ok: false, code: res.error.code, message: importErrorMessage(res.error, res.status) };
+  }
+  if (!dryRun) refresh(id);
+  return {
+    ok: true,
+    data: {
+      created: Number(res.data?.created) || 0,
+      skipped: Array.isArray(res.data?.skipped) ? res.data.skipped : [],
+      duplicates: Array.isArray(res.data?.duplicates) ? res.data.duplicates : [],
+    },
+  };
 }
 
 export async function removeGuestLink(id: string, guestId: string): Promise<GuestResult> {

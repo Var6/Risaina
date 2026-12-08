@@ -94,7 +94,9 @@ describe('InvitationView', () => {
     });
     expect(view.guest?.greeting).toBe('Dear Rohan');
     expect(view.guest?.partyNote).toBe('This invitation is for up to 3 guests.');
-    expect(view.guest?.rsvpNote).toMatch(/coming soon/);
+    // No event takes replies online here, so the page asks them to tell the couple.
+    expect(view.guest?.rsvpNote).toBe('Please let Aanya & Kabir know if you can make it.');
+    expect(view.rsvp).toBeNull();
     expect(view.share).toBeNull();
     expect(view.events[0].path).toBeNull();
     expect(view.presenceMessage).toBeNull();

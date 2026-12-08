@@ -29,6 +29,13 @@ export interface BackendRequest extends RequestContext {
   timeoutMs?: number;
   /** Next.js fetch cache options for public reads (ISR). Authenticated calls are never cached. */
   next?: { revalidate?: number | false; tags?: string[] };
+  /**
+   * Hand back the API's Response itself on success instead of reading JSON (a file to stream on, like the RSVP
+   * CSV export). Errors are still read into `error`.
+   */
+  raw?: boolean;
+  /** The Accept header (default application/json). */
+  accept?: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -38,7 +45,7 @@ export const NETWORK_ERROR_CODE = 'network_unavailable';
 
 export const backendFetch: BackendFetch = async <T>(path: string, req: BackendRequest = {}): Promise<ApiResult<T>> => {
   const { method = 'GET', body, accessToken, timeoutMs = DEFAULT_TIMEOUT_MS, next, fetchImpl = fetch } = req;
-  const headers: Record<string, string> = { accept: 'application/json' };
+  const headers: Record<string, string> = { accept: req.accept ?? 'application/json' };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (accessToken) headers.authorization = `Bearer ${accessToken}`;
   if (req.clientIp) headers['x-forwarded-for'] = req.clientIp;
@@ -69,6 +76,7 @@ export const backendFetch: BackendFetch = async <T>(path: string, req: BackendRe
   }
 
   if (res.status === 204) return { ok: true, status: 204, data: undefined as T };
+  if (req.raw && res.ok) return { ok: true, status: res.status, data: res as T };
 
   let json: unknown = null;
   try {

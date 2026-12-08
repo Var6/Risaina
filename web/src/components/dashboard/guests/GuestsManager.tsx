@@ -26,6 +26,7 @@ import { CopyButton } from '../CopyButton';
 import { SLOW_TEXT, usePendingAction } from '../usePendingAction';
 import { useNow } from '../../useNow';
 import { GuestForm } from './GuestForm';
+import { GuestImport } from './GuestImport';
 import styles from '@/app/dashboard/dashboard.module.css';
 
 type Confirming = { guestId: string; kind: 'rotate' | 'unlink' | 'delete' } | null;
@@ -98,6 +99,20 @@ export function GuestsManager({
         setListError(res.message);
       }
     });
+  }
+
+  /** After an import: the first page again, with the current search. */
+  async function reloadList() {
+    const seq = ++searchSeq.current;
+    const res = await listGuests(celebration.id, { q: query });
+    if (seq !== searchSeq.current) return;
+    if (res.ok) {
+      setGuests(res.data.items);
+      setNextCursor(res.data.nextCursor);
+      setListError(null);
+    } else {
+      setListError(res.message);
+    }
   }
 
   function togglePersonalLinks(on: boolean) {
@@ -272,6 +287,10 @@ export function GuestsManager({
           ) : null}
         </div>
 
+        <div>
+          <GuestImport celebrationId={celebration.id} onImported={reloadList} />
+        </div>
+
         {editing === 'new' ? (
           <div className={styles.guest}>
             <h3 className={styles.guestName}>New guest</h3>
@@ -318,7 +337,7 @@ export function GuestsManager({
             <p className="muted">
               {query.trim()
                 ? 'No guests match that search.'
-                : 'No guests yet. Add the people you’re inviting to give each of them a personal link. (Importing a spreadsheet is coming soon.)'}
+                : 'No guests yet. Add the people you’re inviting, or import them from a spreadsheet, to give each of them a personal link.'}
             </p>
           </div>
         ) : (

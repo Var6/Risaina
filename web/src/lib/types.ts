@@ -180,4 +180,108 @@ export interface PersonalInvitation {
   celebration: PublicCelebration;
   events: PublicEvent[];
   guest: { name: string; household: string | null; partySizeMax: number };
+  /** Stage 5: the guest's answers so far (one per event they replied to). */
+  responses?: PublicRsvpResponse[];
+}
+
+// --- stage 5: guests and RSVP (docs/specs/2026-12-07-stage5-contract.md) -----------------------------
+
+export type RsvpStatus = 'attending' | 'declined' | 'maybe';
+export type GiftIntent = 'none' | 'physical' | 'money' | 'undecided';
+
+/** One answer, as the public routes return it (no ids, no other guests). */
+export interface PublicRsvpResponse {
+  eventSlug: string;
+  status: RsvpStatus;
+  partySize: number;
+  giftIntent: GiftIntent;
+  message: string | null;
+  dietary: string | null;
+  respondedAt?: string;
+  updatedAt?: string;
+}
+
+/** POST /public/rsvp: the first reply makes a guest and returns the token that lets this browser change it. */
+export interface PublicRsvpResult {
+  responseToken: string;
+  responses: PublicRsvpResponse[];
+}
+
+/** GET /public/rsvp/mine */
+export interface MyRsvp {
+  guest: { name: string };
+  responses: PublicRsvpResponse[];
+}
+
+/** A response as the couple sees it. */
+export interface Rsvp {
+  id: string;
+  celebrationId: string;
+  eventId: string;
+  guestId: string;
+  status: RsvpStatus;
+  partySize: number;
+  giftIntent: GiftIntent;
+  message: string | null;
+  dietary: string | null;
+  via: string;
+  respondedAt: string;
+  updatedAt: string;
+  version: number;
+}
+
+export interface RsvpGuest {
+  id: string;
+  name: string;
+  household: string | null;
+  phone: string | null;
+  email: string | null;
+  source: string;
+  /** A guestId when a public reply looked like an existing guest (flagged, never merged). */
+  possibleDuplicateOf: string | null;
+  possibleDuplicateOfName: string | null;
+}
+
+export interface RsvpListItem {
+  rsvp: Rsvp;
+  guest: RsvpGuest;
+}
+
+export interface RsvpPage {
+  items: RsvpListItem[];
+  nextCursor: string | null;
+}
+
+/** GET /celebrations/:id/rsvps/stats, one per event. */
+export interface RsvpEventStats {
+  eventId: string;
+  invitedGuests: number;
+  invitedPeople: number;
+  responded: number;
+  attending: number;
+  attendingPeople: number;
+  declined: number;
+  maybe: number;
+  noReply: number;
+}
+
+/** One row for POST /celebrations/:id/guests/import. */
+export interface GuestImportRow {
+  name: string;
+  phone?: string;
+  email?: string;
+  household?: string;
+  partySizeMax?: number;
+  /** Event slugs or titles. */
+  events?: string[];
+  notes?: string;
+}
+
+/** `row` is the 0-based index into the rows sent; `reason` is plain English from the API. */
+export interface GuestImportResult {
+  dryRun?: boolean;
+  created: number;
+  skipped: Array<{ row: number; reason: string }>;
+  /** A match with an existing guest (`guestId`) or with an earlier row of the same batch (`duplicateOfRow`). */
+  duplicates: Array<{ row: number; guestId: string | null; duplicateOfRow?: number | null }>;
 }

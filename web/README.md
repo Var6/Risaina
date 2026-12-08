@@ -7,7 +7,8 @@ It talks to the existing Fastify API in `../backend` **server to server**; the b
 Architecture and the owner's decisions: `docs/specs/2026-12-05-events-registry.md`.
 API contracts: `docs/specs/2026-12-05-stage1-contract.md` (sites and events) and
 `docs/specs/2026-12-05-stage2-contract.md` (partners and the app handoff) and
-`docs/specs/2026-12-06-stage3-contract.md` (invitation pages, guests and personal links).
+`docs/specs/2026-12-06-stage3-contract.md` (invitation pages, guests and personal links) and
+`docs/specs/2026-12-07-stage5-contract.md` (guests and RSVP).
 
 ## Run it locally
 
@@ -85,7 +86,7 @@ No redirect URI is needed: the button uses the popup flow and posts the ID token
 | `/privacy`, `/terms`, `/delete-account` | Static HTML in `public/legal/`, reached through rewrites in `next.config.ts` |
 | `/.well-known/assetlinks.json`, `/robots.txt`, `/sitemap.xml`, icons | Android App Links and metadata |
 | `/signin`, `/signup` | Email and password (and Google when configured) |
-| `/dashboard`, `/dashboard/new`, `/dashboard/[id]`, `/dashboard/[id]/guests`, `/dashboard/[id]/design`, `/dashboard/[id]/events/new`, `/dashboard/[id]/events/[eventId]` | The signed-in dashboard (files under `app/dashboard/(manage)/`, which holds its header and footer) |
+| `/dashboard`, `/dashboard/new`, `/dashboard/[id]`, `/dashboard/[id]/guests`, `/dashboard/[id]/rsvps`, `/dashboard/[id]/design`, `/dashboard/[id]/events/new`, `/dashboard/[id]/events/[eventId]` | The signed-in dashboard (files under `app/dashboard/(manage)/`, which holds its header and footer) |
 | `/dashboard/[id]/preview` | The owner's full-page preview of the invitation, drafts included (owner or partner only, `noindex`, never cached) |
 | `/[slug]`, `/[slug]/[eventSlug]` | Public celebration pages (placeholder "classic" template), each with an `opengraph-image` |
 | `/[slug]/[eventSlug]/calendar.ics` | "Add to calendar" download for one event |
@@ -93,6 +94,9 @@ No redirect URI is needed: the button uses the popup flow and posts the ID token
 | `/join/[code]` | Partner invite link: who invited you, then sign up / sign in (and back), then Accept |
 | `/auth/handoff?code=…&next=/dashboard/…` | The app opens the dashboard already signed in (route handler) |
 | `/api/session/{signup,signin,google,signout,refresh}` | Session route handlers |
+| `/api/rsvp`, `/api/rsvp/personal`, `/api/rsvp/mine` | Guests' RSVP replies, passed on to the API with the visitor's IP (stage 5) |
+| `/dashboard/[id]/rsvps/export.csv` | Streams the API's RSVP spreadsheet with the session cookie (stage 5) |
+| `/guest-list-template.csv` | The empty guest list template for the import |
 
 Static routes always win over `/[slug]`. The reserved slugs from the contract live in one constant,
 `RESERVED_SLUGS` in `src/lib/slug.ts`; the public route returns 404 for them without calling the API, and
@@ -215,6 +219,48 @@ Contract: `docs/specs/2026-12-06-stage3-contract.md`.
   (`lib/preview.ts`) into the same InvitationView, and renders it under a "Preview" banner. In a preview the
   event titles don't link to public pages (a draft has none) and "Add to calendar" is a `data:` file.
 
+### Guests and RSVP (stage 5)
+
+Contract: `docs/specs/2026-12-07-stage5-contract.md`; API: `docs/API.md` "Guests and RSVP".
+
+- **The RSVP form** (`components/public/rsvp/RsvpSection.tsx`, logic in `lib/rsvp.ts`) is part of the template
+  system as a slot: `InvitationView.rsvp` (events with `rsvpOpen`, gift flags, the party-size cap, and on a personal
+  link the guest's name, earlier answers and token) is null when nothing takes replies, and the template places
+  `<RsvpSection rsvp={view.rsvp} />` where it suits its design (classic: after the events, `id="rsvp"`). It follows
+  the template's palette variables, plus `--rsvp-heading-font`, `--rsvp-radius` and `--rsvp-surface`, which a
+  template sets on its slot. In a preview it shows but can't send.
+- Public link: name, a phone or email (the API needs one on every reply, changes included), and per event
+  Attending / Maybe / Can't make it, how many (up to 10), and "Planning a gift?" only when the couple turned on
+  registry or money gifts (those options only for what is on). One message and one dietary note go with every
+  answer. A visually hidden, `aria-hidden` honeypot `website` (tabIndex −1, autocomplete off) is passed through.
+- After sending: "Thank you, {name}!", the summary and "Change my reply". The response token is kept in
+  `localStorage` under `risaina:rsvp:{slug}` through a wrapper that never throws (private windows, blocked or full
+  storage); the returned token always replaces it. On load, `/api/rsvp/mine` (POST, so the token is never in a
+  website URL) shows the earlier reply; a 404 forgets the token.
+- After 3 s the button says "Sending… the first reply can take up to a minute". A network failure (or the API being
+  unreachable) is retried once with the same body and token. `409 rsvp_closed` marks those events closed (the API
+  stores nothing, so the rest is sent again). Deadlines are also checked in the browser after hydration, so a
+  cached page closes on time. Errors are listed in a focused summary; success moves focus to the thank-you.
+- Public pages stay ISR: only the client form talks to the route handlers, which check Origin and shape (Zod),
+  call the API with `X-Forwarded-For` and the proxy headers, return `private, no-store`, and pass back only error
+  codes, closed event slugs and field paths.
+- **Personal page:** the same form, no name or contact fields, only their events, counts capped at
+  `partySizeMax`, their answers from `GET /public/i/:token`. Still dynamic and `no-store`; the token is sent in the
+  POST body and never stored or logged.
+- **Dashboard → RSVPs:** counts per event, every reply (newest first) filtered by event and answer with Show more,
+  "Possible duplicate of {name}", Record an answer / Change answer (PUT, limited to the guest's events and party
+  size), Delete with a confirmation, Export CSV (a link to the route handler; the browser never builds a CSV).
+  "No reply yet" is worked out from the guest list (loaded once, slim, at most 2,000) and the replies. A reminder
+  needs the guest's personal link, which the API shows once, so the row says "Make a new link in Guests" or makes
+  one there after a confirmation, then offers Remind on WhatsApp.
+- **Guests → Import from a spreadsheet:** CSV via `lib/csv.ts` (RFC 4180, BOM, quoted line breaks, CRLF/LF/CR,
+  semicolon or tab files) and .xlsx via `read-excel-file` (MIT), loaded with `import()` only when an .xlsx is
+  picked (about 24 kB gzipped). Columns are guessed from English, Hinglish and Hindi headers (`lib/guest-import.ts`)
+  and can be changed; rows the API would refuse are listed with their sheet row; the API's dry run previews created,
+  skipped (with its reasons) and duplicates; Import runs in batches of 500 with progress and resumes from a failed
+  batch. Limits: 2 MB, 2,000 rows.
+- **Event form:** "Let guests reply online (RSVP)" and the optional last day to reply, in the celebration's zone.
+
 ## Tests and manual checks
 
 `npm test` covers the session logic (shared refreshes, the single retry, never rotating while rendering,
@@ -227,7 +273,10 @@ Calendar link (`tests/calendar.test.ts`), friendly zone names and alias saving (
 proxy headers with the secret set and unset (`tests/proxy-headers.test.ts`), and the guest form, link
 status and error mapping (`tests/guests.test.ts`). Stage 4 adds the registry, `resolveSettings`, manifest and
 server agreement, palette contrast and template rendering (`tests/templates.test.ts`), and the Design state,
-the owner-data adapter and the preview page's access (`tests/design.test.ts`).
+the owner-data adapter and the preview page's access (`tests/design.test.ts`). Stage 5 adds the RSVP checks,
+payloads, retry, token storage, error mapping and template rendering (`tests/rsvp.test.ts`), the CSV parser,
+column guessing, row preparation and batch results (`tests/import.test.ts`), and the RSVPs tab helpers and the
+export's header passthrough (`tests/rsvps-dashboard.test.ts`).
 
 Before a release, check by hand against a local API (about 10 minutes):
 
@@ -267,9 +316,26 @@ Invitations and guests (stage 3, about 10 minutes, a phone helps):
 15. "Add to calendar" on an event → the file opens in the phone's calendar at the right time; "Google
     Calendar" opens prefilled. The countdown shows under the names.
 16. Guests → turn personal links on → add "Rohan", up to 3 guests, only the Wedding → Create link → Copy →
-    open it in a private window: "Dear Rohan", only the Wedding, "for up to 3 guests", RSVP coming soon. Back on
+    open it in a private window: "Dear Rohan", only the Wedding, "for up to 3 guests", and the RSVP form when the Wedding takes replies (otherwise "Please let … know"). Back on
     the dashboard after a reload: "Link created · Opened just now · New link to copy it again".
 17. New link → confirm → the old link shows "This invitation isn't available" (404); the new one works.
     Turn personal links off → the link is a 404; on again → it works. Remove link → 404.
 18. Edit a guest in two tabs → the second save explains the conflict and shows the latest details.
 19. Check `/dashboard/{id}/guests` and a public page at 360 px wide: no sideways scrolling.
+
+Guests and RSVP (stage 5, about 15 minutes, a phone helps):
+
+20. Overview → an event → turn on "Let guests reply online", set a reply-by date; another event with a date in the
+    past. Turn on money gifts only.
+21. Public site in a private window → the form lists the open event, the past one says "replies closed". Send
+    with no name → the error summary takes focus. Reply → "Thank you, …!" Reload → "You've replied" →
+    Change my reply → change it (phone or email again) → the same reply changes on the dashboard, no new guest.
+22. "Planning a gift?" shows "A money gift" but not "A gift from the registry".
+23. A personal link → their name, only their events, counts up to their party size, their earlier answer.
+24. RSVPs → counts match; filter by event and "Can't make it"; a public reply with the same name and phone as a
+    guest shows "Possible duplicate of …"; Record an answer for a guest; Delete a reply; Export CSV opens in Excel
+    with Hindi names intact.
+25. RSVPs → "No reply yet" → New link → Remind on WhatsApp opens with the link and the date.
+26. Guests → Import → the template CSV filled in Excel (with a Hindi name, a quoted note with a line break) and an
+    .xlsx from Google Sheets → the columns are guessed → the preview → Import → the guests appear.
+27. Check the form, the RSVPs tab and the import at 360 px wide: no sideways scrolling.
