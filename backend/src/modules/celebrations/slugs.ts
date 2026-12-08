@@ -58,8 +58,9 @@ export function isReservedCelebrationSlug(s: string): boolean {
 }
 
 /**
- * Event slugs that would clash with pages planned under a celebration (`risaina.app/{slug}/registry`,
- * …). An explicit one is 400; a derived one is numbered (`gifts-2`).
+ * Event slugs that would clash with the website's pages under a celebration (`risaina.app/{slug}/registry`,
+ * and since stage 10 `/{slug}/photos` and `/{slug}/embed`, …). An explicit one is 400 validation_failed
+ * (reserved address) on create and PATCH; a derived one is numbered (`photos-2`).
  */
 export const RESERVED_EVENT_SLUGS: ReadonlySet<string> = new Set([
   'registry',
