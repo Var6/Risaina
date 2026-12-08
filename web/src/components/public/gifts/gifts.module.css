@@ -1,0 +1,329 @@
+/* Money gifts (stages 7–8). Like the registry section, whose shared pieces (heading, lead, "Your …" list, form
+   groups, the honeypot) it reuses from registry.module.css, it sits inside a template and follows the template's
+   look through CSS variables: the palette (--surface, --surface-2, --text, --text-muted, --primary, --accent,
+   --border, --border-strong) and the registry slot's own --registry-heading-font, --registry-radius and
+   --registry-surface. Nothing here is template-specific. */
+.flow {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.card {
+  background: var(--registry-surface, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--registry-radius, 24px);
+  padding: clamp(16px, 4vw, 24px);
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 10px 28px -18px rgb(0 0 0 / 18%);
+}
+.stepHead {
+  display: grid;
+  gap: 2px;
+}
+.stepCount {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.stepTitle {
+  margin: 0;
+  font-family: var(--registry-heading-font, var(--serif));
+  font-size: 1.35rem;
+  line-height: 1.25;
+  color: var(--text);
+}
+.stepTitle:focus {
+  outline: none;
+}
+.stepTitle:focus-visible {
+  outline: 2px solid var(--focus, var(--primary));
+  outline-offset: 2px;
+}
+.forLine {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+.small,
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+.fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+
+/* Goals and "General gift": radio cards */
+.goals {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.radio {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--primary);
+}
+.option {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  min-height: var(--tap, 48px);
+  border: 1px solid var(--border-strong);
+  border-radius: calc(var(--registry-radius, 24px) * 0.5);
+  background: var(--registry-surface, var(--surface));
+  cursor: pointer;
+  min-width: 0;
+}
+.option:has(.radio:checked) {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+  background: var(--surface-2);
+}
+.option:has(.radio:focus-visible) {
+  outline: 2px solid var(--focus, var(--primary));
+  outline-offset: 2px;
+}
+.optionClosed {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+.optionBody {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.optionTitle {
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+.optionText {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  white-space: pre-line;
+}
+.goalImage {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  object-fit: cover;
+  border-radius: calc(var(--registry-radius, 24px) * 0.33);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.closed {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+
+/* Progress: confirmed money only */
+.progress {
+  display: grid;
+  gap: 4px;
+  margin-top: 2px;
+}
+.progressText {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: inherit;
+}
+
+/* Amounts */
+.amounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr));
+  gap: 8px;
+}
+.amount {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap, 48px);
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--registry-surface, var(--surface));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.amount:has(.radio:checked) {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+  background: var(--surface-2);
+}
+.amount:has(.radio:focus-visible) {
+  outline: 2px solid var(--focus, var(--primary));
+  outline-offset: 2px;
+}
+.amount .radio {
+  margin: 0;
+}
+.rupeeInput {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 16em;
+}
+.rupeeInput > span {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.reference {
+  max-width: 16em;
+}
+
+/* Paying */
+.pay {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  text-align: center;
+}
+.qr {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.qrImage,
+.qrPicture {
+  width: min(260px, 100%);
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #fff;
+}
+.qrPicture {
+  object-fit: contain;
+  max-height: 360px;
+}
+.qrCaption {
+  margin: 0;
+  max-width: 30em;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+.upiRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 100%;
+}
+.upiId {
+  margin: 0;
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+.upiLabel {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.upiValue {
+  font-weight: 700;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.openApp {
+  white-space: normal;
+}
+.straight {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: calc(var(--registry-radius, 24px) * 0.5);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+  max-width: 34em;
+}
+
+/* Statuses */
+.mineItem {
+  align-items: flex-start;
+}
+.status {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.status_received {
+  color: var(--success, #3f7d5a);
+}
+.status_rejected {
+  color: var(--danger, #b4474b);
+}
+.status_pending {
+  color: var(--accent);
+}
+.done {
+  text-align: center;
+  justify-items: center;
+}
+.doneLine {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  font-weight: 600;
+}
+
+@media print {
+  .flow {
+    display: none;
+  }
+}

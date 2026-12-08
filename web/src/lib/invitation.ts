@@ -2,6 +2,7 @@ import { resolveSettings } from '@/templates/registry';
 import { buildIcs, type CalendarEvent, googleCalendarUrl } from './calendar';
 import { kindEmoji } from './events';
 import { coupleNames, invitationShareText } from './share';
+import { giftsPath } from './gifts';
 import { registryPath } from './registry';
 import { RSVP_LIMITS, type RsvpEventInfo } from './rsvp';
 import { formatHHmm, formatLongDate, formatTime, formatTimeRange, timeZoneLabel } from './time';
@@ -12,8 +13,8 @@ import type { PersonalInvitation, PublicCelebration, PublicEvent, PublicRsvpResp
  * take one InvitationView (decision D3), so a new template (stage 4) changes no data or logic.
  */
 
-/** 'registry' is the public gift registry page (/{slug}/registry, stage 6). */
-export type InvitationMode = 'site' | 'event' | 'personal' | 'registry';
+/** 'registry' is the public gift registry page (/{slug}/registry, stage 6); 'gifts' the money gifts page (stages 7–8). */
+export type InvitationMode = 'site' | 'event' | 'personal' | 'registry' | 'gifts';
 
 export interface InvitationScheduleRow {
   /** 'HH:mm' as typed by the couple. */
@@ -114,6 +115,24 @@ export interface InvitationRegistryView {
   preview: boolean;
 }
 
+/**
+ * Money gifts by UPI (stages 7–8), present when the couple turned them on (`gifts.money`). On the site and personal
+ * pages the template places a "Send a gift" link (`<GiftsLink>`); on the gifts page (mode 'gifts') it places
+ * `<MoneyGiftsSection gifts={view.money} />`, which loads the couple's UPI details and goals live. Same shape as
+ * the registry's view, so the personal link's identity travels the same way (this tab's sessionStorage).
+ */
+export interface InvitationMoneyView {
+  kind: 'public' | 'personal';
+  slug: string;
+  /** "/aanya-kabir/gifts": never carries a token. */
+  path: string;
+  coupleLine: string;
+  guestName: string | null;
+  /** Personal page only (never cached); handed on through sessionStorage when the link is clicked. */
+  token: string | null;
+  preview: boolean;
+}
+
 export interface InvitationView {
   mode: InvitationMode;
   templateId: string;
@@ -145,6 +164,8 @@ export interface InvitationView {
   rsvp: InvitationRsvpView | null;
   /** The gift registry, or null when the couple hasn't turned it on. */
   registry: InvitationRegistryView | null;
+  /** Money gifts by UPI, or null when the couple hasn't turned them on. */
+  money: InvitationMoneyView | null;
   homePath: string;
 }
 
@@ -230,6 +251,27 @@ export function registryView(input: {
     kind: personal ? 'personal' : 'public',
     slug: input.celebration.slug,
     path: registryPath(input.celebration.slug),
+    coupleLine: coupleNames(input.celebration.partnerNames),
+    guestName: personal ? input.guest!.name : null,
+    token: personal && !input.preview ? (input.token ?? null) : null,
+    preview: input.preview,
+  };
+}
+
+/** Money gifts' data, or null when the couple hasn't turned them on. */
+export function moneyView(input: {
+  celebration: PublicCelebration;
+  mode: InvitationMode;
+  guest?: PersonalInvitation['guest'];
+  token?: string | null;
+  preview: boolean;
+}): InvitationMoneyView | null {
+  if (!input.celebration.gifts?.money) return null;
+  const personal = input.mode === 'personal' && !!input.guest;
+  return {
+    kind: personal ? 'personal' : 'public',
+    slug: input.celebration.slug,
+    path: giftsPath(input.celebration.slug),
     coupleLine: coupleNames(input.celebration.partnerNames),
     guestName: personal ? input.guest!.name : null,
     token: personal && !input.preview ? (input.token ?? null) : null,
@@ -364,9 +406,10 @@ export function buildInvitationView({
     };
   }
 
-  // The registry page shows the gift list, not the replies.
-  const rsvp = mode === 'registry' ? null : rsvpView({ celebration, events, mode, guest, responses, token, preview });
+  // The registry and gifts pages show their own lists, not the replies.
+  const rsvp = mode === 'registry' || mode === 'gifts' ? null : rsvpView({ celebration, events, mode, guest, responses, token, preview });
   const registry = registryView({ celebration, mode, guest, token, preview });
+  const money = moneyView({ celebration, mode, guest, token, preview });
 
   return {
     mode,
@@ -388,6 +431,7 @@ export function buildInvitationView({
     guest: mode === 'personal' && guest ? guestView(guest, couple, rsvp !== null) : null,
     rsvp,
     registry,
+    money,
     homePath: `/${celebration.slug}`,
   };
 }
