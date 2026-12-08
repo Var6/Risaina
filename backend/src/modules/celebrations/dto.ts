@@ -1,7 +1,8 @@
-import type { CelebrationDoc, CelebrationEventDoc, GuestDoc } from '../../db/types.js';
+import type { CelebrationDoc, CelebrationEventDoc, GuestDoc, RsvpDoc } from '../../db/types.js';
 import { isoOrNull } from '../../lib/time.js';
 import type { CelebrationRole } from './access.js';
 import type { GuestDto } from './guest-schemas.js';
+import type { PublicRsvpDto, RsvpDto } from './rsvp-schemas.js';
 import type { CelebrationDto, CelebrationEventDto, PublicCelebrationDto, PublicEventDto } from './schemas.js';
 
 export function toCelebrationDto(c: CelebrationDoc, role: CelebrationRole): CelebrationDto {
@@ -110,5 +111,38 @@ function publicEventFields(e: CelebrationEventDoc): PublicEventDto {
     dressCode: e.dressCode ?? null,
     rsvpOpen: e.rsvpOpen ?? false,
     rsvpDeadline: isoOrNull(e.rsvpDeadline),
+  };
+}
+
+/** The couple's view of one answer. */
+export function toRsvpDto(r: RsvpDoc): RsvpDto {
+  return {
+    id: r._id.toHexString(),
+    celebrationId: r.celebrationId.toHexString(),
+    eventId: r.eventId.toHexString(),
+    guestId: r.guestId.toHexString(),
+    status: r.status,
+    partySize: r.partySize,
+    giftIntent: r.giftIntent,
+    message: r.message ?? null,
+    dietary: r.dietary ?? null,
+    via: r.via,
+    respondedAt: r.respondedAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+    version: r.version,
+  };
+}
+
+/** A guest's own answer as their page shows it: the event by slug, no ids. */
+export function toPublicRsvpDto(r: RsvpDoc, eventSlug: string): PublicRsvpDto {
+  return {
+    eventSlug,
+    status: r.status,
+    partySize: r.partySize,
+    giftIntent: r.giftIntent,
+    message: r.message ?? null,
+    dietary: r.dietary ?? null,
+    respondedAt: r.respondedAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
   };
 }

@@ -19,6 +19,8 @@ import {
   type PersonalInvitationResponse,
 } from './guest-schemas.js';
 import { CelebrationRepo } from './repo.js';
+import { RsvpRepo } from './rsvp-repo.js';
+import { RsvpService } from './rsvp-service.js';
 
 /** Without expectedVersion, a PATCH that loses a compare-and-set race is re-applied on fresh state. */
 const MAX_PATCH_ATTEMPTS = 5;
@@ -123,6 +125,8 @@ export class GuestService {
   async delete(userId: string, id: ObjectId, guestId: ObjectId): Promise<void> {
     const { celebration } = await this.access.require(userId, id);
     if (!(await this.repo.delete(guestId, celebration._id))) throw errors.notFound('Guest');
+    // Their answers go with them (stage 5).
+    await new RsvpRepo(this.ctx.db).deleteForGuest(guestId, celebration._id);
   }
 
   /**
@@ -179,6 +183,7 @@ export class GuestService {
       celebration: toPublicCelebrationDto(celebration),
       events: visible.map(toPublicEventDto),
       guest: toPublicGuestDto(opened),
+      responses: await new RsvpService(this.ctx).publicResponses(opened._id, visible),
     };
   }
 

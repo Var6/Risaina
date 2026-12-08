@@ -5,6 +5,7 @@ import type { AppContext } from '../../app-context.js';
 import { errors } from '../../lib/errors.js';
 import { ErrorEnvelope, NoContent } from '../shared/schemas.js';
 import { registerGuestRoutes } from './guest-routes.js';
+import { registerRsvpRoutes } from './rsvp-routes.js';
 import {
   CelebrationDetailResponse,
   CelebrationListResponse,
@@ -58,6 +59,8 @@ export const celebrationRoutes: FastifyPluginAsync<AppContext> = async (app, ctx
 
   // Guests and personal links (stage 3): same access rule, same per-user write budget.
   registerGuestRoutes(app, ctx, { read, write });
+  // RSVPs and the guest import (stage 5): same access rule, same per-user write budget.
+  registerRsvpRoutes(app, ctx, { read, write });
 
   r.get(
     '/celebrations',

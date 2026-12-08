@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IdString, IsoDateTime, IsoDateTimeNullable } from '../shared/schemas.js';
+import { PublicRsvp, Rsvp } from './rsvp-schemas.js';
 import { CelebrationExport, MAX_EVENTS_PER_CELEBRATION, PublicCelebration, PublicEvent } from './schemas.js';
 
 /** Guests per celebration (POST beyond it: 409 limit_reached). */
@@ -107,7 +108,7 @@ export const Guest = z
     openCount: z.number().int(),
     source: z
       .string()
-      .meta({ description: "'manual' (later 'import', 'public_rsvp'; tolerate unknown values)" }),
+      .meta({ description: "'manual' | 'import' | 'public_rsvp' (stage 5; tolerate unknown values)" }),
     notes: z.string().nullable(),
     version: z.number().int(),
     createdAt: IsoDateTime,
@@ -120,6 +121,7 @@ export type GuestDto = z.infer<typeof Guest>;
 /** One owned celebration in GET /me/export: its events and its guest list (by name). */
 export const CelebrationExportWithGuests = CelebrationExport.extend({
   guests: z.array(Guest).meta({ description: 'The guest list, by name (no link tokens)' }),
+  rsvps: z.array(Rsvp).meta({ description: 'Every answer (stage 5), oldest first' }),
 });
 
 export const GuestResponse = z.object({ guest: Guest });
@@ -152,4 +154,7 @@ export const PersonalInvitationResponse = z.object({
     .array(PublicEvent)
     .meta({ description: "Only the guest's events (all of them when eventIds is [])" }),
   guest: PublicGuest,
+  responses: z
+    .array(PublicRsvp)
+    .meta({ description: "The guest's own answers for these events, in the site's order (stage 5)" }),
 });
