@@ -16,7 +16,7 @@ import {
   GIFT_LABELS,
   initialRsvpValues,
   isEventOpen,
-  readRsvpResponse,
+  postJson,
   replySummary,
   RSVP_LIMITS,
   RSVP_SLOW_MS,
@@ -44,16 +44,7 @@ const noop = () => () => {};
 
 type Reply = { name: string | null; responses: PublicRsvpResponse[] };
 
-async function post<T>(path: string, body: unknown): Promise<RsvpSendResult<T>> {
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify(body),
-    cache: 'no-store',
-    credentials: 'same-origin',
-  });
-  return readRsvpResponse<T>(res);
-}
+const post = postJson;
 
 export function RsvpSection({ rsvp }: { rsvp: InvitationRsvpView }) {
   const id = useId();

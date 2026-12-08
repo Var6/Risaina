@@ -143,6 +143,31 @@ export interface RsvpCheckOptions {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const digits = (s: string) => s.replace(/\D/g, '').length;
 
+/**
+ * Who a guest on the public link is: a name and a phone or email, checked like the API does. Shared by the RSVP
+ * form and the gift registry (stage 6), which reuse the same guest. Keys: 'name', 'phone', 'email', 'contact'.
+ */
+export function contactErrors(values: { name: string; phone: string; email: string }): RsvpErrors {
+  const errors: RsvpErrors = {};
+  const name = values.name.trim();
+  if (!name) errors.name = 'Please tell us your name.';
+  else if (name.length > RSVP_LIMITS.name) errors.name = `Please use up to ${RSVP_LIMITS.name} characters.`;
+
+  const phone = values.phone.trim();
+  const email = values.email.trim();
+  if (phone && (phone.length > RSVP_LIMITS.phone || digits(phone) < 6)) {
+    errors.phone = 'Please check the phone number.';
+  }
+  if (email && (email.length > RSVP_LIMITS.email || !EMAIL_RE.test(email))) {
+    errors.email = 'Please check the email address.';
+  }
+  // The API needs one on every public request, changes included (it keeps the first one it was given).
+  if (!phone && !email) {
+    errors.contact = 'Please add a phone number or an email, so the couple can reach you.';
+  }
+  return errors;
+}
+
 /** Checks the form like the API does and builds the responses. Unanswered events are left out. */
 export function checkRsvp(
   values: RsvpFormValues,
@@ -151,24 +176,7 @@ export function checkRsvp(
   const errors: RsvpErrors = {};
   const max = Math.max(1, Math.min(options.maxPartySize, RSVP_LIMITS.partySize));
 
-  if (options.kind === 'public') {
-    const name = values.name.trim();
-    if (!name) errors.name = 'Please tell us your name.';
-    else if (name.length > RSVP_LIMITS.name) errors.name = `Please use up to ${RSVP_LIMITS.name} characters.`;
-
-    const phone = values.phone.trim();
-    const email = values.email.trim();
-    if (phone && (phone.length > RSVP_LIMITS.phone || digits(phone) < 6)) {
-      errors.phone = 'Please check the phone number.';
-    }
-    if (email && (email.length > RSVP_LIMITS.email || !EMAIL_RE.test(email))) {
-      errors.email = 'Please check the email address.';
-    }
-    // The API needs one on every public reply, changes included (it keeps the first one it was given).
-    if (!phone && !email) {
-      errors.contact = 'Please add a phone number or an email, so the couple can reach you.';
-    }
-  }
+  if (options.kind === 'public') Object.assign(errors, contactErrors(values));
 
   const responses: RsvpResponseInput[] = [];
   const message = values.message.trim();
@@ -397,6 +405,24 @@ export async function readRsvpResponse<T>(res: Response): Promise<RsvpSendResult
   return { ok: false, status: res.status, error: { code, message, details: body?.error?.details } };
 }
 
+/** POSTs JSON to one of the website's own route handlers and reads the `{ok, data}` answer. */
+export async function postJson<T>(path: string, body: unknown): Promise<RsvpSendResult<T>> {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+    credentials: 'same-origin',
+  });
+  return readRsvpResponse<T>(res);
+}
+
+/** GETs one of the website's own route handlers (a plain read with no token in it). */
+export async function getJson<T>(path: string): Promise<RsvpSendResult<T>> {
+  const res = await fetch(path, { headers: { accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' });
+  return readRsvpResponse<T>(res);
+}
+
 // --- the response token in this browser -------------------------------------------------------------
 
 export interface TokenStore {
@@ -413,6 +439,34 @@ export const tokenKey = (slug: string) => `risaina:rsvp:${slug}`;
  * forgets. Only public response tokens go here, never a personal link's token.
  */
 export function createTokenStore(getStorage: () => Storage | null | undefined): TokenStore {
+  const storage = safeStorage(getStorage);
+  return {
+    get(slug) {
+      const value = storage.get(tokenKey(slug));
+      return value && RSVP_TOKEN_PATTERN.test(value) ? value : null;
+    },
+    set(slug, token) {
+      if (!RSVP_TOKEN_PATTERN.test(token)) return;
+      // Storage full or blocked: the reply is saved anyway; this browser just can't change it later.
+      storage.set(tokenKey(slug), token);
+    },
+    clear(slug) {
+      storage.remove(tokenKey(slug));
+    },
+  };
+}
+
+export interface SafeStorage {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+  remove(key: string): void;
+}
+
+/**
+ * localStorage or sessionStorage that never throws: in a private window, with storage blocked or full, reads
+ * come back empty and writes are dropped. Shared by the RSVP response token and the gift registry (stage 6).
+ */
+export function safeStorage(getStorage: () => Storage | null | undefined): SafeStorage {
   const storage = (): Storage | null => {
     try {
       return getStorage() ?? null;
@@ -421,25 +475,23 @@ export function createTokenStore(getStorage: () => Storage | null | undefined): 
     }
   };
   return {
-    get(slug) {
+    get(key) {
       try {
-        const value = storage()?.getItem(tokenKey(slug)) ?? null;
-        return value && RSVP_TOKEN_PATTERN.test(value) ? value : null;
+        return storage()?.getItem(key) ?? null;
       } catch {
         return null;
       }
     },
-    set(slug, token) {
-      if (!RSVP_TOKEN_PATTERN.test(token)) return;
+    set(key, value) {
       try {
-        storage()?.setItem(tokenKey(slug), token);
+        storage()?.setItem(key, value);
       } catch {
-        // Storage full or blocked: the reply is saved anyway; this browser just can't change it later.
+        // Full or blocked: nothing to do.
       }
     },
-    clear(slug) {
+    remove(key) {
       try {
-        storage()?.removeItem(tokenKey(slug));
+        storage()?.removeItem(key);
       } catch {
         // Nothing to do.
       }
