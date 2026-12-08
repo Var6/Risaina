@@ -22,7 +22,6 @@ import { isIP, isIPv4, isIPv6, type LookupFunction } from 'node:net';
  */
 
 export type LinkStatus = 'ok' | 'broken' | 'not_image' | 'blocked' | 'unchecked';
-export const LINK_STATUSES: readonly LinkStatus[] = ['ok', 'broken', 'not_image', 'blocked', 'unchecked'];
 /** An external picture with one of these is left out of public pages (the cover falls back to the template). */
 export const HIDDEN_IMAGE_STATUSES: ReadonlySet<string> = new Set(['broken', 'not_image', 'blocked']);
 

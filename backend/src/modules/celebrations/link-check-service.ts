@@ -5,7 +5,7 @@ import type { CelebrationMediaDoc, LinkCheckDoc } from '../../db/types.js';
 import type { BackgroundTasks } from '../../lib/background.js';
 import { sha256Hex } from '../../lib/crypto.js';
 import { newId } from '../../lib/ids.js';
-import { HIDDEN_IMAGE_STATUSES, type LinkChecker, type LinkCheckResult } from '../../lib/link-check.js';
+import type { LinkChecker, LinkCheckResult } from '../../lib/link-check.js';
 import { isoOrNull } from '../../lib/time.js';
 import type { LinkCheckItemDto } from './media-schemas.js';
 
@@ -297,17 +297,6 @@ export class SiteLinkService {
   }
 
   // --- reading ----------------------------------------------------------------------------------------
-
-  /** External picture URLs of a site whose check says they don't show (public pages leave them out). */
-  async hiddenImageUrls(celebrationId: ObjectId): Promise<Set<string>> {
-    const rows = await this.deps.db.linkChecks
-      .find(
-        { celebrationId, image: true, status: { $in: [...HIDDEN_IMAGE_STATUSES] } },
-        { projection: { url: 1 } },
-      )
-      .toArray();
-    return new Set(rows.map((r) => r.url));
-  }
 
   /**
    * GET /celebrations/:id/link-checks: every external link the site uses, with its latest check. URLs
