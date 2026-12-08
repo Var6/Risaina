@@ -806,8 +806,42 @@ export interface GuestDoc {
   openCount: number;
   source: string; // 'manual' (later 'import', 'public_rsvp'): a plain string in the validator
   notes: string | null; // ≤ 1000, the couple's own
+  // Stage 5. Public RSVPs only: the SHA-256 (hex) of the response token the guest's browser keeps, so
+  // the same browser can change its answer. ABSENT (never null) otherwise (sparse unique index).
+  responseTokenHash?: string;
+  // Stage 5. Set on a public RSVP guest whose normalised name plus phone or email matched an existing
+  // guest when it was created: flagged for the couple, never merged.
+  possibleDuplicateOf?: ObjectId;
   version: number; // +1 per owner edit (opens and link changes do not count)
-  updatedBy: ObjectId;
+  updatedBy?: ObjectId; // the couple member who last edited; absent on a guest made by a public RSVP
   createdAt: Date;
   updatedAt: Date;
+}
+
+export const RSVP_STATUSES = ['attending', 'declined', 'maybe'] as const;
+export type RsvpStatus = (typeof RSVP_STATUSES)[number];
+export const GIFT_INTENTS = ['none', 'physical', 'money', 'undecided'] as const;
+export type GiftIntent = (typeof GIFT_INTENTS)[number];
+export const RSVP_VIAS = ['personal', 'public'] as const;
+export type RsvpVia = (typeof RSVP_VIAS)[number];
+
+/**
+ * One guest's answer for one event (events and registry module, stage 5). Unique per
+ * {eventId, guestId}: a resubmission updates it. Deleted with the guest, the event, the celebration
+ * and the owner's account. Only owner routes ever list them (decision D6).
+ */
+export interface RsvpDoc {
+  _id: ObjectId;
+  celebrationId: ObjectId;
+  eventId: ObjectId;
+  guestId: ObjectId;
+  status: RsvpStatus; // plain string in the validator
+  partySize: number; // 0–20; 0 only when declined
+  giftIntent: GiftIntent; // plain string in the validator; default 'undecided'
+  message: string | null; // ≤ 500
+  dietary: string | null; // ≤ 200
+  via: RsvpVia; // 'personal' (personal link, or recorded by the couple) | 'public'
+  respondedAt: Date; // the first answer
+  updatedAt: Date; // the latest change
+  version: number; // 1 on the first answer, +1 per change
 }

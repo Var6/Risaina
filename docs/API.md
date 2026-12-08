@@ -1420,7 +1420,7 @@ Guest {
   openedAt: string|null,               // first open of a personal link
   lastOpenedAt: string|null,
   openCount: number,
-  source: string,                      // 'manual' (later 'import', 'public_rsvp'; tolerate unknown values)
+  source: string,                      // 'manual' | 'import' | 'public_rsvp' (stage 5; tolerate unknown values)
   notes: string|null,                  // ≤ 1000, the couple's own
   version: number, createdAt, updatedAt }
 
@@ -1533,3 +1533,183 @@ premium ones stay "Coming soon". `401` without a token.
   `details[]`, for example `{ path: '/templateSettings/accent', message }`. Nothing is stored.
 - Settings stored before this stage are not re-checked by unrelated PATCHes (title, slug, …). The website drops
   values it doesn't know when it renders, so a bad stored value never breaks a page.
+
+## Guests and RSVP (stage 5, 2026-12-08)
+
+Additive. The binding contract is `docs/specs/2026-12-07-stage5-contract.md` (decision D5: guests reply from the
+public site or from their personal link; one answer per guest per event). Guests never need an account. No
+existing route changes behaviour, except:
+
+- `GET /public/i/:token` gains `responses`;
+- deleting a guest or an event also deletes their answers;
+- `GET /me/export` gains `celebrations[].rsvps`.
+
+### Shapes
+
+```ts
+PublicRsvp {                           // what a guest sees of their own answer; no ids
+  eventSlug: string,
+  status: string,                      // 'attending' | 'declined' | 'maybe' (tolerate unknown values)
+  partySize: number,                   // 0 when declined
+  giftIntent: string,                  // 'none' | 'physical' | 'money' | 'undecided'
+  message: string|null,                // ≤ 500
+  dietary: string|null,                // ≤ 200
+  respondedAt: string,                 // first answer
+  updatedAt: string }                  // latest change
+
+Rsvp {                                 // the couple's view
+  id, celebrationId, eventId, guestId,
+  status, partySize, giftIntent, message, dietary,   // as PublicRsvp
+  via: string,                         // 'personal' (personal link, or recorded by the couple) | 'public'
+  respondedAt, updatedAt, version }
+
+RsvpGuest { id, name, household, phone, email, source,
+  possibleDuplicateOf: string|null,    // guest id a public reply looks like (never merged)
+  possibleDuplicateOfName: string|null }
+
+RsvpEventStats { eventId, invitedGuests, invitedPeople, responded, attending, attendingPeople,
+  declined, maybe, noReply }
+```
+
+An answer in a request body (`RsvpAnswer`) is
+`{ eventSlug, status, partySize, giftIntent?, message?, dietary? }`:
+
+- `status` is `attending|declined|maybe`.
+- `partySize` is an integer. It must be at least 1 unless the guest declined; a declined answer is stored with 0
+  whatever was sent.
+- `giftIntent` defaults to `undecided` on every submission (an answer is replaced as a whole).
+- Blank `message` or `dietary` is stored as `null`.
+
+### Public routes (no account)
+
+Every route below sends `Cache-Control: private, no-store` on every answer (`400`, `404`, `409` and `429`
+included). They are rate-limited per visitor IP (the `X-Risaina-Client-IP` rule of stage 3): 30 submissions a
+minute per route, and 120 reads a minute for `GET /public/rsvp/mine`. A non-empty `website` field (honeypot)
+gets a normal-looking success (`200` or `201`, the answers echoed, a random token) and nothing is stored or
+looked up.
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| POST | `/public/rsvp/personal` | `{ token, responses: RsvpAnswer[], website? }` | `200 { responses: PublicRsvp[] }` |
+| POST | `/public/rsvp` | `{ slug, name, phone?, email?, responses: RsvpAnswer[], responseToken?, website? }` | `201 { responseToken, responses: PublicRsvp[] }` |
+| GET | `/public/rsvp/mine?slug=&token=` | | `200 { guest: { name }, responses: PublicRsvp[] }` |
+| GET | `/public/i/:token` | | as stage 3, plus `responses: PublicRsvp[]` |
+
+`responses` in every answer lists the guest's current answers in the site's event order. Events not answered
+are left out. On a personal link only the guest's own events are listed.
+
+Rules:
+- `responses` has 1–30 answers, each `eventSlug` at most once. All or nothing: if any answer fails, nothing is
+  stored.
+- **Personal link:** `404 not_found` exactly when `GET /public/i/:token` is `404`: the token is malformed,
+  unknown, replaced or removed; the site is not published; or `personalLinks` is off. It records no open.
+  - Each `eventSlug` must be one of the guest's events (`eventIds`, `[]` = all). Otherwise `400`
+    (`unknown event` or `not invited to this event`).
+  - `partySize` is at most the guest's `partySizeMax` (`400`, `at most N`).
+  - A resubmission replaces the answer for that event (an upsert on `{eventId, guestId}`, `via: 'personal'`).
+- **Public site:**
+  - The site must be published (`404`).
+  - `name` is 1–120 characters. `phone` (≤ 30) or `email` (a valid address) is required; without either the
+    answer is `400` with `details[].path` `/phone`.
+  - `partySize` is at most 10.
+  - The first reply creates a guest (`source: 'public_rsvp'`) and returns `responseToken`: 24 random bytes in
+    base64url (32 characters). The server keeps only its SHA-256. Keep it in `localStorage` per site.
+  - Sending it back as `responseToken` updates that guest's answers (`via: 'public'`) and returns the same
+    token. An unknown, malformed or other site's token starts a new reply with a new token.
+  - The guest's `eventIds` become the events it answered, and its `partySizeMax` the largest party it replied
+    with, so the couple's counts include it. Later replies add to both.
+  - A new public guest whose normalised name and phone, or normalised name and email, match an existing guest
+    gets `possibleDuplicateOf`. Names are trimmed, lowercased, with spaces collapsed; phones keep their last 10
+    digits; emails are lowercased. It is only a flag: nothing is merged.
+  - A site already at 2,000 guests answers `409 limit_reached`.
+- **Closed events:** every answer needs the event's `rsvpOpen: true`, and the current time before
+  `rsvpDeadline` when one is set. At or after the deadline, the request is `409 rsvp_closed` with
+  `details: { eventSlug, eventSlugs }` (the first closed event and all of them). Nothing is stored.
+- **`GET /public/rsvp/mine`:** `404` when the site is not published, or the token is unknown or belongs to
+  another site. `400` without `slug` or `token`.
+- These answers never include phone numbers, emails, notes, ids or other guests.
+
+| Status | `error.code` | When |
+|---|---|---|
+| 400 | `validation_failed` | body rules above (`details[].path` such as `/responses/0/partySize`, `/responses/1/eventSlug`, `/phone`) |
+| 404 | `not_found` | personal link not usable; site not published; unknown reply token (`mine`) |
+| 409 | `rsvp_closed` | an event isn't taking replies (`details.eventSlug`, `details.eventSlugs`) |
+| 409 | `limit_reached` | a public reply on a site with 2,000 guests |
+| 429 | `rate_limited` | over the per-IP limit |
+
+### Owner routes
+
+**Access** is the celebrations rule: the owner or the owner's active-couple partner, anyone else `404`, no token
+`401`. Writes (PUT, DELETE and the import, dry runs included) share the per-user celebration write budget.
+
+| Method | Path | Body | Success |
+|---|---|---|---|
+| GET | `/celebrations/:id/rsvps?eventId=&status=&cursor=&limit=` | | `200 { items: [{ rsvp: Rsvp, guest: RsvpGuest }], nextCursor }`. Newest first answer first. `limit` 1–200, default 100 |
+| GET | `/celebrations/:id/rsvps/stats` | | `200 { events: RsvpEventStats[] }`, one per event in the site's order |
+| GET | `/celebrations/:id/rsvps/export.csv` | | `200` CSV attachment |
+| PUT | `/celebrations/:id/guests/:guestId/rsvps/:eventId` | `{ status, partySize, giftIntent?, message?, dietary? }` | `200 { rsvp }` |
+| DELETE | `/celebrations/:id/rsvps/:rsvpId` | | `204` |
+| POST | `/celebrations/:id/guests/import` | `{ rows: ImportRow[], dryRun: boolean }` | `200 { dryRun, created, skipped: [{ row, reason }], duplicates: [{ row, guestId, duplicateOfRow }] }` |
+
+**List filters.** `status` is `attending|declined|maybe` (anything else is `400`). A bad `cursor` is `400`.
+`possibleDuplicateOf` is `null` again once the guest it points to is deleted.
+
+**Stats:**
+- `invitedGuests` counts the guests whose `eventIds` include the event (`[]` = all events).
+- `invitedPeople` is the sum of those guests' `partySizeMax`.
+- `responded` is the number of answers for the event, so it always equals `attending + declined + maybe`.
+- `attendingPeople` is the sum of `partySize` over attending answers.
+- `noReply` counts invited guests with no answer for the event.
+
+**PUT** records an answer the couple got another way, such as by phone, with `via: 'personal'`.
+- It creates or replaces the answer and isn't bound by `rsvpOpen` or the deadline.
+- It's `400` when the guest isn't invited to the event, or when `partySize` is 0 (unless declined) or more than
+  the guest's `partySizeMax`.
+- It's `404` for an unknown guest or event.
+
+**Import.** An `ImportRow` is `{ name, phone?, email?, household?, partySizeMax?, events?, notes? }`.
+
+- `rows` has 1–500 entries; more is `400`. The rows are parsed in the browser.
+- Each row is checked on its own. A bad row is skipped with a reason, and the others still count.
+- `phone` and `partySizeMax` may be numbers or text. `events` is a list of strings, or one string split on `,` or
+  `;`. Unknown columns are ignored.
+- `events` match an event's slug or title, ignoring case and outer spaces. A missing or empty list means all
+  events.
+- `row` in the answer is the 0-based index into `rows`.
+- `skipped[].reason` is plain English for the couple, for example `Name is missing`, `Email is not a valid
+  address`, `Party size must be a whole number from 1 to 20`, `Unknown event: Sangeet`, or `Over the limit of
+  2,000 guests` (rows beyond the cap).
+- `duplicates` lists rows with the same normalised name and the same phone or email (the same rules as above)
+  as an existing guest (`guestId`) or as an earlier row of the batch (`duplicateOfRow`, `guestId: null`). They
+  are skipped, never merged. Rows with neither phone nor email are never duplicates.
+- `created` is the number of guests created (`source: 'import'`), or the number that would be on a dry run.
+- `dryRun: true` writes nothing and reports exactly what the same call with `dryRun: false` would do.
+
+**CSV export.**
+- `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="<slug>-rsvps.csv"` and
+  `Cache-Control: private, no-store`.
+- UTF-8 with a BOM, so Excel opens Hindi names correctly. RFC 4180: CRLF line ends, fields with `,` `"` CR or LF
+  in double quotes, with quotes doubled.
+- One row per guest per event they are invited to or have answered, ordered by guest name and then by event
+  order.
+- Columns: `Guest, Household, Phone, Email, Added by, Possible duplicate of, Event, Reply, Guests, Gift,
+  Message, Dietary needs, Replied via, Replied at`.
+  - `Reply` is `Attending`, `Can’t make it`, `Maybe` or `No reply`.
+  - `Replied at` is the latest change, as `YYYY-MM-DD HH:mm` in the site's time zone.
+- A cell that starts with `=`, `+`, `-`, `@`, a tab or a CR gets a leading `'`, so a spreadsheet never runs it
+  as a formula. A phone number like `+91…` therefore shows as `'+91…`.
+
+| Status | `error.code` | When |
+|---|---|---|
+| 400 | `validation_failed` | body or query rules above; malformed id |
+| 401 | `unauthorized` | no or bad token |
+| 404 | `not_found` | unknown celebration, guest, event or answer, or one the caller may not manage |
+| 429 | `rate_limited` | over the per-user celebration write budget |
+
+### Cascades and export
+
+- Deleting a guest deletes their answers.
+- Deleting an event deletes its answers, and removes it from guests' `eventIds` as before.
+- Deleting a celebration or the owner's account deletes every answer (`deleteCelebrationsCascade`).
+- `GET /me/export` adds `rsvps: Rsvp[]` (oldest first) to each `celebrations[]` entry. It never includes link or
+  response tokens, or their hashes.

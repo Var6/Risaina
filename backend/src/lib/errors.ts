@@ -35,6 +35,7 @@ export type ErrorCode =
   | 'no_events'
   | 'limit_reached'
   | 'invalid_code'
+  | 'rsvp_closed'
   | 'internal';
 
 export class AppError extends Error {
@@ -128,5 +129,8 @@ export const errors = {
     new AppError(409, 'slug_locked', message),
   noEvents: (message = 'Add at least one event before publishing') => new AppError(422, 'no_events', message),
   limitReached: (message: string) => new AppError(409, 'limit_reached', message),
+  /** RSVPs are not open for these events (rsvpOpen off, or the deadline has passed). Nothing is stored. */
+  rsvpClosed: (eventSlugs: string[], message = 'Replies are closed for this event') =>
+    new AppError(409, 'rsvp_closed', message, { details: { eventSlug: eventSlugs[0], eventSlugs } }),
   internal: (message = 'Internal server error') => new AppError(500, 'internal', message),
 };

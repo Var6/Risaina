@@ -87,6 +87,34 @@ export class GuestRepo {
     return this.db.guests.findOne({ inviteTokenHash: hash });
   }
 
+  /** The guest a public RSVP's response token belongs to (stage 5). */
+  findByResponseTokenHash(hash: string): Promise<GuestDoc | null> {
+    return this.db.guests.findOne({ responseTokenHash: hash });
+  }
+
+  async insertMany(docs: GuestDoc[]): Promise<void> {
+    if (docs.length > 0) await this.db.guests.insertMany(docs, { ordered: false });
+  }
+
+  /** Every guest of a celebration with just what the duplicate checks and stats need (≤ 2,000). */
+  summaries(
+    celebrationId: ObjectId,
+  ): Promise<Pick<GuestDoc, '_id' | 'name' | 'phone' | 'email' | 'eventIds' | 'partySizeMax'>[]> {
+    return this.db.guests
+      .find(
+        { celebrationId },
+        { projection: { _id: 1, name: 1, phone: 1, email: 1, eventIds: 1, partySizeMax: 1 } },
+      )
+      .sort({ createdAt: 1, _id: 1 })
+      .toArray();
+  }
+
+  /** Several guests of one celebration by id. */
+  findMany(ids: ObjectId[], celebrationId: ObjectId): Promise<GuestDoc[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return this.db.guests.find({ _id: { $in: ids }, celebrationId }).toArray();
+  }
+
   /** Compare-and-set on `version` (+1): null when it changed or was deleted since it was read. */
   patchAtVersion(
     id: ObjectId,

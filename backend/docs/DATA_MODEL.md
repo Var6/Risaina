@@ -352,7 +352,7 @@ patterns and never enums, and set no `additionalProperties`. The names avoid `ev
 Celebrations are **not** couple-scoped. They belong to `ownerUserId`. The owner's active-couple partner may
 manage them (`modules/celebrations/access.ts`). The unlink purge leaves them alone. Account deletion deletes
 the user's own celebrations through `deleteCelebrationsCascade` (`modules/celebrations/repo.ts`), which
-covers events and guests. Later stages add their collections (rsvps, registry items, reservations, goals,
+covers events, guests and rsvps. Later stages add their collections (registry items, reservations, goals,
 contributions, media) to that one function. Money in later stages is integer paise.
 
 ### `celebrations`
@@ -381,8 +381,9 @@ Reserved event slugs (stage 3): `registry gifts rsvp i embed photos gallery gues
 `celebrationId, name (1–120), phone (≤30)|null, email (≤254)|null, household (≤120)|null, partySizeMax
 (1–20; 1 = one person), eventIds [ObjectId] (events of the celebration; [] = all events), inviteTokenHash?
 (sha256 hex of the personal link token), inviteTokenCreatedAt?, openedAt|null (first open), lastOpenedAt|null,
-openCount, source ('manual'; later 'import', 'public_rsvp'; code pattern), notes (≤1000)|null, version (≥1,
-+1 per owner edit), updatedBy, createdAt, updatedAt`. ≤ 2,000 per celebration. Created at boot with a
+openCount, source ('manual' | 'import' | 'public_rsvp'; code pattern), notes (≤1000)|null,
+responseTokenHash? (stage 5), possibleDuplicateOf? (stage 5), version (≥1, +1 per owner edit), updatedBy?
+(absent on a guest made by a public RSVP), createdAt, updatedAt`. ≤ 2,000 per celebration. Created at boot with a
 pattern-only validator (no enums, no `additionalProperties`).
 
 - The token (24 random bytes, base64url, 32 characters) is never stored or logged; only its hash. With no
@@ -392,9 +393,33 @@ pattern-only validator (no enums, no `additionalProperties`).
   atomic update. It does not change `version` or `updatedAt`. Neither do link changes.
 - Deleting an event `$pull`s it from every guest's `eventIds`.
 - Deleted with the celebration and with the owner's account (`deleteCelebrationsCascade`).
+- Stage 5: `responseTokenHash` is the sha256 hex of a public RSVP's response token (24 random bytes,
+  base64url), only on `source: 'public_rsvp'` guests, absent otherwise. `possibleDuplicateOf` is a guest id,
+  set when a public RSVP guest is created whose normalised name (trimmed, lowercase, spaces collapsed) plus
+  phone (digits only, last 10) or email (lowercase) matches an existing guest. It is a flag; nothing is merged.
+  A public RSVP guest's `eventIds` are the events it answered, and its `partySizeMax` the largest party it
+  replied with (at least 1); later replies with the same token add to both and bump `version`.
+- `source: 'import'` guests come from `POST /celebrations/:id/guests/import`.
 
 Indexes: `{celebrationId:1, createdAt:1}` (list, count, cascade delete, export); `{inviteTokenHash:1}` unique,
-sparse (personal page lookup).
+sparse (personal page lookup); `{responseTokenHash:1}` unique, sparse (stage 5: public RSVP updates and
+`GET /public/rsvp/mine`).
+
+### `rsvps` (stage 5, 2026-12-08)
+`celebrationId, eventId, guestId, status ('attending'|'declined'|'maybe'; code pattern), partySize (0–20; 0
+only when declined, and a declined answer is always stored with 0), giftIntent ('none'|'physical'|'money'|
+'undecided'; code pattern), message (≤500)|null, dietary (≤200)|null, via ('personal'|'public'; code pattern),
+respondedAt (first answer), updatedAt (latest change), version (1 on the first answer, +1 per change)`.
+Created at boot with a pattern-only validator (no enums, no `additionalProperties`).
+
+- One answer per guest per event: writes are an upsert on `{eventId, guestId}`. When two first answers race,
+  the loser's duplicate-key error is retried as a plain update of the row the winner created.
+- `via: 'personal'` covers answers from a personal link and answers the couple records themselves.
+- Deleted with the guest, with the event, with the celebration and with the owner's account
+  (`deleteCelebrationsCascade`). Included in `GET /me/export` (`celebrations[].rsvps`).
+
+Indexes: `{eventId:1, guestId:1}` unique (the upsert key); `{celebrationId:1, eventId:1}` (owner list, stats,
+cascade delete, export); `{guestId:1}` (a guest's answers, deleting a guest).
 
 ## Web handoff codes (events and registry module, stage 2, 2026-12-05)
 
