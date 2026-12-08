@@ -1271,7 +1271,8 @@ refused. Responses give UTC (`2026-12-20T13:00:00.000Z`).
 - Celebration slugs are unique across the site. Event slugs are unique within their celebration.
 - Reserved celebration slugs (answered as taken): `api dashboard signin signup signout join i c e p embed
   assets static admin app www help about privacy terms delete-account play support blog legal robots.txt
-  sitemap.xml favicon.ico well-known _next new settings account login logout register auth`.
+  sitemap.xml favicon.ico well-known _next new settings account login logout register auth templates`
+  (`templates` since stage 11: the website's design previews live at `/templates/{id}`).
 - Without a `slug`, a celebration's slug comes from the partner names: `aanya-kabir`, then `aanya-kabir-2`, and
   so on. Accents are dropped (`Zoë` → `zoe`). Names with no Latin letters give `celebration`. A derived slug that
   is reserved is numbered (`help-2`).
@@ -2399,6 +2400,11 @@ They have no settings schema.
   and the app get the same answer. It comes after the access check (`403`/`404` first).
 - An id the registry doesn't know keeps today's answer: `400 validation_failed`.
 - A stored `templateId` therefore never becomes premium through the API.
+
+### Reserved slug
+
+`templates` joins the reserved celebration slugs (answered as `409 slug_taken`): the website shows each design's
+"Coming soon" preview at `/templates/{id}`.
 
 ### New error code
 

@@ -51,6 +51,8 @@ export const RESERVED_CELEBRATION_SLUGS: ReadonlySet<string> = new Set([
   'logout',
   'register',
   'auth',
+  // Stage 11: the website's "Coming soon" design previews (/templates/{id}).
+  'templates',
 ]);
 
 export function isReservedCelebrationSlug(s: string): boolean {

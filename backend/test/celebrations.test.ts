@@ -96,6 +96,8 @@ describe('slug helpers', () => {
       'aanya-kabir-3',
     );
     expect(firstFree('admin', new Set(), isReservedCelebrationSlug)).toBe('admin-2');
+    // stage 11: the website's design previews live at /templates/{id}
+    expect(isReservedCelebrationSlug('templates')).toBe(true);
     const fifty = 'a'.repeat(50);
     const suggestion = firstFree(fifty, new Set([fifty]));
     expect(isValidSlug(suggestion)).toBe(true);
