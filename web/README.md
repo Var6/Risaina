@@ -85,7 +85,8 @@ No redirect URI is needed: the button uses the popup flow and posts the ID token
 | `/privacy`, `/terms`, `/delete-account` | Static HTML in `public/legal/`, reached through rewrites in `next.config.ts` |
 | `/.well-known/assetlinks.json`, `/robots.txt`, `/sitemap.xml`, icons | Android App Links and metadata |
 | `/signin`, `/signup` | Email and password (and Google when configured) |
-| `/dashboard`, `/dashboard/new`, `/dashboard/[id]`, `/dashboard/[id]/guests`, `/dashboard/[id]/events/new`, `/dashboard/[id]/events/[eventId]` | The signed-in dashboard |
+| `/dashboard`, `/dashboard/new`, `/dashboard/[id]`, `/dashboard/[id]/guests`, `/dashboard/[id]/design`, `/dashboard/[id]/events/new`, `/dashboard/[id]/events/[eventId]` | The signed-in dashboard (files under `app/dashboard/(manage)/`, which holds its header and footer) |
+| `/dashboard/[id]/preview` | The owner's full-page preview of the invitation, drafts included (owner or partner only, `noindex`, never cached) |
 | `/[slug]`, `/[slug]/[eventSlug]` | Public celebration pages (placeholder "classic" template), each with an `opengraph-image` |
 | `/[slug]/[eventSlug]/calendar.ics` | "Add to calendar" download for one event |
 | `/i/[token]` | A guest's personal invitation (never cached, not indexed, no referrer) |
@@ -197,6 +198,23 @@ Contract: `docs/specs/2026-12-06-stage3-contract.md`.
 - **Real visitor IP:** with `WEB_PROXY_SECRET` set, `lib/server/proxy-headers.ts` (server-only) adds
   `X-Risaina-Client-IP` and `X-Risaina-Proxy` to every API call; `X-Forwarded-For` is still sent.
 
+### Templates and Design (stage 4)
+- **Registry** (`src/templates/registry.ts`): each template folder has a `manifest.ts` (id, name, `tier`,
+  description, `defaults`, a Zod `settingsSchema` matching the server's, and the Design controls) and its
+  component; `index.tsx` maps an id to the component and falls back to the default (`classic`) for unknown ids.
+  `resolveSettings(templateId, raw)` merges stored settings over the defaults key by key, drops values the
+  template doesn't accept and unknown keys, and never throws. `InvitationView.settings` holds the result.
+- **Classic** is still a placeholder (decision D3): six light accent palettes (`classic/palettes.ts`, WCAG AA
+  checked by `tests/templates.test.ts`), a serif or sans heading style (the site's Fraunces and Inter), the
+  countdown and schedule switches, print CSS and reduced motion. Its styles live in the template folder only.
+  Swapping in the real design means replacing `src/templates/classic/` and keeping the id and settings keys.
+- **Templates stay client-renderable** (no server-only imports): Dashboard → Design renders the same
+  component in the browser as a live preview, with the site's real InvitationView and the unsaved settings.
+  "Save design" sends `PATCH {templateId, templateSettings, expectedVersion}` (server action `updateDesign`).
+- **Preview** (`/dashboard/[id]/preview`) reads `GET /celebrations/:id`, maps it through the guest-safe shapes
+  (`lib/preview.ts`) into the same InvitationView, and renders it under a "Preview" banner. In a preview the
+  event titles don't link to public pages (a draft has none) and "Add to calendar" is a `data:` file.
+
 ## Tests and manual checks
 
 `npm test` covers the session logic (shared refreshes, the single retry, never rotating while rendering,
@@ -207,7 +225,9 @@ the handoff `next` check, join-code normalising, the share links and the accept-
 and "opened" wording and preview-bot detection (`tests/invitation.test.ts`), the `.ics` file and Google
 Calendar link (`tests/calendar.test.ts`), friendly zone names and alias saving (`tests/zones.test.ts`), the
 proxy headers with the secret set and unset (`tests/proxy-headers.test.ts`), and the guest form, link
-status and error mapping (`tests/guests.test.ts`).
+status and error mapping (`tests/guests.test.ts`). Stage 4 adds the registry, `resolveSettings`, manifest and
+server agreement, palette contrast and template rendering (`tests/templates.test.ts`), and the Design state,
+the owner-data adapter and the preview page's access (`tests/design.test.ts`).
 
 Before a release, check by hand against a local API (about 10 minutes):
 
