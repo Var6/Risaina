@@ -2,6 +2,26 @@ import type { NextConfig } from 'next';
 
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.risaina.app';
 
+/**
+ * Framing (stage 10): every page sends `X-Frame-Options: DENY`, except the embed widget `/{slug}/embed`, which other
+ * websites may show in an iframe (`Content-Security-Policy: frame-ancestors *`, no X-Frame-Options). The two
+ * patterns are built from one slug pattern so every path gets exactly one of them (tests/embed.test.ts checks).
+ * The site's own sections are never a slug, so `/dashboard/embed` or `/join/embed` can't be framed.
+ */
+const NOT_A_SLUG = ['api', 'auth', 'dashboard', 'i', 'join', 'signin', 'signup', 'legal', 'assets', '_next'];
+const EMBED_SLUG = `(?!(?:${NOT_A_SLUG.join('|')})(?:/|$))[^/]+`;
+/** `/{slug}/embed` (and a trailing slash). */
+export const EMBED_SOURCE = `/:slug(${EMBED_SLUG})/embed`;
+/** Every other path, the home page included. */
+export const NOT_EMBED_SOURCE = `/:path((?!${EMBED_SLUG}/embed/?$).*)`;
+
+const SECURITY_HEADERS = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+];
+
 const nextConfig: NextConfig = {
   // The classic caching model (no Cache Components): public celebration pages use `revalidate` ISR and the
   // signed-in dashboard renders per request. See README "Caching".
@@ -29,14 +49,14 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      { source: '/:path*', headers: SECURITY_HEADERS },
+      { source: NOT_EMBED_SOURCE, headers: [{ key: 'X-Frame-Options', value: 'DENY' }] },
       {
-        source: '/:path*',
+        // The embed widget (stage 10): any website may frame it. Public data only, no cookies; never indexed.
+        source: EMBED_SOURCE,
         headers: [
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Content-Security-Policy', value: 'frame-ancestors *' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
         ],
       },
       {
