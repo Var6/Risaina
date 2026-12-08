@@ -3075,6 +3075,470 @@
           "createdAt"
         ]
       },
+      "CelebrationMediaItemInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "album": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "'upload' | 'external'"
+          },
+          "type": {
+            "type": "string",
+            "description": "'image' | 'pdf' | 'link'"
+          },
+          "url": {
+            "type": "string",
+            "description": "Uploads: a 7-day signed GET URL. External: the link itself"
+          },
+          "thumbUrl": {
+            "description": "A signed GET URL of the thumbnail; null without one",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "eventId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownerRef": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "sizeBytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Uploads: the object plus its thumb; external: null"
+          },
+          "linkCheck": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "description": "'ok' | 'broken' (4xx, 5xx, DNS failure or timeout) | 'not_image' (a picture whose content-type is not image/*) | 'blocked' (failed the address rules) | 'unchecked' (tolerate unknown values)"
+                  },
+                  "httpStatus": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "checkedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "ISO-8601 UTC timestamp",
+                        "example": "2026-10-25T12:00:00.000Z"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "httpStatus",
+                  "checkedAt"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "External items only; null for uploads"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "album",
+          "kind",
+          "type",
+          "url",
+          "thumbUrl",
+          "caption",
+          "width",
+          "height",
+          "eventId",
+          "ownerRef",
+          "order",
+          "sizeBytes",
+          "linkCheck",
+          "createdAt"
+        ]
+      },
+      "LinkCheckItemInput": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "where": {
+            "type": "string",
+            "description": "'cover' | 'gallery' | 'invitation' | 'album_link' | 'registry' | 'goal' | 'venue'"
+          },
+          "field": {
+            "type": "string",
+            "description": "'image' | 'link' | 'product' | 'map': what the URL is used as"
+          },
+          "label": {
+            "type": "string",
+            "description": "What to show the couple: a caption, gift name, goal or event title"
+          },
+          "status": {
+            "type": "string",
+            "description": "'ok' | 'broken' (4xx, 5xx, DNS failure or timeout) | 'not_image' (a picture whose content-type is not image/*) | 'blocked' (failed the address rules) | 'unchecked' (tolerate unknown values)"
+          },
+          "httpStatus": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checkedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "ISO-8601 UTC timestamp",
+                "example": "2026-10-25T12:00:00.000Z"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mediaId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The media item (cover, gallery, invitation, album_link)"
+          },
+          "eventId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The event (invitation, venue)"
+          },
+          "ownerRef": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The registry item or gift goal"
+          }
+        },
+        "required": [
+          "url",
+          "where",
+          "field",
+          "label",
+          "status",
+          "httpStatus",
+          "checkedAt",
+          "mediaId",
+          "eventId",
+          "ownerRef"
+        ]
+      },
+      "PublicCoverInput": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "thumbUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "url",
+          "thumbUrl",
+          "width",
+          "height"
+        ]
+      },
+      "PublicGalleryItemInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "url": {
+            "type": "string"
+          },
+          "thumbUrl": {
+            "description": "null: show url",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "thumbUrl",
+          "caption",
+          "width",
+          "height"
+        ]
+      },
+      "PublicAlbumLinkInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "description": "The caption",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url"
+        ]
+      },
+      "PublicInvitationInput": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "'template' | 'media'; 'template' has items: []"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "'image' | 'pdf' | 'link'"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "thumbUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "caption": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "width": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "height": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "url",
+                "thumbUrl",
+                "caption",
+                "width",
+                "height"
+              ]
+            }
+          }
+        },
+        "required": [
+          "mode",
+          "items"
+        ]
+      },
       "PublicRsvpInput": {
         "type": "object",
         "properties": {
@@ -3481,6 +3945,27 @@
             "type": "string",
             "description": "Stage 9: always 'anonymous' (decision D6; tolerate unknown values). Older sites without it read as 'anonymous'"
           },
+          "cover": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "mediaId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$",
+                    "example": "665f1c2e9b1d4a3f8c2e7a10"
+                  }
+                },
+                "required": [
+                  "mediaId"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stage 10: the cover item (GET media?album=cover shows it); null: the template's artwork"
+          },
           "timeZone": {
             "type": "string"
           },
@@ -3528,6 +4013,7 @@
           "gifts",
           "upi",
           "contributorVisibility",
+          "cover",
           "timeZone",
           "publishedAt",
           "version",
@@ -3654,6 +4140,29 @@
               }
             ]
           },
+          "invitation": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "description": "'template' | 'media' (tolerate unknown values)"
+              },
+              "mediaIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{24}$",
+                  "example": "665f1c2e9b1d4a3f8c2e7a10"
+                },
+                "description": "The ready invitation items, in album order"
+              }
+            },
+            "required": [
+              "mode",
+              "mediaIds"
+            ],
+            "description": "Stage 10. Older events read as { mode: 'template', mediaIds: [] }"
+          },
           "order": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -3689,6 +4198,7 @@
           "dressCode",
           "rsvpOpen",
           "rsvpDeadline",
+          "invitation",
           "order",
           "version",
           "createdAt",
@@ -3905,6 +4415,9 @@
                 "type": "null"
               }
             ]
+          },
+          "invitation": {
+            "$ref": "#/components/schemas/PublicInvitationInput"
           }
         },
         "required": [
@@ -3918,7 +4431,8 @@
           "schedule",
           "dressCode",
           "rsvpOpen",
-          "rsvpDeadline"
+          "rsvpDeadline",
+          "invitation"
         ]
       },
       "TemplateListInput": {
@@ -4147,6 +4661,19 @@
               "null"
             ]
           },
+          "imageMediaId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stage 10: an uploaded picture (GET media?album=registry, ownerRef = this item). Never set together with imageUrl: setting one clears the other"
+          },
           "productUrl": {
             "type": [
               "string",
@@ -4223,6 +4750,7 @@
           "name",
           "description",
           "imageUrl",
+          "imageMediaId",
           "productUrl",
           "pricePaise",
           "quantityRequired",
@@ -4481,6 +5009,19 @@
               "null"
             ]
           },
+          "imageMediaId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stage 10: an uploaded picture (GET media?album=goal, ownerRef = this goal). Never set together with imageUrl: setting one clears the other"
+          },
           "targetPaise": {
             "anyOf": [
               {
@@ -4534,6 +5075,7 @@
           "title",
           "description",
           "imageUrl",
+          "imageMediaId",
           "targetPaise",
           "confirmedPaise",
           "status",
@@ -8526,6 +9068,478 @@
         ],
         "additionalProperties": false
       },
+      "CelebrationMediaItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "album": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "'upload' | 'external'"
+          },
+          "type": {
+            "type": "string",
+            "description": "'image' | 'pdf' | 'link'"
+          },
+          "url": {
+            "type": "string",
+            "description": "Uploads: a 7-day signed GET URL. External: the link itself"
+          },
+          "thumbUrl": {
+            "description": "A signed GET URL of the thumbnail; null without one",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "eventId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownerRef": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "sizeBytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Uploads: the object plus its thumb; external: null"
+          },
+          "linkCheck": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "description": "'ok' | 'broken' (4xx, 5xx, DNS failure or timeout) | 'not_image' (a picture whose content-type is not image/*) | 'blocked' (failed the address rules) | 'unchecked' (tolerate unknown values)"
+                  },
+                  "httpStatus": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "checkedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "description": "ISO-8601 UTC timestamp",
+                        "example": "2026-10-25T12:00:00.000Z"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "httpStatus",
+                  "checkedAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "External items only; null for uploads"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO-8601 UTC timestamp",
+            "example": "2026-10-25T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "album",
+          "kind",
+          "type",
+          "url",
+          "thumbUrl",
+          "caption",
+          "width",
+          "height",
+          "eventId",
+          "ownerRef",
+          "order",
+          "sizeBytes",
+          "linkCheck",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "LinkCheckItem": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "where": {
+            "type": "string",
+            "description": "'cover' | 'gallery' | 'invitation' | 'album_link' | 'registry' | 'goal' | 'venue'"
+          },
+          "field": {
+            "type": "string",
+            "description": "'image' | 'link' | 'product' | 'map': what the URL is used as"
+          },
+          "label": {
+            "type": "string",
+            "description": "What to show the couple: a caption, gift name, goal or event title"
+          },
+          "status": {
+            "type": "string",
+            "description": "'ok' | 'broken' (4xx, 5xx, DNS failure or timeout) | 'not_image' (a picture whose content-type is not image/*) | 'blocked' (failed the address rules) | 'unchecked' (tolerate unknown values)"
+          },
+          "httpStatus": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checkedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "ISO-8601 UTC timestamp",
+                "example": "2026-10-25T12:00:00.000Z"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mediaId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The media item (cover, gallery, invitation, album_link)"
+          },
+          "eventId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The event (invitation, venue)"
+          },
+          "ownerRef": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The registry item or gift goal"
+          }
+        },
+        "required": [
+          "url",
+          "where",
+          "field",
+          "label",
+          "status",
+          "httpStatus",
+          "checkedAt",
+          "mediaId",
+          "eventId",
+          "ownerRef"
+        ],
+        "additionalProperties": false
+      },
+      "PublicCover": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "thumbUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "url",
+          "thumbUrl",
+          "width",
+          "height"
+        ],
+        "additionalProperties": false
+      },
+      "PublicGalleryItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$",
+            "example": "665f1c2e9b1d4a3f8c2e7a10"
+          },
+          "url": {
+            "type": "string"
+          },
+          "thumbUrl": {
+            "description": "null: show url",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "thumbUrl",
+          "caption",
+          "width",
+          "height"
+        ],
+        "additionalProperties": false
+      },
+      "PublicAlbumLink": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "description": "The caption",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "PublicInvitation": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "'template' | 'media'; 'template' has items: []"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "'image' | 'pdf' | 'link'"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "thumbUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "caption": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "width": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "height": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "url",
+                "thumbUrl",
+                "caption",
+                "width",
+                "height"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "mode",
+          "items"
+        ],
+        "additionalProperties": false
+      },
       "PublicRsvp": {
         "type": "object",
         "properties": {
@@ -8940,6 +9954,28 @@
             "type": "string",
             "description": "Stage 9: always 'anonymous' (decision D6; tolerate unknown values). Older sites without it read as 'anonymous'"
           },
+          "cover": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "mediaId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$",
+                    "example": "665f1c2e9b1d4a3f8c2e7a10"
+                  }
+                },
+                "required": [
+                  "mediaId"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stage 10: the cover item (GET media?album=cover shows it); null: the template's artwork"
+          },
           "timeZone": {
             "type": "string"
           },
@@ -8987,6 +10023,7 @@
           "gifts",
           "upi",
           "contributorVisibility",
+          "cover",
           "timeZone",
           "publishedAt",
           "version",
@@ -9116,6 +10153,30 @@
               }
             ]
           },
+          "invitation": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "description": "'template' | 'media' (tolerate unknown values)"
+              },
+              "mediaIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{24}$",
+                  "example": "665f1c2e9b1d4a3f8c2e7a10"
+                },
+                "description": "The ready invitation items, in album order"
+              }
+            },
+            "required": [
+              "mode",
+              "mediaIds"
+            ],
+            "additionalProperties": false,
+            "description": "Stage 10. Older events read as { mode: 'template', mediaIds: [] }"
+          },
           "order": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -9151,6 +10212,7 @@
           "dressCode",
           "rsvpOpen",
           "rsvpDeadline",
+          "invitation",
           "order",
           "version",
           "createdAt",
@@ -9374,6 +10436,9 @@
                 "type": "null"
               }
             ]
+          },
+          "invitation": {
+            "$ref": "#/components/schemas/PublicInvitation"
           }
         },
         "required": [
@@ -9387,7 +10452,8 @@
           "schedule",
           "dressCode",
           "rsvpOpen",
-          "rsvpDeadline"
+          "rsvpDeadline",
+          "invitation"
         ],
         "additionalProperties": false
       },
@@ -9621,6 +10687,19 @@
               "null"
             ]
           },
+          "imageMediaId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stage 10: an uploaded picture (GET media?album=registry, ownerRef = this item). Never set together with imageUrl: setting one clears the other"
+          },
           "productUrl": {
             "type": [
               "string",
@@ -9697,6 +10776,7 @@
           "name",
           "description",
           "imageUrl",
+          "imageMediaId",
           "productUrl",
           "pricePaise",
           "quantityRequired",
@@ -9960,6 +11040,19 @@
               "null"
             ]
           },
+          "imageMediaId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{24}$",
+                "example": "665f1c2e9b1d4a3f8c2e7a10"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stage 10: an uploaded picture (GET media?album=goal, ownerRef = this goal). Never set together with imageUrl: setting one clears the other"
+          },
           "targetPaise": {
             "anyOf": [
               {
@@ -10013,6 +11106,7 @@
           "title",
           "description",
           "imageUrl",
+          "imageMediaId",
           "targetPaise",
           "confirmedPaise",
           "status",
@@ -25761,6 +26855,1153 @@
         }
       }
     },
+    "/api/v1/celebrations/{id}/media/uploads": {
+      "post": {
+        "summary": "Start an upload (cover, gallery, invitation, gift or goal picture)",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Images image/jpeg | image/png | image/webp up to 3 MiB; PDFs (application/pdf) up to 4 MiB, invitation only; anything else 415 unsupported_media, too big 413 payload_too_large. An optional thumb (image, ≤ 300 KiB) gets its own upload URL. invitation needs eventId; registry and goal need ownerRef (the item or goal); elsewhere they are 400. 409 media_limit (details.album, details.max) past 60 gallery items (uploads and external images together), 10 album links or 6 invitation items per event. 409 storage_full (details.usedBytes, details.limitBytes) past 150 MiB of uploads per site. PUT the file (and thumb) with exactly the headers given (the website does it from its server: the bucket has no CORS), then call …/complete. The row is pending until then.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "album": {
+                    "type": "string",
+                    "enum": [
+                      "cover",
+                      "gallery",
+                      "invitation",
+                      "registry",
+                      "goal"
+                    ],
+                    "description": "cover | gallery | invitation | registry | goal"
+                  },
+                  "contentType": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "image/jpeg | image/png | image/webp (≤ 3 MiB); application/pdf (≤ 4 MiB, invitation only). Others: 415"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "Bytes"
+                  },
+                  "width": {
+                    "description": "From the browser, for layout",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20000
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20000
+                  },
+                  "eventId": {
+                    "description": "Required for invitation, refused otherwise",
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$",
+                    "example": "665f1c2e9b1d4a3f8c2e7a10"
+                  },
+                  "ownerRef": {
+                    "description": "The registry item (album registry) or gift goal (album goal); required there, refused otherwise",
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$",
+                    "example": "665f1c2e9b1d4a3f8c2e7a10"
+                  },
+                  "caption": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "≤ 300; blank or null clears it"
+                  },
+                  "thumb": {
+                    "description": "The browser-made thumbnail (long edge ≤ 640 px), uploaded with the image",
+                    "type": "object",
+                    "properties": {
+                      "contentType": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "image/jpeg | image/png | image/webp"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991,
+                        "description": "Bytes, ≤ 307200 (300 KiB)"
+                      }
+                    },
+                    "required": [
+                      "contentType",
+                      "size"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "album",
+                  "contentType",
+                  "size"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "mediaId": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{24}$",
+                      "example": "665f1c2e9b1d4a3f8c2e7a10"
+                    },
+                    "uploadUrl": {
+                      "type": "string",
+                      "description": "PUT the file here, with exactly `headers`"
+                    },
+                    "headers": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "thumbUploadUrl": {
+                      "description": "When a thumb was declared: PUT it here",
+                      "type": "string"
+                    },
+                    "thumbHeaders": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "description": "The upload URLs stop working then",
+                      "example": "2026-10-25T12:00:00.000Z"
+                    }
+                  },
+                  "required": [
+                    "mediaId",
+                    "uploadUrl",
+                    "headers",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/media/{mediaId}/complete": {
+      "post": {
+        "summary": "Finish an upload: check the stored file (and thumb) and attach it",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "409 media_not_ready until the file (and declared thumb) are uploaded. A size other than declared is 422 upload_mismatch and a wrong type (Content-Type or magic bytes) 415; both discard the upload, objects included. Then it is ready and attached: a cover becomes celebration.cover (version + 1; the previous cover is deleted), a gift or goal picture its imageMediaId (imageUrl cleared, version + 1; the previous picture is deleted), an invitation item joins the event’s mediaIds. Completing again gives the same answer.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "mediaId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CelebrationMediaItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/media/external": {
+      "post": {
+        "summary": "Add an external picture or link (stored, never downloaded)",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "cover and gallery take type image; invitation image or link (with eventId); album_link type link. Registry and goal pictures by URL stay the item’s imageUrl. Attached at once like a completed upload; a link check runs after the answer (linkCheck.status starts unchecked). 409 media_limit (details.album, details.max) past 60 gallery items (uploads and external images together), 10 album links or 6 invitation items per event.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "album": {
+                    "type": "string",
+                    "enum": [
+                      "cover",
+                      "gallery",
+                      "invitation",
+                      "album_link"
+                    ],
+                    "description": "cover | gallery (type image) | invitation (image or link) | album_link (link). Registry and goal pictures by URL are the item’s imageUrl"
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "https:// only (port 443), no user name or password, ≤ 2000. Stored, never downloaded"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "image",
+                      "link"
+                    ],
+                    "description": "image: a picture to show; link: a page to open"
+                  },
+                  "caption": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "≤ 300; blank or null clears it"
+                  },
+                  "eventId": {
+                    "description": "Required for invitation, refused otherwise",
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$",
+                    "example": "665f1c2e9b1d4a3f8c2e7a10"
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20000
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20000
+                  }
+                },
+                "required": [
+                  "album",
+                  "url",
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CelebrationMediaItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/media": {
+      "get": {
+        "summary": "The site’s ready photos, PDFs and links, by album then order",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Optional album and eventId filters. Uploads carry 7-day signed URLs; never cached. storage is the whole site’s uploaded bytes against the 150 MiB allowance. The UPI QR is not listed (GET …/upi-qr).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cover",
+                "gallery",
+                "invitation",
+                "album_link",
+                "registry",
+                "goal"
+              ]
+            },
+            "in": "query",
+            "name": "album",
+            "required": false,
+            "description": "cover | gallery | invitation | album_link | registry | goal (the UPI QR has its own routes)"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "query",
+            "name": "eventId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CelebrationMediaItem"
+                      }
+                    },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "usedBytes": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "limitBytes": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "usedBytes",
+                        "limitBytes"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Uploaded bytes of the whole site (ready uploads, thumbs and pending uploads)"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "storage"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/media/order": {
+      "put": {
+        "summary": "Reorder an album (gallery, album links, or one event’s invitation)",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "ids must be exactly the album's ready items (that event's for invitation, which needs eventId), each once; otherwise 400 validation_failed. An invitation’s mediaIds follow the new order.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "album": {
+                    "type": "string",
+                    "enum": [
+                      "gallery",
+                      "invitation",
+                      "album_link"
+                    ],
+                    "description": "gallery | invitation | album_link"
+                  },
+                  "eventId": {
+                    "description": "Required for invitation",
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$",
+                    "example": "665f1c2e9b1d4a3f8c2e7a10"
+                  },
+                  "ids": {
+                    "maxItems": 60,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{24}$",
+                      "example": "665f1c2e9b1d4a3f8c2e7a10"
+                    },
+                    "description": "Exactly that album's ready items (that event's, for invitation), each once"
+                  }
+                },
+                "required": [
+                  "album",
+                  "ids"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CelebrationMediaItem"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/media/{mediaId}": {
+      "patch": {
+        "summary": "Change an item’s caption",
+        "tags": [
+          "Celebrations"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "caption": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "≤ 300; blank or null clears it"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "mediaId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CelebrationMediaItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete an item: detached everywhere, its object and thumb deleted",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "A cover goes back to the template’s artwork (version + 1); a gift or goal loses its picture (version + 1); an invitation’s mediaIds lose it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "mediaId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/media/{mediaId}/check": {
+      "post": {
+        "summary": "Check an external link again now",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "External items only (an upload is 400). At most one per item per minute: 429 rate_limited with Retry-After. Takes up to 5 seconds; reads only the status and headers.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "mediaId",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CelebrationMediaItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/celebrations/{id}/link-checks": {
+      "get": {
+        "summary": "Every external link the site uses, with its latest check (for \"Links to fix\")",
+        "tags": [
+          "Celebrations"
+        ],
+        "description": "Media links (cover, gallery, invitation, album_link) and the gift, goal and venue URLs. status unchecked until the first check; those are checked in the background. Never cached.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$",
+              "example": "665f1c2e9b1d4a3f8c2e7a10"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LinkCheckItem"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/celebrations": {
       "get": {
         "summary": "My celebrations and my active partner's, newest first",
@@ -26292,6 +28533,10 @@
                       "type": "string"
                     },
                     "additionalProperties": {}
+                  },
+                  "cover": {
+                    "description": "Stage 10: null goes back to the template's own artwork and deletes the cover item. A cover is set by completing or adding a cover item (the media routes), never here",
+                    "type": "null"
                   },
                   "expectedVersion": {
                     "type": "integer",
@@ -27213,6 +29458,24 @@
                       }
                     ]
                   },
+                  "invitation": {
+                    "description": "Stage 10. Items are added through the media routes (album invitation, this eventId)",
+                    "type": "object",
+                    "properties": {
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "template",
+                          "media"
+                        ],
+                        "description": "template: the design's own invitation; media: the couple's uploads and links (needs at least one ready item: 409 invitation_empty)"
+                      }
+                    },
+                    "required": [
+                      "mode"
+                    ],
+                    "additionalProperties": false
+                  },
                   "expectedVersion": {
                     "type": "integer",
                     "minimum": 1,
@@ -27409,6 +29672,7 @@
         "tags": [
           "Public"
         ],
+        "description": "Stage 10: cover, gallery and albumLinks, and each event’s invitation. Uploads carry 7-day signed URLs; an external picture whose link check is broken, not_image or blocked is left out (the cover falls back to the template). Cache-Control: public, max-age=60, s-maxage=300.",
         "parameters": [
           {
             "schema": {
@@ -27437,11 +29701,39 @@
                       "items": {
                         "$ref": "#/components/schemas/PublicEvent"
                       }
+                    },
+                    "cover": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicCover"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The cover photo; null: the template’s own artwork (also when an external cover’s link is broken)"
+                    },
+                    "gallery": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicGalleryItem"
+                      },
+                      "description": "In the couple’s order"
+                    },
+                    "albumLinks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicAlbumLink"
+                      },
+                      "description": "In the couple’s order"
                     }
                   },
                   "required": [
                     "celebration",
-                    "events"
+                    "events",
+                    "cover",
+                    "gallery",
+                    "albumLinks"
                   ],
                   "additionalProperties": false
                 }
@@ -27517,13 +29809,41 @@
                         "$ref": "#/components/schemas/PublicRsvp"
                       },
                       "description": "The guest's own answers for these events, in the site's order (stage 5)"
+                    },
+                    "cover": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicCover"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The cover photo; null: the template’s own artwork (also when an external cover’s link is broken)"
+                    },
+                    "gallery": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicGalleryItem"
+                      },
+                      "description": "In the couple’s order"
+                    },
+                    "albumLinks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicAlbumLink"
+                      },
+                      "description": "In the couple’s order"
                     }
                   },
                   "required": [
                     "celebration",
                     "events",
                     "guest",
-                    "responses"
+                    "responses",
+                    "cover",
+                    "gallery",
+                    "albumLinks"
                   ],
                   "additionalProperties": false
                 }
@@ -28084,11 +30404,39 @@
                     },
                     "event": {
                       "$ref": "#/components/schemas/PublicEvent"
+                    },
+                    "cover": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PublicCover"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The cover photo; null: the template’s own artwork (also when an external cover’s link is broken)"
+                    },
+                    "gallery": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicGalleryItem"
+                      },
+                      "description": "In the couple’s order"
+                    },
+                    "albumLinks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicAlbumLink"
+                      },
+                      "description": "In the couple’s order"
                     }
                   },
                   "required": [
                     "celebration",
-                    "event"
+                    "event",
+                    "cover",
+                    "gallery",
+                    "albumLinks"
                   ],
                   "additionalProperties": false
                 }
