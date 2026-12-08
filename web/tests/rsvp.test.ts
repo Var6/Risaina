@@ -63,9 +63,9 @@ describe('RSVP form checks', () => {
     }
   });
 
-  it('does not ask again for contact details when changing an earlier reply', () => {
-    const v = values({ name: 'Meera', answers: { haldi: { status: 'maybe', partySize: '1', giftIntent: 'undecided' }, wedding: { status: '', partySize: '1', giftIntent: 'undecided' } } });
-    expect(checkRsvp(v, { kind: 'public', events, maxPartySize: 10, changing: true }).ok).toBe(true);
+  it('never asks a personal link for a name or contact details', () => {
+    const v = values({ answers: { haldi: { status: 'maybe', partySize: '1', giftIntent: 'undecided' }, wedding: { status: '', partySize: '1', giftIntent: 'undecided' } } });
+    expect(checkRsvp(v, { kind: 'personal', events, maxPartySize: 2 }).ok).toBe(true);
   });
 
   it('needs at least one answer, and caps counts', () => {
@@ -174,6 +174,8 @@ describe('RSVP error mapping', () => {
     expect(closedEventSlugs(['haldi'])).toEqual(['haldi']);
     expect(closedEventSlugs([{ eventSlug: 'haldi' }, { slug: 'wedding' }])).toEqual(['haldi', 'wedding']);
     expect(closedEventSlugs({ eventSlugs: ['haldi'] })).toEqual(['haldi']);
+    // The API's shape: the first closed event and all of them.
+    expect(closedEventSlugs({ eventSlug: 'haldi', eventSlugs: ['haldi', 'wedding'] })).toEqual(['haldi', 'wedding']);
     expect(closedEventSlugs(null)).toEqual([]);
     expect(rsvpErrorMessage({ code: 'rsvp_closed', details: ['haldi', 'wedding'] }, 409, 'send', events)).toMatch(
       /^Replies for Haldi and Wedding have closed/,
@@ -191,6 +193,7 @@ describe('RSVP error mapping', () => {
       /guest counts/,
     );
     expect(rsvpErrorMessage({ code: 'validation_failed', details: [{ path: ['email'] }] }, 400, 'send')).toMatch(/email/);
+    expect(rsvpErrorMessage({ code: 'validation_failed', details: [{ path: '/phone' }] }, 400, 'send')).toMatch(/phone number or an email/);
     expect(rsvpErrorMessage({ code: 'weird' }, 500, 'send')).toMatch(/on our side/);
     expect(rsvpErrorMessage({ code: 'weird' }, 418, 'send')).toBe('Something went wrong. Please try again.');
   });

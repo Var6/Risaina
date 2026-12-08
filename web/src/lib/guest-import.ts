@@ -252,21 +252,17 @@ export function rowsProblem(rows: string[][], hasHeader: boolean): string | null
 export interface ImportSummary {
   created: number;
   skipped: Array<{ sheetRow: number; name: string; reason: string }>;
-  duplicates: Array<{ sheetRow: number; name: string; guestId: string }>;
+  /** `ofSheetRow` when it repeats an earlier row of the file rather than an existing guest. */
+  duplicates: Array<{ sheetRow: number; name: string; guestId: string | null; ofSheetRow: number | null }>;
 }
 
 export function emptySummary(): ImportSummary {
   return { created: 0, skipped: [], duplicates: [] };
 }
 
-/**
- * Adds one batch's result. The API numbers rows within the batch; `base` says whether it counts from 0 or 1
- * (detected per result: a row equal to the batch length can only be 1-based).
- */
+/** Adds one batch's result. The API's `row` is the 0-based index into the batch it was sent. */
 export function addBatchResult(summary: ImportSummary, batch: PreparedRow[], result: GuestImportResult): ImportSummary {
-  const rows = [...result.skipped.map((s) => s.row), ...result.duplicates.map((d) => d.row)];
-  const oneBased = rows.length > 0 && !rows.includes(0) && rows.some((r) => r === batch.length);
-  const at = (row: number) => batch[oneBased ? row - 1 : row];
+  const at = (row: number) => batch[row];
   return {
     created: summary.created + result.created,
     skipped: [
@@ -275,12 +271,20 @@ export function addBatchResult(summary: ImportSummary, batch: PreparedRow[], res
     ],
     duplicates: [
       ...summary.duplicates,
-      ...result.duplicates.map((d) => ({ sheetRow: at(d.row)?.sheetRow ?? d.row, name: at(d.row)?.row.name ?? '', guestId: d.guestId })),
+      ...result.duplicates.map((d) => ({
+        sheetRow: at(d.row)?.sheetRow ?? d.row,
+        name: at(d.row)?.row.name ?? '',
+        guestId: d.guestId ?? null,
+        ofSheetRow: typeof d.duplicateOfRow === 'number' ? (at(d.duplicateOfRow)?.sheetRow ?? null) : null,
+      })),
     ],
   };
 }
 
-/** A sentence for a skip reason from the API (known codes), else the reason as sent with underscores spaced. */
+/**
+ * A skip reason for people. The API already writes plain English ("Unknown event: Sangeet"); a few code-like
+ * values are mapped too, and anything else is shown with underscores spaced and a capital letter.
+ */
 export function reasonText(reason: string): string {
   const known: Record<string, string> = {
     duplicate: 'Already on your list',

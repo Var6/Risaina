@@ -376,12 +376,14 @@ function ResultLists({ summary, problems }: { summary: ImportSummary; problems: 
       {summary.duplicates.length > 0 ? (
         <details className={styles.importList}>
           <summary>
-            {fmt(summary.duplicates.length)} already on your list (skipped, nothing is merged)
+            {fmt(summary.duplicates.length)} {summary.duplicates.length === 1 ? 'looks like a guest' : 'look like guests'} you already have
+            (skipped, nothing is merged)
           </summary>
           <ul>
             {summary.duplicates.map((d) => (
               <li key={`d${d.sheetRow}`}>
                 Row {d.sheetRow}: {d.name || 'a guest'}
+                {d.ofSheetRow !== null ? ` (same as row ${d.ofSheetRow} of this file)` : ' (already on your list)'}
               </li>
             ))}
           </ul>

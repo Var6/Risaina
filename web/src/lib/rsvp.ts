@@ -136,8 +136,6 @@ export interface RsvpCheckOptions {
   events: Array<Pick<RsvpEventInfo, 'slug' | 'title'>>;
   /** The largest count one answer can have (10 on the public link, the guest's partySizeMax on a personal one). */
   maxPartySize: number;
-  /** Changing an earlier public reply: the server already has a phone or email. */
-  changing?: boolean;
   /** Whether the gift question is shown. */
   askGift?: boolean;
 }
@@ -166,7 +164,8 @@ export function checkRsvp(
     if (email && (email.length > RSVP_LIMITS.email || !EMAIL_RE.test(email))) {
       errors.email = 'Please check the email address.';
     }
-    if (!phone && !email && !options.changing) {
+    // The API needs one on every public reply, changes included (it keeps the first one it was given).
+    if (!phone && !email) {
       errors.contact = 'Please add a phone number or an email, so the couple can reach you.';
     }
   }
@@ -332,6 +331,8 @@ export function rsvpErrorMessage(
       return action === 'personal'
         ? 'This invitation link doesn’t work any more. Please ask the couple for a new one.'
         : 'This invitation isn’t taking replies any more.';
+    case 'limit_reached':
+      return 'This guest list is full, so new replies can’t be added online. Please let the couple know directly.';
     case 'forbidden_origin':
       return 'Please reply from the invitation page itself.';
     case 'validation_failed':
@@ -347,7 +348,7 @@ function rsvpValidationMessage(details: unknown): string {
   const paths = items.map((d) => (typeof d.path === 'string' ? d.path : Array.isArray(d.path) ? d.path.join('/') : '')).join(' ');
   if (/partySize/.test(paths)) return 'One of the guest counts is more than this invitation allows.';
   if (/email/.test(paths)) return 'Please check the email address.';
-  if (/phone/.test(paths)) return 'Please check the phone number.';
+  if (/phone/.test(paths)) return 'Please add a phone number or an email, or check the one you gave.';
   if (/message/.test(paths)) return `Please keep the message under ${RSVP_LIMITS.message} characters.`;
   if (/dietary/.test(paths)) return `Please keep dietary needs under ${RSVP_LIMITS.dietary} characters.`;
   if (/name/.test(paths)) return 'Please check your name.';

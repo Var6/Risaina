@@ -271,7 +271,6 @@ function RsvpForm({
       kind: rsvp.kind,
       events: openEvents,
       maxPartySize: max,
-      changing,
       askGift: gifts.length > 0,
     });
     if (!result.ok) {
@@ -357,7 +356,7 @@ function RsvpForm({
             <legend className={styles.legend}>How can the couple reach you?</legend>
             <p className="hint" id={`${fid('contact')}-hint`}>
               {changing
-                ? 'Leave these empty to keep what you gave before.'
+                ? 'Please give one of them again to send your changes. Only the couple will see it.'
                 : 'A phone number or an email is enough. Only the couple will see it.'}
             </p>
             <div className={styles.pair}>

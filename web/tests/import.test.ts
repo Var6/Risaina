@@ -200,20 +200,22 @@ describe('import results', () => {
     { sheetRow: 5, row: { name: 'Kabir' } },
   ];
 
-  it('maps the API rows (counted from 0) back to sheet rows', () => {
+  it('maps the API rows (0-based within the batch) back to sheet rows', () => {
     const summary = addBatchResult(emptySummary(), batch, {
+      dryRun: true,
       created: 1,
-      skipped: [{ row: 0, reason: 'unknown_event' }],
-      duplicates: [{ row: 2, guestId: 'g1' }],
+      skipped: [{ row: 0, reason: 'Unknown event: Sangeet' }],
+      duplicates: [
+        { row: 2, guestId: 'g1', duplicateOfRow: null },
+        { row: 1, guestId: null, duplicateOfRow: 0 },
+      ],
     });
     expect(summary.created).toBe(1);
-    expect(summary.skipped).toEqual([{ sheetRow: 2, name: 'Rohan', reason: 'An event in this row isn’t one of yours' }]);
-    expect(summary.duplicates).toEqual([{ sheetRow: 5, name: 'Kabir', guestId: 'g1' }]);
-  });
-
-  it('copes with rows counted from 1', () => {
-    const summary = addBatchResult(emptySummary(), batch, { created: 2, skipped: [], duplicates: [{ row: 3, guestId: 'g1' }] });
-    expect(summary.duplicates[0]).toMatchObject({ sheetRow: 5, name: 'Kabir' });
+    expect(summary.skipped).toEqual([{ sheetRow: 2, name: 'Rohan', reason: 'Unknown event: Sangeet' }]);
+    expect(summary.duplicates).toEqual([
+      { sheetRow: 5, name: 'Kabir', guestId: 'g1', ofSheetRow: null },
+      { sheetRow: 3, name: 'Meera', guestId: null, ofSheetRow: 2 },
+    ]);
   });
 
   it('adds batches up', () => {
