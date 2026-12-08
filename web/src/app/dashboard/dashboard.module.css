@@ -399,6 +399,114 @@
   gap: 0 12px;
 }
 
+/* Guests → Import from a spreadsheet (stage 5) */
+.import {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.import h3:focus {
+  outline: none;
+}
+.mapGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 4px 16px;
+}
+.mapGrid .hint {
+  overflow-wrap: anywhere;
+}
+.progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--primary);
+}
+.importList summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+}
+.importList ul {
+  margin: 0;
+  padding-left: 1.2em;
+  max-height: 260px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+/* RSVPs (stage 5) */
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.statTitle {
+  font: 500 1.15rem/1.25 var(--serif);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.statNumbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.statNumbers div {
+  display: grid;
+  gap: 0;
+}
+.statNumbers dt {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  order: 2;
+}
+.statNumbers dd {
+  margin: 0;
+  font: 600 1.4rem/1.2 var(--sans);
+  font-variant-numeric: tabular-nums;
+  order: 1;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+.filters .field {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.answer {
+  font-weight: 600;
+}
+.dupBadge {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border: 1px solid currentColor;
+}
+.quote {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--border-strong);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* Partner card under the list (stage 2) */
 .partnerSlot {
   max-width: 560px;
