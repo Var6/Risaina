@@ -235,7 +235,8 @@
   color: var(--accent);
 }
 .guestNote,
-.presence {
+.presence,
+.registryCta {
   text-align: center;
   background: var(--surface-2);
   border-radius: 24px;
@@ -300,6 +301,38 @@
   letter-spacing: var(--display-tracking);
 }
 
+/* The gift registry (stage 6): the link on the invitation, and the registry page's wider column. */
+.registryCta {
+  padding: 28px 24px;
+  display: grid;
+  gap: 12px;
+}
+.registryCta h2 {
+  font-family: var(--display);
+  font-weight: var(--display-weight);
+  font-size: 1.5rem;
+  color: var(--text);
+  margin: 0;
+}
+.registryCta p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.mainWide {
+  width: min(1040px, 100% - 32px);
+}
+/* The shared registry section (components/public/registry) follows the palette; these give it the classic look. */
+.registrySlot {
+  --registry-heading-font: var(--display);
+  --registry-radius: 24px;
+  --registry-surface: var(--surface);
+}
+.registrySlot h2,
+.registrySlot h3 {
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+}
+
 /* In the dashboard's live preview: no entrance animation, nothing fills the window. */
 .embedded {
   flex: none;
@@ -348,6 +381,7 @@
   }
   .shareSlot,
   .rsvpSlot,
+  .registryCta,
   .eventLinks,
   .countdownSlot,
   .noPrint {

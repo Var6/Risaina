@@ -1,0 +1,347 @@
+/* The gift registry's live list. Like the RSVP section, it sits inside a template and follows the template's
+   look through CSS variables: the palette ones every template sets (--surface, --surface-2, --text,
+   --text-muted, --primary, --accent, --border, --border-strong) and three of its own a template may set on the
+   slot it places this in:
+     --registry-heading-font  headings (default: the site's serif)
+     --registry-radius        the cards' corners (default 24px)
+     --registry-surface       the cards' background (default: --surface)
+   Nothing here is template-specific. */
+.registry {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.heading {
+  font-family: var(--registry-heading-font, var(--serif));
+  font-size: clamp(1.6rem, 6vw, 2.2rem);
+  line-height: 1.2;
+  color: var(--text);
+  text-align: center;
+  margin: 0;
+}
+.lead,
+.note {
+  text-align: center;
+  color: var(--text-muted);
+  margin: 0 auto;
+  max-width: 36em;
+}
+.lead {
+  margin-top: -8px;
+}
+.muted {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+.as {
+  text-align: center;
+  margin: 0;
+}
+.linkButton {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: var(--tap, 48px);
+  font: inherit;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.linkButton:focus-visible {
+  outline: 2px solid var(--focus, var(--primary));
+  outline-offset: 2px;
+}
+.problem {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  text-align: center;
+  padding: 16px;
+  border-radius: calc(var(--registry-radius, 24px) * 0.66);
+  background: var(--surface-2);
+}
+.problem p {
+  margin: 0;
+}
+
+/* This guest's own reservations */
+.mine {
+  background: var(--registry-surface, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--registry-radius, 24px);
+  padding: 16px clamp(16px, 4vw, 24px);
+  display: grid;
+  gap: 8px;
+}
+.mineTitle {
+  font-family: var(--registry-heading-font, var(--serif));
+  font-size: 1.2rem;
+  margin: 0;
+  color: var(--text);
+}
+.mineList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.mineItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+.mineItem:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.mineItem > span:first-child {
+  font-weight: 600;
+}
+
+/* The items */
+.items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+.item {
+  background: var(--registry-surface, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--registry-radius, 24px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 10px 28px -18px rgb(0 0 0 / 18%);
+}
+/* With the form open, the card takes the whole row so the form has room. */
+.itemOpen {
+  grid-column: 1 / -1;
+}
+.media {
+  aspect-ratio: 4 / 3;
+  background: var(--surface-2);
+}
+.itemOpen .media {
+  max-height: 240px;
+  width: 100%;
+}
+.image,
+.noImage {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.image {
+  object-fit: contain;
+  background: #fff;
+}
+.noImage {
+  display: grid;
+  place-items: center;
+  font-size: 2.6rem;
+  color: var(--accent);
+  background: linear-gradient(135deg, var(--surface-2), var(--registry-surface, var(--surface)));
+}
+.body {
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  flex: 1;
+}
+.itemName {
+  font-family: var(--registry-heading-font, var(--serif));
+  font-size: 1.2rem;
+  line-height: 1.25;
+  margin: 0;
+  color: var(--text);
+}
+.itemName:focus {
+  outline: none;
+}
+.itemName:focus-visible {
+  outline: 2px solid var(--focus, var(--primary));
+  outline-offset: 2px;
+}
+.price {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.description {
+  margin: 0;
+  color: var(--text-muted);
+  white-space: pre-line;
+  font-size: 0.95rem;
+}
+.availability {
+  margin: 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+.taken {
+  color: var(--text-muted);
+}
+.yours {
+  border-radius: calc(var(--registry-radius, 24px) * 0.5);
+  background: var(--surface-2);
+  padding: 10px 12px;
+  display: grid;
+  gap: 2px;
+}
+.yoursTitle {
+  margin: 0;
+  font-weight: 700;
+  color: var(--primary);
+}
+.yoursTitle:focus {
+  outline: none;
+}
+.yoursTitle:focus-visible {
+  outline: 2px solid var(--focus, var(--primary));
+  outline-offset: 2px;
+}
+.stale {
+  margin: 0;
+  color: var(--danger, #b4474b);
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.actions :global(.btn) {
+  white-space: normal;
+  text-align: center;
+}
+.shop {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap, 48px);
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--primary);
+  background: var(--registry-surface, var(--surface));
+  text-decoration: none;
+  font-weight: 600;
+}
+.shop:hover {
+  background: var(--surface-2);
+}
+
+/* Cancelling */
+.cancel {
+  display: grid;
+  gap: 4px;
+}
+.confirm {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0;
+}
+.confirmText {
+  margin: 0;
+}
+.confirmButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The "I'll get this" form */
+.form {
+  margin-top: 8px;
+  min-width: 0;
+}
+.fieldset {
+  border: 1px solid var(--border);
+  border-radius: calc(var(--registry-radius, 24px) * 0.66);
+  padding: 16px;
+  margin: 0;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.legend {
+  padding: 0 6px;
+  font-family: var(--registry-heading-font, var(--serif));
+  font-size: 1.1rem;
+  color: var(--text);
+}
+.errors ul {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+}
+.errors a {
+  color: inherit;
+}
+.group {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.groupLegend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 2px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
+.count {
+  max-width: 8em;
+}
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.formActions :global(.btn) {
+  white-space: normal;
+}
+
+/* The honeypot: off screen for people and screen readers (aria-hidden), but present for bots. */
+.trap {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+@media print {
+  .actions,
+  .form,
+  .mine {
+    display: none;
+  }
+  .item {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

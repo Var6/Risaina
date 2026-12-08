@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { Countdown } from '@/components/public/Countdown';
+import { RegistryLink } from '@/components/public/registry/RegistryLink';
+import { RegistrySection } from '@/components/public/registry/RegistrySection';
 import { RsvpSection } from '@/components/public/rsvp/RsvpSection';
 import { ShareBar } from '@/components/public/ShareBar';
 import type { InvitationEventView } from '@/lib/invitation';
@@ -20,8 +22,46 @@ export function ClassicTemplate({ view, embedded = false }: TemplateProps) {
   const settings = resolveSettings('classic', view.settings) as ClassicSettings;
   const palette = CLASSIC_PALETTES[settings.accent];
   const compact = view.mode === 'event';
-  const showCountdown = settings.showCountdown && view.countdown !== null;
+  const registryPage = view.mode === 'registry';
+  const showCountdown = settings.showCountdown && view.countdown !== null && !registryPage;
   const Main = embedded ? 'div' : 'main';
+
+  if (registryPage) {
+    return (
+      <div
+        className={`${styles.page} ${embedded ? styles.embedded : ''}`}
+        data-heading={settings.headingStyle}
+        data-accent={settings.accent}
+        style={paletteStyle(palette) as CSSProperties}
+      >
+        <header className={`${styles.hero} ${styles.heroCompact}`}>
+          <p className={styles.over}>
+            <Link href={view.homePath}>The invitation</Link>
+          </p>
+          <p className={styles.names}>
+            {view.names.a} <span className={styles.amp}>&amp;</span> {view.names.b}
+          </p>
+        </header>
+        <Main className={`${styles.main} ${styles.mainWide}`} id={embedded ? undefined : 'main'}>
+          {view.registry ? (
+            <div className={styles.registrySlot}>
+              <RegistrySection registry={view.registry} />
+            </div>
+          ) : null}
+          <p className={`${styles.center} ${styles.noPrint}`}>
+            <Link className="btn btn-secondary" href={view.homePath}>
+              Back to the invitation
+            </Link>
+          </p>
+        </Main>
+        <footer className={styles.footer}>
+          <p>
+            Made with <Link href="/">Risaina</Link> · A full invitation design is on its way.
+          </p>
+        </footer>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -86,6 +126,21 @@ export function ClassicTemplate({ view, embedded = false }: TemplateProps) {
           <div className={styles.rsvpSlot} id="rsvp">
             <RsvpSection rsvp={view.rsvp} />
           </div>
+        ) : null}
+
+        {view.registry && !compact ? (
+          <section className={styles.registryCta} aria-labelledby="registry-cta">
+            <h2 id="registry-cta">Gift registry</h2>
+            <p>
+              {view.coupleLine || 'The couple'} made a list of gifts they’d love. Reserve one so nothing arrives twice.
+            </p>
+            <p className={styles.center}>
+              <RegistryLink registry={view.registry} className="btn btn-primary">
+                See the gift registry
+              </RegistryLink>
+            </p>
+            {view.registry.preview ? <p className={styles.muted}>Guests can open it once your site is published.</p> : null}
+          </section>
         ) : null}
 
         {view.presenceMessage && !compact ? (

@@ -2,6 +2,7 @@ import { resolveSettings } from '@/templates/registry';
 import { buildIcs, type CalendarEvent, googleCalendarUrl } from './calendar';
 import { kindEmoji } from './events';
 import { coupleNames, invitationShareText } from './share';
+import { registryPath } from './registry';
 import { RSVP_LIMITS, type RsvpEventInfo } from './rsvp';
 import { formatHHmm, formatLongDate, formatTime, formatTimeRange, timeZoneLabel } from './time';
 import type { PersonalInvitation, PublicCelebration, PublicEvent, PublicRsvpResponse } from './types';
@@ -11,7 +12,8 @@ import type { PersonalInvitation, PublicCelebration, PublicEvent, PublicRsvpResp
  * take one InvitationView (decision D3), so a new template (stage 4) changes no data or logic.
  */
 
-export type InvitationMode = 'site' | 'event' | 'personal';
+/** 'registry' is the public gift registry page (/{slug}/registry, stage 6). */
+export type InvitationMode = 'site' | 'event' | 'personal' | 'registry';
 
 export interface InvitationScheduleRow {
   /** 'HH:mm' as typed by the couple. */
@@ -89,6 +91,29 @@ export interface InvitationRsvpView {
   preview: boolean;
 }
 
+/**
+ * The gift registry (stage 6), present when the couple turned it on (`gifts.physical`). On the site and personal
+ * pages the template places a link to it; on the registry page (mode 'registry') it places
+ * `<RegistrySection registry={view.registry} />`, the live list, where it suits its design.
+ */
+export interface InvitationRegistryView {
+  /** 'personal': opened from a guest's own link, so reservations need no name or contact. */
+  kind: 'public' | 'personal';
+  slug: string;
+  /** "/aanya-kabir/registry": never carries a token. */
+  path: string;
+  coupleLine: string;
+  /** Personal: who the link is for. */
+  guestName: string | null;
+  /**
+   * Personal page only (never cached): the link's token, which the registry link hands to the registry page
+   * through this tab's sessionStorage when it is clicked. Never put in a URL and never in localStorage.
+   */
+  token: string | null;
+  /** The owner's preview: the link shows but leads nowhere yet. */
+  preview: boolean;
+}
+
 export interface InvitationView {
   mode: InvitationMode;
   templateId: string;
@@ -118,6 +143,8 @@ export interface InvitationView {
   guest: InvitationGuestView | null;
   /** The RSVP form, or null when none of these events takes replies online. */
   rsvp: InvitationRsvpView | null;
+  /** The gift registry, or null when the couple hasn't turned it on. */
+  registry: InvitationRegistryView | null;
   homePath: string;
 }
 
@@ -187,6 +214,27 @@ export function guestView(guest: PersonalInvitation['guest'], couple: string, ha
 export function deadlineLabel(iso: string | null, timeZone: string): string | null {
   if (!iso || Number.isNaN(Date.parse(iso))) return null;
   return `${formatLongDate(iso, timeZone)}, ${formatTime(iso, timeZone)}`;
+}
+
+/** The registry's data, or null when the couple hasn't turned the registry on. */
+export function registryView(input: {
+  celebration: PublicCelebration;
+  mode: InvitationMode;
+  guest?: PersonalInvitation['guest'];
+  token?: string | null;
+  preview: boolean;
+}): InvitationRegistryView | null {
+  if (!input.celebration.gifts?.physical) return null;
+  const personal = input.mode === 'personal' && !!input.guest;
+  return {
+    kind: personal ? 'personal' : 'public',
+    slug: input.celebration.slug,
+    path: registryPath(input.celebration.slug),
+    coupleLine: coupleNames(input.celebration.partnerNames),
+    guestName: personal ? input.guest!.name : null,
+    token: personal && !input.preview ? (input.token ?? null) : null,
+    preview: input.preview,
+  };
 }
 
 /** The RSVP form's data, or null when no event here takes replies. */
@@ -316,7 +364,9 @@ export function buildInvitationView({
     };
   }
 
-  const rsvp = rsvpView({ celebration, events, mode, guest, responses, token, preview });
+  // The registry page shows the gift list, not the replies.
+  const rsvp = mode === 'registry' ? null : rsvpView({ celebration, events, mode, guest, responses, token, preview });
+  const registry = registryView({ celebration, mode, guest, token, preview });
 
   return {
     mode,
@@ -337,6 +387,7 @@ export function buildInvitationView({
     share,
     guest: mode === 'personal' && guest ? guestView(guest, couple, rsvp !== null) : null,
     rsvp,
+    registry,
     homePath: `/${celebration.slug}`,
   };
 }
