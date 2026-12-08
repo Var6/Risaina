@@ -36,6 +36,10 @@ export type ErrorCode =
   | 'limit_reached'
   | 'invalid_code'
   | 'rsvp_closed'
+  | 'not_enough_left'
+  | 'below_reserved'
+  | 'has_reservations'
+  | 'reservation_not_active'
   | 'internal';
 
 export class AppError extends Error {
@@ -132,5 +136,23 @@ export const errors = {
   /** RSVPs are not open for these events (rsvpOpen off, or the deadline has passed). Nothing is stored. */
   rsvpClosed: (eventSlugs: string[], message = 'Replies are closed for this event') =>
     new AppError(409, 'rsvp_closed', message, { details: { eventSlug: eventSlugs[0], eventSlugs } }),
+  /** A registry item has fewer units left than asked for (another guest got there first). */
+  notEnoughLeft: (remaining: number, message = 'Not enough of this gift is left') =>
+    new AppError(409, 'not_enough_left', message, { details: { remaining } }),
+  /** A registry item's quantityRequired cannot go below the units guests have already reserved. */
+  belowReserved: (quantityReserved: number) =>
+    new AppError(409, 'below_reserved', `Guests have already reserved ${quantityReserved}`, {
+      details: { quantityReserved },
+    }),
+  /** Deleting a registry item that guests have reserved needs ?force=true. */
+  hasReservations: (activeReservations: number, activeQuantity: number) =>
+    new AppError(409, 'has_reservations', 'Guests have reserved this gift', {
+      details: { activeReservations, activeQuantity },
+    }),
+  /** Only an active reservation can be cancelled or marked delivered. */
+  reservationNotActive: (status: string) =>
+    new AppError(409, 'reservation_not_active', `This reservation is already ${status}`, {
+      details: { status },
+    }),
   internal: (message = 'Internal server error') => new AppError(500, 'internal', message),
 };

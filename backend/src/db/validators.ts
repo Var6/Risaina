@@ -908,6 +908,74 @@ export const VALIDATORS: Record<string, Document> = {
       },
     },
   },
+  // Registry items (stage 6): a new collection, created at boot with this validator. Patterns only, no
+  // enums and no additionalProperties, so a later status or field passes as it is. "Fully reserved" is
+  // derived from the counters and never stored.
+  [COLLECTION_NAMES.registryItems]: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: [
+        'celebrationId',
+        'name',
+        'quantityRequired',
+        'quantityReserved',
+        'quantityDelivered',
+        'status',
+        'order',
+        'version',
+        'createdAt',
+        'updatedAt',
+      ],
+      properties: {
+        celebrationId: objectId,
+        name: { bsonType: 'string', minLength: 1, maxLength: 120 },
+        description: { bsonType: ['string', 'null'], maxLength: 1000 },
+        imageUrl: { bsonType: ['string', 'null'], pattern: '^https://', maxLength: 2000 },
+        productUrl: { bsonType: ['string', 'null'], pattern: '^https://', maxLength: 2000 },
+        pricePaise: { bsonType: ['int', 'long', 'double', 'null'], minimum: 0, maximum: 100000000 },
+        quantityRequired: { bsonType: ['int', 'long', 'double'], minimum: 1, maximum: 100 },
+        quantityReserved: { bsonType: ['int', 'long', 'double'], minimum: 0 },
+        quantityDelivered: { bsonType: ['int', 'long', 'double'], minimum: 0 },
+        status: code,
+        order: { bsonType: ['int', 'long', 'double'], minimum: 0 },
+        version: { bsonType: ['int', 'long', 'double'], minimum: 1 },
+        updatedBy: objectId,
+        createdAt: date,
+        updatedAt: date,
+      },
+    },
+  },
+  // Reservations (stage 6): a new collection, created at boot with this validator. Patterns only.
+  [COLLECTION_NAMES.reservations]: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: [
+        'celebrationId',
+        'itemId',
+        'guestId',
+        'quantity',
+        'status',
+        'manageTokenHash',
+        'via',
+        'createdAt',
+        'updatedAt',
+      ],
+      properties: {
+        celebrationId: objectId,
+        itemId: objectId,
+        guestId: objectId,
+        quantity: { bsonType: ['int', 'long', 'double'], minimum: 1 },
+        status: code,
+        manageTokenHash: { bsonType: 'string', pattern: '^[a-f0-9]{64}$' },
+        via: code,
+        note: { bsonType: ['string', 'null'], maxLength: 300 },
+        idempotencyKey: { bsonType: 'string', minLength: 1, maxLength: 64 },
+        cancelledBy: code,
+        createdAt: date,
+        updatedAt: date,
+      },
+    },
+  },
   // Created at boot with this validator (stage 2). Patterns only, no enums and no additionalProperties,
   // like the celebrations: the production database user cannot collMod it later.
   [COLLECTION_NAMES.webHandoffs]: {

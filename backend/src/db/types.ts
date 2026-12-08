@@ -845,3 +845,59 @@ export interface RsvpDoc {
   updatedAt: Date; // the latest change
   version: number; // 1 on the first answer, +1 per change
 }
+
+// --- Gift registry (events and registry module, stage 6) ------------------------------------------
+
+export const REGISTRY_ITEM_STATUSES = ['available', 'hidden'] as const;
+export type RegistryItemStatus = (typeof REGISTRY_ITEM_STATUSES)[number];
+
+/**
+ * A gift the couple would like (stage 6). quantityReserved moves only together with a reservation,
+ * in one transaction: + on reserve, - on cancel. quantityDelivered moves when the couple marks a
+ * reservation delivered (reserved stays). "Fully reserved" is derived (reserved >= required), never
+ * stored, so it cannot drift. Deleted with its celebration.
+ */
+export interface RegistryItemDoc {
+  _id: ObjectId;
+  celebrationId: ObjectId;
+  name: string; // 1–120
+  description: string | null; // ≤ 1000
+  imageUrl: string | null; // https only; an external link, never downloaded (uploads: stage 10)
+  productUrl: string | null; // https only
+  pricePaise: number | null; // integer, 0 to 10,00,00,000
+  quantityRequired: number; // 1–100, never below quantityReserved
+  quantityReserved: number; // ≥ 0: sum of quantity over active + delivered reservations
+  quantityDelivered: number; // ≥ 0: sum of quantity over delivered reservations
+  status: RegistryItemStatus; // plain string in the validator (pattern, not enum)
+  order: number; // position in the registry (0-based; POST …/items/reorder rewrites it)
+  version: number; // +1 per couple edit (reservations do not count)
+  updatedBy: ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export const RESERVATION_STATUSES = ['active', 'cancelled', 'delivered'] as const;
+export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
+export type ReservationVia = 'personal' | 'public';
+export type ReservationCanceller = 'guest' | 'couple';
+
+/**
+ * A guest's hold on some units of a registry item (stage 6). Only owner routes list them with names
+ * (decision D6); a guest sees only their own, through the manage token or their identity.
+ */
+export interface ReservationDoc {
+  _id: ObjectId;
+  celebrationId: ObjectId;
+  itemId: ObjectId;
+  guestId: ObjectId;
+  quantity: number; // ≥ 1 (at most 5 per item per guest across active reservations)
+  status: ReservationStatus; // plain string in the validator
+  manageTokenHash: string; // SHA-256 (hex) of the manage token the guest's browser keeps; unique
+  via: ReservationVia;
+  note: string | null; // ≤ 300, to the couple
+  // The client's uuid for this reserve: unique per celebration, so a retry never holds twice.
+  idempotencyKey: string;
+  cancelledBy?: ReservationCanceller; // set when cancelled
+  createdAt: Date;
+  updatedAt: Date;
+}

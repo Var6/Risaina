@@ -19,6 +19,8 @@ import type {
   MilestoneDoc,
   PasswordResetDoc,
   PingDoc,
+  RegistryItemDoc,
+  ReservationDoc,
   RsvpDoc,
   SessionDoc,
   SosDoc,
@@ -57,6 +59,9 @@ export const COLLECTION_NAMES = {
   guests: 'guests',
   // One answer per guest per event (events and registry module, stage 5).
   rsvps: 'rsvps',
+  // The gift registry and its reservations (events and registry module, stage 6).
+  registryItems: 'registryItems',
+  reservations: 'reservations',
 } as const;
 
 export interface Collections {
@@ -85,6 +90,8 @@ export interface Collections {
   webHandoffs: Collection<WebHandoffDoc>;
   guests: Collection<GuestDoc>;
   rsvps: Collection<RsvpDoc>;
+  registryItems: Collection<RegistryItemDoc>;
+  reservations: Collection<ReservationDoc>;
 }
 
 export function getCollections(db: Db): Collections {
@@ -114,5 +121,7 @@ export function getCollections(db: Db): Collections {
     webHandoffs: db.collection<WebHandoffDoc>(COLLECTION_NAMES.webHandoffs),
     guests: db.collection<GuestDoc>(COLLECTION_NAMES.guests),
     rsvps: db.collection<RsvpDoc>(COLLECTION_NAMES.rsvps),
+    registryItems: db.collection<RegistryItemDoc>(COLLECTION_NAMES.registryItems),
+    reservations: db.collection<ReservationDoc>(COLLECTION_NAMES.reservations),
   };
 }
